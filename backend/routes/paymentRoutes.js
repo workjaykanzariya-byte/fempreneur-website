@@ -43,9 +43,7 @@ router.post('/create-order', async (req, res) => {
     }
 
     const rzp = getRazorpayInstance();
-    const isTestMode = process.env.RAZORPAY_TEST_MODE !== 'false';
-    // In Test Mode, charge exactly ₹1 (100 paise) for testing payments while preserving real amount in notes
-    const finalAmountInPaise = isTestMode ? 100 : Math.round(Number(amount) * 100);
+    const finalAmountInPaise = Math.round(Number(amount) * 100);
     const orderReceipt = receipt || `rcpt_fem_${Date.now()}`;
 
     const orderOptions = {
@@ -58,7 +56,6 @@ router.post('/create-order', async (req, res) => {
         module,
         recordId: recordId ? String(recordId) : '',
         originalAmount: String(amount),
-        isTestMode: isTestMode ? 'true' : 'false',
       },
     };
 
@@ -69,8 +66,8 @@ router.post('/create-order', async (req, res) => {
       order,
       key_id: (process.env.RAZORPAY_KEY_ID || 'rzp_live_S4Z79D9OR4XfXY')?.trim(),
       currency: process.env.RAZORPAY_CURRENCY || 'INR',
-      test_mode: isTestMode,
-      charged_amount_inr: isTestMode ? 1 : Number(amount),
+      test_mode: false,
+      charged_amount_inr: Number(amount),
     });
   } catch (error) {
     console.error('[Razorpay Order Creation Failed]:', error);
