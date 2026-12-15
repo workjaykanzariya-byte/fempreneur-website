@@ -722,10 +722,24 @@ export default function AdminDashboard() {
 
   const isAppLoginFullscreen = adminModule === 'app' && !isAppAuthed;
 
-  const handleAppIframeLoad = () => {
+  const handleAppIframeLoad = (e) => {
     appIframeLoadCountRef.current += 1;
-    // First load renders the login screen (/admin/login).
-    // Subsequent navigation after OTP verification fires onLoad again -> reveal full Admin Dashboard.
+    try {
+      const iframePath = e?.target?.contentWindow?.location?.pathname || '';
+      if (iframePath) {
+        const onLoginPage = iframePath.includes('/admin/login');
+        if (onLoginPage) {
+          sessionStorage.removeItem('fem_app_authed');
+          setIsAppAuthed(false);
+        } else {
+          sessionStorage.setItem('fem_app_authed', '1');
+          setIsAppAuthed(true);
+        }
+        return;
+      }
+    } catch {
+      // Cross-origin fallback (e.g. localhost -> dev.fempreneur.club)
+    }
     if (!isAppAuthed && appIframeLoadCountRef.current >= 2) {
       sessionStorage.setItem('fem_app_authed', '1');
       setIsAppAuthed(true);
