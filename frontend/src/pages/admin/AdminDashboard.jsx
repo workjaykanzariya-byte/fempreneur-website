@@ -336,20 +336,23 @@ export default function AdminDashboard() {
   const mainNavItems = [
     { id: 'nominations', label: 'Award Nominations', icon: <Trophy size={18} /> },
     { id: 'winners', label: 'Winners List', icon: <Award size={18} /> },
-    { id: 'add-winner', label: '+ Add New Winner', icon: <PlusCircle size={18} /> },
     { id: 'speakers', label: 'Manage Speakers', icon: <Mic size={18} /> },
-    { id: 'add-speaker', label: '+ Add New Speaker', icon: <PlusCircle size={18} /> },
     { id: 'gallery-sponsors', label: 'Manage Sponsors', icon: <Handshake size={18} /> },
-    { id: 'add-gallery-sponsor', label: '+ Add Sponsor', icon: <PlusCircle size={18} /> },
     { id: 'jury', label: 'Manage Speakers & Jury', icon: <Users size={18} /> },
-    { id: 'add-jury', label: '+ Add Speakers & Jury', icon: <PlusCircle size={18} /> },
     { id: 'partners', label: 'Manage Partners', icon: <Handshake size={18} /> },
-    { id: 'add-partner', label: '+ Add Partner', icon: <PlusCircle size={18} /> },
     { id: 'blogs', label: 'Manage Blogs', icon: <FileText size={18} /> },
     { id: 'events', label: 'Event Passes', icon: <Calendar size={18} /> },
     { id: 'sponsorships', label: 'Sponsorships', icon: <Handshake size={18} /> },
     { id: 'community-members', label: 'Community Members', icon: <Users size={18} /> },
   ];
+
+  const tabTitles = {
+    'add-winner': '+ Add New Winner',
+    'add-speaker': '+ Add New Speaker',
+    'add-gallery-sponsor': '+ Add Sponsor',
+    'add-jury': '+ Add Speakers & Jury',
+    'add-partner': '+ Add Partner',
+  };
 
   // Processed Data (Search, Filter, Sort)
   const processedData = data.filter((row) => {
@@ -881,7 +884,7 @@ export default function AdminDashboard() {
             <span className="bc-parent">Dashboard</span>
             <span className="bc-sep">›</span>
             <span className="bc-active">
-              {adminModule === 'app' ? (findAppItemById(activeAppTab)?.label || 'App Dashboard') : (activeTab === 'nominations' ? 'Award Nominations' : mainNavItems.find(i => i.id === activeTab)?.label || 'Admin Panel')}
+              {adminModule === 'app' ? (findAppItemById(activeAppTab)?.label || 'App Dashboard') : (activeTab === 'nominations' ? 'Award Nominations' : mainNavItems.find(i => i.id === activeTab)?.label || tabTitles[activeTab] || 'Admin Panel')}
             </span>
           </div>
 
@@ -1712,19 +1715,38 @@ export default function AdminDashboard() {
           {!['nominations', 'winners', 'add-winner', 'speakers', 'add-speaker', 'jury', 'add-jury'].includes(activeTab) && (
             <div style={{ background: '#FFFFFF', padding: '40px', borderRadius: '12px', border: '1px solid #E5E7EB', textAlign: 'center' }}>
               <h3 style={{ margin: 0, color: '#111827', fontWeight: 700 }}>
-                {mainNavItems.find(i => i.id === activeTab)?.label || 'Module Active'}
+                {mainNavItems.find(i => i.id === activeTab)?.label || tabTitles[activeTab] || 'Module Active'}
               </h3>
               <p style={{ color: '#6B7280', fontSize: '0.9rem', marginTop: '8px' }}>
                 Total records loaded: {data.length}
               </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab('nominations')}
-                className="fem-btn fem-btn-gold"
-                style={{ marginTop: '16px' }}
-              >
-                Return to Award Nominations
-              </button>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', marginTop: '16px' }}>
+                {activeTab === 'gallery-sponsors' && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('add-gallery-sponsor')}
+                    className="fem-btn fem-btn-gold"
+                  >
+                    + Add Sponsor
+                  </button>
+                )}
+                {activeTab === 'partners' && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('add-partner')}
+                    className="fem-btn fem-btn-gold"
+                  >
+                    + Add Partner
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('nominations')}
+                  className={activeTab === 'gallery-sponsors' || activeTab === 'partners' ? 'fem-btn fem-btn-outline' : 'fem-btn fem-btn-gold'}
+                >
+                  Return to Award Nominations
+                </button>
+              </div>
             </div>
           )}
         </div>
