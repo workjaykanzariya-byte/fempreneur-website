@@ -117,8 +117,7 @@ export default function AdminDashboard() {
   const location = useLocation();
   const [adminModule, setAdminModule] = useState(() => {
     if (location.pathname.startsWith('/admin/app') || location.pathname.startsWith('/admin/login')) return 'app';
-    if (location.pathname.startsWith('/admin/web')) return 'web';
-    return localStorage.getItem('fem_admin_module') || 'web';
+    return 'web';
   });
   const [activeTab, setActiveTab] = useState(() => localStorage.getItem('fem_admin_web_tab') || 'nominations');
   const [activeAppTab, setActiveAppTab] = useState(() => {
@@ -295,7 +294,7 @@ export default function AdminDashboard() {
   }, [expandedAppMenus]);
 
   useEffect(() => {
-    if (location.pathname.startsWith('/admin/app')) {
+    if (location.pathname.startsWith('/admin/app') || location.pathname.startsWith('/admin/login')) {
       setAdminModule('app');
       const matched = findAppItemByPath(location.pathname);
       if (matched) {
@@ -304,7 +303,7 @@ export default function AdminDashboard() {
           setExpandedAppMenus((prev) => (prev.includes(matched.parentId) ? prev : [...prev, matched.parentId]));
         }
       }
-    } else if (location.pathname.startsWith('/admin/web')) {
+    } else if (location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname.startsWith('/admin/web')) {
       setAdminModule('web');
     }
   }, [location.pathname]);
