@@ -208,6 +208,25 @@
   }
 }
 
+/* Full-screen standalone login interface when unauthenticated on App Admin */
+.fem-app-iframe-wrap.fem-app-login-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  z-index: 9999;
+  background: #0f071a;
+}
+
+.fem-app-iframe-wrap.fem-app-login-fullscreen .fem-app-iframe {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100dvh !important;
+  margin-left: 0 !important;
+  background: #0f071a;
+}
+
 .fem-admin-sidebar-scroll {
   flex: 1;
   overflow-y: auto;

@@ -113,7 +113,7 @@ const findAppItemByPath = (pathname) => {
 export default function AdminDashboard() {
   const location = useLocation();
   const [adminModule, setAdminModule] = useState(() => {
-    if (location.pathname.startsWith('/admin/app')) return 'app';
+    if (location.pathname.startsWith('/admin/app') || location.pathname.startsWith('/admin/login')) return 'app';
     if (location.pathname.startsWith('/admin/web')) return 'web';
     return localStorage.getItem('fem_admin_module') || 'web';
   });
@@ -127,6 +127,8 @@ export default function AdminDashboard() {
     return matched?.parentId ? [matched.parentId] : [];
   });
   const [appIframeKey, setAppIframeKey] = useState(0);
+  const [isAppAuthed, setIsAppAuthed] = useState(() => sessionStorage.getItem('fem_app_authed') === '1');
+  const appIframeLoadCountRef = React.useRef(0);
   const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -207,6 +209,9 @@ export default function AdminDashboard() {
     localStorage.removeItem('adminUser');
     localStorage.removeItem('fem_token');
     localStorage.removeItem('fem_user');
+    sessionStorage.removeItem('fem_app_authed');
+    setIsAppAuthed(false);
+    appIframeLoadCountRef.current = 0;
     navigate('/login');
   };
 
@@ -715,9 +720,22 @@ export default function AdminDashboard() {
     }
   };
 
+  const isAppLoginFullscreen = adminModule === 'app' && !isAppAuthed;
+
+  const handleAppIframeLoad = () => {
+    appIframeLoadCountRef.current += 1;
+    // First load renders the login screen (/admin/login).
+    // Subsequent navigation after OTP verification fires onLoad again -> reveal full Admin Dashboard.
+    if (!isAppAuthed && appIframeLoadCountRef.current >= 2) {
+      sessionStorage.setItem('fem_app_authed', '1');
+      setIsAppAuthed(true);
+    }
+  };
+
   return (
     <div className="fem-admin-wrapper">
-      {/* Sidebar with Fempreneur Branding & Greenpreneur Layout */}
+      {/* Sidebar with Fempreneur Branding & Greenpreneur Layout (hidden while unauthenticated on App Login) */}
+      {!isAppLoginFullscreen && (
       <aside className={`fem-admin-sidebar ${adminModule === 'app' ? 'app-mode' : ''} ${!isSidebarOpen ? 'collapsed' : ''} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="fem-admin-sidebar-header">
           <div className="fem-admin-brand">
@@ -840,10 +858,12 @@ export default function AdminDashboard() {
           {isSidebarOpen && <span>Logout</span>}
         </button>
       </aside>
+      )}
 
       {/* Main Content Area */}
       <main className="fem-admin-main">
         {/* White Page Header with Breadcrumb: Dashboard > Award Nominations */}
+        {!isAppLoginFullscreen && (
         <header className="fem-admin-topbar">
           <div className="fem-admin-breadcrumb">
             <button
@@ -895,14 +915,16 @@ export default function AdminDashboard() {
             </button>
           </div>
         </header>
+        )}
 
         {adminModule === 'app' ? (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 70px)', background: '#F8F9FA' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: isAppLoginFullscreen ? '100vh' : 'calc(100vh - 70px)', background: isAppLoginFullscreen ? '#0f071a' : '#F8F9FA' }}>
             {(() => {
               const currentAppItem = findAppItemById(activeAppTab);
               const externalUrl = `${APP_ADMIN_ORIGIN}${currentAppItem.extPath || '/admin/dashboard'}`;
               return (
                 <>
+                  {!isAppLoginFullscreen && (
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -935,10 +957,12 @@ export default function AdminDashboard() {
                       <ExternalLink size={13} />
                     </a>
                   </div>
-                  <div className="fem-app-iframe-wrap">
+                  )}
+                  <div className={`fem-app-iframe-wrap ${isAppLoginFullscreen ? 'fem-app-login-fullscreen' : ''}`}>
                     <iframe
                       key={`${currentAppItem.id}-${appIframeKey}`}
                       src={externalUrl}
+                      onLoad={handleAppIframeLoad}
                       title={`Fempreneur App Admin - ${currentAppItem.label}`}
                       className="fem-app-iframe"
                     />
