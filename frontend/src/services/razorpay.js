@@ -114,10 +114,10 @@ export const initiateRazorpayPayment = async ({
   return new Promise((resolve, reject) => {
     const options = {
       key: key_id,
-      amount: order.amount, // Exactly 100 paise (₹1) in test mode
+      amount: order.amount, // Amount in paise from Razorpay order
       currency: currency || 'INR',
       name: 'Fempreneur 2027',
-      description: `${description} ${test_mode ? '(₹1 Test Mode)' : ''}`,
+      description: test_mode ? `${description} (₹1 Test Mode)` : description,
       image: '/fempreneur-logo.png',
       order_id: order.id,
       prefill: {
@@ -167,7 +167,7 @@ export const initiateRazorpayPayment = async ({
               success: true,
               paymentId: response.razorpay_payment_id,
               orderId: response.razorpay_order_id || order.id,
-              amountPaid: charged_amount_inr || 1,
+              amountPaid: charged_amount_inr || Number(amount),
               testMode: test_mode,
               message: 'Payment verified successfully by Razorpay!',
             });
