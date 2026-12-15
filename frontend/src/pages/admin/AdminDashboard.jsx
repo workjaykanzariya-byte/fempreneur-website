@@ -722,29 +722,18 @@ export default function AdminDashboard() {
     }
   };
 
-  const isAppLoginFullscreen = adminModule === 'app' && !isAppAuthed;
+  const isAppLoginFullscreen = location.pathname.startsWith('/admin/login');
 
   const handleAppIframeLoad = (e) => {
     appIframeLoadCountRef.current += 1;
     try {
       const iframePath = e?.target?.contentWindow?.location?.pathname || '';
-      if (iframePath) {
-        const onLoginPage = iframePath.includes('/admin/login');
-        if (onLoginPage) {
-          sessionStorage.removeItem('fem_app_authed');
-          setIsAppAuthed(false);
-        } else {
-          sessionStorage.setItem('fem_app_authed', '1');
-          setIsAppAuthed(true);
-        }
-        return;
+      if (iframePath && !iframePath.includes('/admin/login')) {
+        sessionStorage.setItem('fem_app_authed', '1');
+        setIsAppAuthed(true);
       }
     } catch {
-      // Cross-origin fallback (e.g. localhost -> dev.fempreneur.club)
-    }
-    if (!isAppAuthed && appIframeLoadCountRef.current >= 2) {
-      sessionStorage.setItem('fem_app_authed', '1');
-      setIsAppAuthed(true);
+      // Cross-origin iframe (dev.fempreneur.club)
     }
   };
 
