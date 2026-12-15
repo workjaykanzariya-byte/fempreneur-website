@@ -14,46 +14,15 @@ export default function AppWebSwitcher({ collapsed = false, currentMode, onModeC
 
   return (
     <div style={{
-      padding: collapsed ? '8px 4px' : '10px 14px',
+      padding: collapsed ? '4px' : '4px',
       margin: collapsed ? '4px 6px' : '6px 14px 12px',
-      background: 'rgba(255, 255, 255, 0.05)',
-      borderRadius: '10px',
-      border: '1px solid rgba(212, 175, 55, 0.15)',
+      background: 'rgba(255, 255, 255, 0.08)',
+      borderRadius: '12px',
+      border: '1px solid rgba(255, 255, 255, 0.14)',
       display: 'flex',
       alignItems: 'center',
-      gap: '6px'
+      gap: '4px'
     }}>
-      <button
-        type="button"
-        onClick={() => {
-          if (onModeChange) {
-            onModeChange('web');
-          } else {
-            navigate('/admin/web');
-          }
-        }}
-        style={{
-          flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '6px',
-          padding: '6px 8px',
-          borderRadius: '7px',
-          fontSize: '0.78rem',
-          fontWeight: isWebActive ? 700 : 600,
-          cursor: 'pointer',
-          border: 'none',
-          transition: 'all 0.2s ease',
-          background: isWebActive ? 'linear-gradient(135deg, #d4a347 0%, #c99738 100%)' : 'transparent',
-          color: isWebActive ? '#18181b' : 'rgba(255, 255, 255, 0.7)'
-        }}
-        title="Website Management"
-      >
-        <Globe size={14} />
-        {!collapsed && <span>Web</span>}
-      </button>
-
       <button
         type="button"
         onClick={() => {
@@ -71,20 +40,53 @@ export default function AppWebSwitcher({ collapsed = false, currentMode, onModeC
           alignItems: 'center',
           justifyContent: 'center',
           gap: '6px',
-          padding: '6px 8px',
-          borderRadius: '7px',
-          fontSize: '0.78rem',
+          padding: '8px 10px',
+          borderRadius: '9px',
+          fontSize: '0.82rem',
           fontWeight: !isWebActive ? 700 : 600,
           cursor: 'pointer',
           border: 'none',
           transition: 'all 0.2s ease',
           background: !isWebActive ? 'linear-gradient(135deg, #d4a347 0%, #c99738 100%)' : 'transparent',
-          color: !isWebActive ? '#18181b' : 'rgba(255, 255, 255, 0.7)'
+          color: !isWebActive ? '#18181b' : 'rgba(255, 255, 255, 0.72)',
+          boxShadow: !isWebActive ? '0 2px 8px rgba(201, 151, 56, 0.35)' : 'none',
         }}
         title="Mobile App Admin"
       >
-        <Smartphone size={14} />
+        <Smartphone size={15} />
         {!collapsed && <span>App</span>}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          if (onModeChange) {
+            onModeChange('web');
+          } else {
+            navigate('/admin/web');
+          }
+        }}
+        style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '6px',
+          padding: '8px 10px',
+          borderRadius: '9px',
+          fontSize: '0.82rem',
+          fontWeight: isWebActive ? 700 : 600,
+          cursor: 'pointer',
+          border: 'none',
+          transition: 'all 0.2s ease',
+          background: isWebActive ? 'linear-gradient(135deg, #d4a347 0%, #c99738 100%)' : 'transparent',
+          color: isWebActive ? '#18181b' : 'rgba(255, 255, 255, 0.72)',
+          boxShadow: isWebActive ? '0 2px 8px rgba(201, 151, 56, 0.35)' : 'none',
+        }}
+        title="Website Management"
+      >
+        <Globe size={15} />
+        {!collapsed && <span>Web</span>}
       </button>
     </div>
   );
