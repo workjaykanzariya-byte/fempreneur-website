@@ -337,12 +337,9 @@ export default function AdminDashboard() {
     { id: 'nominations', label: 'Award Nominations', icon: <Trophy size={18} /> },
     { id: 'winners', label: 'Winners List', icon: <Award size={18} /> },
     { id: 'speakers', label: 'Manage Speakers', icon: <Mic size={18} /> },
-    { id: 'gallery-sponsors', label: 'Manage Sponsors', icon: <Handshake size={18} /> },
     { id: 'jury', label: 'Manage Speakers & Jury', icon: <Users size={18} /> },
-    { id: 'partners', label: 'Manage Partners', icon: <Handshake size={18} /> },
     { id: 'blogs', label: 'Manage Blogs', icon: <FileText size={18} /> },
     { id: 'events', label: 'Event Passes', icon: <Calendar size={18} /> },
-    { id: 'sponsorships', label: 'Sponsorships', icon: <Handshake size={18} /> },
     { id: 'community-members', label: 'Community Members', icon: <Users size={18} /> },
   ];
 
