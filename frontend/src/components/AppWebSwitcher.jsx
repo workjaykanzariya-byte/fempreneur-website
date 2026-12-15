@@ -47,9 +47,9 @@ export default function AppWebSwitcher({ collapsed = false, currentMode, onModeC
           cursor: 'pointer',
           border: 'none',
           transition: 'all 0.2s ease',
-          background: !isWebActive ? 'linear-gradient(135deg, #d4a347 0%, #c99738 100%)' : 'transparent',
-          color: !isWebActive ? '#18181b' : 'rgba(255, 255, 255, 0.72)',
-          boxShadow: !isWebActive ? '0 2px 8px rgba(201, 151, 56, 0.35)' : 'none',
+          background: !isWebActive ? 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)' : 'transparent',
+          color: !isWebActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.72)',
+          boxShadow: !isWebActive ? '0 2px 10px rgba(124, 58, 237, 0.45)' : 'none',
         }}
         title="Mobile App Admin"
       >
@@ -79,9 +79,9 @@ export default function AppWebSwitcher({ collapsed = false, currentMode, onModeC
           cursor: 'pointer',
           border: 'none',
           transition: 'all 0.2s ease',
-          background: isWebActive ? 'linear-gradient(135deg, #d4a347 0%, #c99738 100%)' : 'transparent',
-          color: isWebActive ? '#18181b' : 'rgba(255, 255, 255, 0.72)',
-          boxShadow: isWebActive ? '0 2px 8px rgba(201, 151, 56, 0.35)' : 'none',
+          background: isWebActive ? 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)' : 'transparent',
+          color: isWebActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.72)',
+          boxShadow: isWebActive ? '0 2px 10px rgba(124, 58, 237, 0.45)' : 'none',
         }}
         title="Website Management"
       >

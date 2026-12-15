@@ -749,7 +749,7 @@ export default function AdminDashboard() {
           <button 
             type="button" 
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            style={{ background: 'transparent', border: 'none', color: '#D4AF37', cursor: 'pointer' }}
+            style={{ background: 'transparent', border: 'none', color: '#E9D5FF', cursor: 'pointer' }}
           >
             <Menu size={18} />
           </button>
