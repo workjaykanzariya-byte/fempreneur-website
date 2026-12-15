@@ -17,7 +17,10 @@ const API_PREFIX = isProduction ? '' : `http://${window.location.hostname}:5000`
 
 const getAdminToken = () => localStorage.getItem('adminToken') || localStorage.getItem('fem_token') || localStorage.getItem('token') || localStorage.getItem('authToken') || '';
 
-const APP_ADMIN_ORIGIN = (import.meta.env.VITE_APP_ADMIN_ORIGIN || import.meta.env.VITE_ADMIN_API_URL || 'https://fempreneur.club').replace(/\/$/, '');
+const RAW_APP_ADMIN_ORIGIN = (import.meta.env.VITE_APP_ADMIN_ORIGIN || 'https://dev.fempreneur.club').replace(/\/$/, '');
+const APP_ADMIN_ORIGIN = RAW_APP_ADMIN_ORIGIN === window.location.origin
+  ? 'https://dev.fempreneur.club'
+  : RAW_APP_ADMIN_ORIGIN;
 
 const APP_NAV_ITEMS = [
   { id: 'app-dashboard', label: 'Dashboard', route: '/admin/app/dashboard', extPath: '/admin/dashboard', icon: <LayoutDashboard size={18} /> },
