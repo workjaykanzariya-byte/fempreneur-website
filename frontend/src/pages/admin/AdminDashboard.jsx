@@ -920,6 +920,18 @@ export default function AdminDashboard() {
                 <span>Export CSV</span>
               </button>
             )}
+            {adminModule === 'app' && (
+              <a
+                href={`${APP_ADMIN_ORIGIN}${findAppItemById(activeAppTab)?.extPath || '/admin/dashboard'}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fem-btn fem-btn-outline"
+                style={{ padding: '6px 12px', fontSize: '0.82rem', textDecoration: 'none' }}
+              >
+                <span>Open in New Tab</span>
+                <ExternalLink size={14} />
+              </a>
+            )}
             <button
               type="button"
               onClick={() => adminModule === 'web' ? fetchData(activeTab) : setAppIframeKey((k) => k + 1)}
@@ -940,51 +952,15 @@ export default function AdminDashboard() {
               const currentAppItem = findAppItemById(activeAppTab);
               const externalUrl = `${APP_ADMIN_ORIGIN}${currentAppItem.extPath || '/admin/dashboard'}`;
               return (
-                <>
-                  {!isAppLoginFullscreen && (
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 20px',
-                    background: '#FFFFFF',
-                    borderBottom: '1px solid #E5E7EB',
-                    fontSize: '0.82rem',
-                    color: '#4B5563',
-                    gap: '12px',
-                    flexWrap: 'wrap'
-                  }}>
-                    <span>
-                      Live App Admin: <strong style={{ color: '#24073B' }}>{currentAppItem.label}</strong>
-                    </span>
-                    <a
-                      href={externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        color: '#5E178C',
-                        fontWeight: 600,
-                        textDecoration: 'none',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px'
-                      }}
-                    >
-                      <span>Open in New Tab</span>
-                      <ExternalLink size={13} />
-                    </a>
-                  </div>
-                  )}
-                  <div className={`fem-app-iframe-wrap ${isAppLoginFullscreen ? 'fem-app-login-fullscreen' : ''}`}>
-                    <iframe
-                      key={`${currentAppItem.id}-${appIframeKey}`}
-                      src={externalUrl}
-                      onLoad={handleAppIframeLoad}
-                      title={`Fempreneur App Admin - ${currentAppItem.label}`}
-                      className="fem-app-iframe"
-                    />
-                  </div>
-                </>
+                <div className={`fem-app-iframe-wrap ${isAppLoginFullscreen ? 'fem-app-login-fullscreen' : ''}`}>
+                  <iframe
+                    key={`${currentAppItem.id}-${appIframeKey}`}
+                    src={externalUrl}
+                    onLoad={handleAppIframeLoad}
+                    title={`Fempreneur App Admin - ${currentAppItem.label}`}
+                    className="fem-app-iframe"
+                  />
+                </div>
               );
             })()}
           </div>
