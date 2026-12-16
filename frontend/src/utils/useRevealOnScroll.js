@@ -14,6 +14,15 @@ export function useRevealOnScroll(selector, depKey) {
       return undefined;
     }
 
+    const revealIfInView = (el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight + 80 && rect.bottom > -80) {
+        el.classList.add('is-visible');
+        return true;
+      }
+      return false;
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -23,12 +32,13 @@ export function useRevealOnScroll(selector, depKey) {
           }
         });
       },
-      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.01, rootMargin: '120px 0px 120px 0px' }
     );
 
     elements.forEach((el) => {
-      el.classList.remove('is-visible');
-      observer.observe(el);
+      if (!el.classList.contains('is-visible') && !revealIfInView(el)) {
+        observer.observe(el);
+      }
     });
 
     return () => observer.disconnect();
