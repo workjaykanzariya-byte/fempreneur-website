@@ -193,6 +193,10 @@ return (
           cursor: grab;
           user-select: none;
         }
+        .fem-hof-card-slot .fem-ws-reveal {
+          opacity: 1;
+          transform: none;
+        }
         .fem-hof-card-slot:active {
           cursor: grabbing;
         }
