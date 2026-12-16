@@ -1439,12 +1439,18 @@ export default function AdminDashboard() {
                     type="text"
                     placeholder="Search speakers..."
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setSpeakersPage(1);
+                    }}
                     style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', minWidth: '210px' }}
                   />
                   <select
                     value={speakerStatusFilter}
-                    onChange={(e) => setSpeakerStatusFilter(e.target.value)}
+                    onChange={(e) => {
+                      setSpeakerStatusFilter(e.target.value);
+                      setSpeakersPage(1);
+                    }}
                     style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', background: '#FFFFFF' }}
                   >
                     <option value="all">All Status</option>
