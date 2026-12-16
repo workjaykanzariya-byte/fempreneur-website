@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../components';
 import { submitGeneralInquiry, fetchPublicSpeakers, resolveAdminAssetUrl } from '../services/api';
+import { useRevealOnScroll } from '../utils/useRevealOnScroll';
 
 const FALLBACK_SPEAKERS = [
   { id: 'sp-1', name: 'Pabiben Rabari', role: 'Founder & Entrepreneur – Pabiben.com', company: '', category: 'Keynote Speaker', description: '', eventEdition: 'Fempreneur 2027', image: '/images/speakers/pabiben-rabari.png' },
@@ -46,6 +47,23 @@ export default function SpeakersPage() {
   const [loading, setLoading] = useState(false);
   const [speakersLoading, setSpeakersLoading] = useState(true);
   const [speakersList, setSpeakersList] = useState([]);
+  const [selectedSpeaker, setSelectedSpeaker] = useState(null);
+
+  useRevealOnScroll('.fem-ws-reveal', `${speakersLoading}-${searchTerm}`);
+
+  useEffect(() => {
+    if (!selectedSpeaker) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedSpeaker(null);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedSpeaker]);
   const [error, setError] = useState(null);
   const [speakerData, setSpeakerData] = useState({
     name: '',
@@ -773,7 +791,106 @@ export default function SpeakersPage() {
           )}
         </div>
 
-        {/* 5-Column Photo Cards Grid */}
+        {/* Web Summit-Style Animated Speaker Gallery */}
+        <style>{`
+          .fem-speakers-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 1.35rem;
+            margin-bottom: 4.5rem;
+          }
+          @media (max-width: 1200px) {
+            .fem-speakers-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+          }
+          @media (max-width: 960px) {
+            .fem-speakers-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          }
+          @media (max-width: 680px) {
+            .fem-speakers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+          }
+          @media (max-width: 420px) {
+            .fem-speakers-grid { grid-template-columns: 1fr; }
+          }
+
+          .fem-speaker-card {
+            border-radius: 18px;
+            overflow: hidden;
+            background: linear-gradient(180deg, #4A126D 0%, #2E0848 100%);
+            box-shadow: 0 8px 24px rgba(46, 8, 72, 0.12);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            height: 340px;
+            cursor: pointer;
+            border: 1.5px solid rgba(106, 27, 154, 0.15);
+            outline: none;
+          }
+          .fem-speaker-card:hover,
+          .fem-speaker-card:focus-visible {
+            transform: translateY(-6px);
+            border-color: #C2185B;
+            box-shadow: 0 18px 38px rgba(106, 27, 154, 0.28);
+          }
+          .fem-speaker-card-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+            display: block;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+          }
+          .fem-speaker-card:hover .fem-speaker-card-img {
+            transform: scale(1.06) translateY(-2px);
+          }
+          .fem-speaker-card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 38%, rgba(30, 6, 48, 0.78) 70%, rgba(20, 4, 32, 0.98) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 1.25rem 1.1rem;
+            transition: background 0.3s ease;
+          }
+          .fem-speaker-card:hover .fem-speaker-card-overlay {
+            background: linear-gradient(180deg, rgba(46, 8, 72, 0.08) 25%, rgba(30, 6, 48, 0.86) 66%, rgba(20, 4, 32, 0.99) 100%);
+          }
+          .fem-speaker-view-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 0.45rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #F8BBD0;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+          }
+          .fem-speaker-card:hover .fem-speaker-view-pill,
+          .fem-speaker-card:focus-visible .fem-speaker-view-pill {
+            opacity: 1;
+            transform: translateY(0);
+          }
+          @keyframes femSpeakerModalIn {
+            from { opacity: 0; transform: scale(0.94) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+          }
+          .fem-speaker-modal-card {
+            animation: femSpeakerModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .fem-speaker-card-img,
+            .fem-speaker-view-pill,
+            .fem-speaker-modal-card {
+              transition: none !important;
+              animation: none !important;
+              transform: none !important;
+            }
+          }
+        `}</style>
+
         {speakersLoading ? (
           <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#6A1B9A', fontWeight: 600 }}>
             Loading Speakers &amp; Panelists...
@@ -783,42 +900,162 @@ export default function SpeakersPage() {
             No speakers match your search criteria.
           </div>
         ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-            gap: '1.5rem',
-            marginBottom: '4.5rem',
-          }}
-        >
+        <div className="fem-speakers-grid">
           {filteredJury.map((member, idx) => (
             <div
               key={member.id || idx}
-              style={{
-                borderRadius: '20px',
-                overflow: 'hidden',
-                background: 'linear-gradient(180deg, #4A126D 0%, #2E0848 100%)',
-                boxShadow: '0 8px 24px rgba(46, 8, 72, 0.12)',
-                position: 'relative',
-                display: 'flex',
-                flexDirection: 'column',
-                height: '340px',
-                transition: 'transform 0.25s ease, box-shadow 0.25s ease',
+              role="button"
+              tabIndex={0}
+              aria-label={`View profile for ${member.name}`}
+              onClick={() => setSelectedSpeaker(member)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedSpeaker(member);
+                }
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-6px)';
-                e.currentTarget.style.boxShadow = '0 16px 36px rgba(106, 27, 154, 0.25)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 8px 24px rgba(46, 8, 72, 0.12)';
-              }}
+              className="fem-speaker-card fem-ws-reveal"
+              style={{ '--reveal-idx': idx }}
             >
-              <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+              <div className="fem-ws-img-wrap" style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
                 {member.image ? (
                   <img
                     src={member.image}
                     alt={member.name}
+                    loading="lazy"
+                    className="fem-speaker-card-img fem-ws-img"
+                    onLoad={(e) => {
+                      e.currentTarget.classList.add('is-loaded');
+                      e.currentTarget.parentElement?.classList.add('has-loaded');
+                    }}
+                    ref={(el) => {
+                      if (el && el.complete && el.naturalWidth > 0) {
+                        el.classList.add('is-loaded');
+                        el.parentElement?.classList.add('has-loaded');
+                      }
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      background: 'linear-gradient(180deg, #5E178C 0%, #360A54 60%, #1F0433 100%)',
+                    }}
+                  />
+                )}
+
+                <div className="fem-speaker-card-overlay">
+                  <h4
+                    style={{
+                      fontFamily: "'Playfair Display', Georgia, serif",
+                      fontSize: '1.15rem',
+                      fontWeight: 700,
+                      color: '#FFFFFF',
+                      marginBottom: '0.2rem',
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    {member.name}
+                  </h4>
+                  {member.role && (
+                    <div
+                      style={{
+                        fontSize: '0.79rem',
+                        color: 'rgba(255, 255, 255, 0.88)',
+                        fontWeight: 600,
+                        marginBottom: '0.15rem',
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {member.role}
+                    </div>
+                  )}
+                  {member.company && (
+                    <div
+                      style={{
+                        fontSize: '0.74rem',
+                        color: 'rgba(255, 255, 255, 0.68)',
+                      }}
+                    >
+                      {member.company}
+                    </div>
+                  )}
+                  <span className="fem-speaker-view-pill">
+                    View Profile <ArrowRight size={12} />
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        )}
+
+        {/* Expanded Speaker Detail Modal */}
+        {selectedSpeaker && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedSpeaker.name}
+            onClick={() => setSelectedSpeaker(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999,
+              background: 'rgba(18, 4, 30, 0.78)',
+              backdropFilter: 'blur(6px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1.25rem',
+            }}
+          >
+            <div
+              className="fem-speaker-modal-card"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                background: '#FFFFFF',
+                borderRadius: '22px',
+                maxWidth: '720px',
+                width: '100%',
+                overflow: 'hidden',
+                boxShadow: '0 28px 70px rgba(18, 4, 30, 0.45)',
+                border: '1px solid #EFE4F4',
+                position: 'relative',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              }}
+            >
+              <button
+                type="button"
+                aria-label="Close speaker details"
+                onClick={() => setSelectedSpeaker(null)}
+                style={{
+                  position: 'absolute',
+                  top: '14px',
+                  right: '14px',
+                  zIndex: 3,
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  border: '1px solid #E6D5EC',
+                  background: 'rgba(255, 255, 255, 0.94)',
+                  color: '#2E0848',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+                }}
+              >
+                <X size={18} />
+              </button>
+
+              <div style={{ background: '#2E0848', minHeight: '280px', maxHeight: '420px', overflow: 'hidden' }}>
+                {selectedSpeaker.image ? (
+                  <img
+                    src={selectedSpeaker.image}
+                    alt={selectedSpeaker.name}
                     style={{
                       width: '100%',
                       height: '100%',
@@ -832,57 +1069,74 @@ export default function SpeakersPage() {
                     style={{
                       width: '100%',
                       height: '100%',
-                      background: 'linear-gradient(180deg, #5E178C 0%, #360A54 60%, #1F0433 100%)',
+                      minHeight: '280px',
+                      background: 'linear-gradient(180deg, #5E178C 0%, #2E0848 100%)',
                     }}
                   />
                 )}
+              </div>
 
-                <div
+              <div style={{ padding: '2rem 1.75rem', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                {selectedSpeaker.category && (
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      alignSelf: 'flex-start',
+                      padding: '4px 12px',
+                      borderRadius: '999px',
+                      background: '#FAF0FB',
+                      border: '1px solid #E6D5EC',
+                      color: '#6A1B9A',
+                      fontSize: '0.74rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      marginBottom: '0.75rem',
+                    }}
+                  >
+                    {selectedSpeaker.category}
+                  </span>
+                )}
+
+                <h3
                   style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: 'linear-gradient(180deg, transparent 40%, rgba(30, 6, 48, 0.8) 70%, rgba(20, 4, 32, 0.98) 100%)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'flex-end',
-                    padding: '1.25rem 1.1rem',
+                    fontFamily: "'Playfair Display', Georgia, serif",
+                    fontSize: 'clamp(1.45rem, 2.5vw, 1.85rem)',
+                    fontWeight: 700,
+                    color: '#1C1224',
+                    margin: '0 0 0.45rem',
+                    lineHeight: 1.2,
                   }}
                 >
-                  <h4
-                    style={{
-                      fontFamily: "'Playfair Display', Georgia, serif",
-                      fontSize: '1.2rem',
-                      fontWeight: 700,
-                      color: '#FFFFFF',
-                      marginBottom: '0.2rem',
-                      lineHeight: 1.25,
-                    }}
-                  >
-                    {member.name}
-                  </h4>
-                  <div
-                    style={{
-                      fontSize: '0.8rem',
-                      color: 'rgba(255, 255, 255, 0.85)',
-                      fontWeight: 600,
-                      marginBottom: '0.15rem',
-                    }}
-                  >
-                    {member.role}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '0.74rem',
-                      color: 'rgba(255, 255, 255, 0.65)',
-                    }}
-                  >
-                    {member.company}
-                  </div>
-                </div>
+                  {selectedSpeaker.name}
+                </h3>
+
+                {selectedSpeaker.role && (
+                  <p style={{ fontSize: '0.95rem', fontWeight: 600, color: '#6A1B9A', margin: '0 0 0.35rem', lineHeight: 1.45 }}>
+                    {selectedSpeaker.role}
+                  </p>
+                )}
+
+                {selectedSpeaker.company && (
+                  <p style={{ fontSize: '0.9rem', color: '#5C4E65', margin: '0 0 0.75rem', fontWeight: 500 }}>
+                    {selectedSpeaker.company}
+                  </p>
+                )}
+
+                {selectedSpeaker.eventEdition && (
+                  <p style={{ fontSize: '0.82rem', color: '#72627C', margin: '0 0 0.85rem', fontWeight: 600 }}>
+                    {selectedSpeaker.eventEdition}
+                  </p>
+                )}
+
+                {selectedSpeaker.description && (
+                  <p style={{ fontSize: '0.9rem', color: '#4B5563', lineHeight: 1.6, margin: 0 }}>
+                    {selectedSpeaker.description}
+                  </p>
+                )}
               </div>
             </div>
-          ))}
-        </div>
+          </div>
         )}
 
         {/* SECTION 5: "Will You Be Our Next Fempreneur?" CTA Card */}

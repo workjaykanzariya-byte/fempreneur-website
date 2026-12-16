@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useRevealOnScroll } from '../utils/useRevealOnScroll';
 
 const NAV_ITEMS = [
   { id: 'event-overview', label: 'Event Overview' },
@@ -217,6 +218,8 @@ const TEAM_MEMBERS = [
 
 export default function AwardsPage() {
   const [activeSection, setActiveSection] = useState('event-overview');
+
+  useRevealOnScroll('.fp-ban, .fp-trio img, .fp-split .im, .fp-p, .fp-col2');
 
   useEffect(() => {
     const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(Boolean);
@@ -709,6 +712,19 @@ export default function AwardsPage() {
           .fp-split .im { border-radius: 18px; }
           .fp-split .im img { min-height: 200px; }
         }
+
+        .fp-ban, .fp-trio img, .fp-split .im, .fp-p, .fp-col2 {
+          opacity: 0;
+          transform: translateY(18px);
+          transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .fp-ban.is-visible, .fp-trio img.is-visible, .fp-split .im.is-visible, .fp-p.is-visible, .fp-col2.is-visible {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        .fp-trio img:nth-child(2), .fp-p:nth-child(4n+2) { transition-delay: 60ms; }
+        .fp-trio img:nth-child(3), .fp-p:nth-child(4n+3) { transition-delay: 120ms; }
+        .fp-p:nth-child(4n+4) { transition-delay: 180ms; }
 
         @media (max-width: 380px) {
           .fp-col2 { height: 290px; }

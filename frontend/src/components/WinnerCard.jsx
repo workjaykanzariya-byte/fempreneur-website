@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Store, Trophy } from 'lucide-react';
 import { getWinnerPhotoConfig } from '../data/winnerPhotos';
 
@@ -19,7 +19,9 @@ export default function WinnerCard({
   image,
   objectPosition,
   className = '',
+  revealIndex = 0,
 }) {
+  const [imgLoaded, setImgLoaded] = useState(false);
   const displayCategory = category || awardTitle;
   const photoConfig = getWinnerPhotoConfig(name);
   const resolvedImage = image || photoConfig.src;
@@ -32,17 +34,30 @@ export default function WinnerCard({
     company.trim().toLowerCase() !== (name || '').trim().toLowerCase();
 
   return (
-    <div className={`fem-ref-winner-card ${className}`}>
+    <div
+      className={`fem-ref-winner-card fem-ws-reveal ${className}`}
+      style={{ '--reveal-idx': revealIndex }}
+    >
       {/* 1. Large Portrait Photo Area */}
-      <div className="fem-ref-winner-photo-wrapper" style={{ position: 'relative' }}>
+      <div
+        className={`fem-ref-winner-photo-wrapper fem-ws-img-wrap ${imgLoaded || !resolvedImage ? 'has-loaded' : ''}`}
+        style={{ position: 'relative' }}
+      >
         {resolvedImage ? (
           <img
             src={resolvedImage}
             alt={name}
-            className="fem-ref-winner-photo"
+            className={`fem-ref-winner-photo fem-ws-img ${imgLoaded ? 'is-loaded' : ''}`}
             style={{ objectPosition: resolvedPosition }}
             loading="lazy"
+            onLoad={() => setImgLoaded(true)}
+            ref={(el) => {
+              if (el && el.complete && el.naturalWidth > 0 && !imgLoaded) {
+                setImgLoaded(true);
+              }
+            }}
             onError={(e) => {
+              setImgLoaded(true);
               e.currentTarget.style.display = 'none';
               if (e.currentTarget.nextSibling) {
                 e.currentTarget.nextSibling.style.display = 'flex';

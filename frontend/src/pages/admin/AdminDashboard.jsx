@@ -214,7 +214,7 @@ export default function AdminDashboard() {
     sessionStorage.removeItem('fem_app_authed');
     setIsAppAuthed(false);
     appIframeLoadCountRef.current = 0;
-    navigate('/login');
+    navigate('/admin/login', { replace: true });
   };
 
   // Fetch Data for Active Tab with resilient fallback
@@ -327,10 +327,10 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    if (adminModule === 'web') {
+    if (isAppAuthed && adminModule === 'web') {
       fetchData(activeTab);
     }
-  }, [activeTab, adminModule]);
+  }, [activeTab, adminModule, isAppAuthed]);
 
   // Main Navigation Sections matching Greenpreneur Sidebar Structure
   const mainNavItems = [
@@ -722,24 +722,53 @@ export default function AdminDashboard() {
     }
   };
 
-  const isAppLoginFullscreen = location.pathname.startsWith('/admin/login');
-
   const handleAppIframeLoad = (e) => {
     appIframeLoadCountRef.current += 1;
+    let authenticated = false;
     try {
       const iframePath = e?.target?.contentWindow?.location?.pathname || '';
-      if (iframePath && !iframePath.includes('/admin/login')) {
-        sessionStorage.setItem('fem_app_authed', '1');
-        setIsAppAuthed(true);
+      if (iframePath) {
+        authenticated = !iframePath.includes('/admin/login');
+      } else {
+        authenticated = appIframeLoadCountRef.current >= 2;
       }
     } catch {
-      // Cross-origin iframe (dev.fempreneur.club)
+      // Cross-origin iframe (dev.fempreneur.club): Load #1 is /admin/login, Load #2 is post-OTP redirect
+      authenticated = appIframeLoadCountRef.current >= 2;
+    }
+
+    if (authenticated) {
+      sessionStorage.setItem('fem_app_authed', '1');
+      setIsAppAuthed(true);
+      if (location.pathname.startsWith('/admin/login')) {
+        navigate('/admin', { replace: true });
+      }
     }
   };
 
+  // Unauthenticated gate: render ONLY the standalone full-screen OTP login page (no sidebar/header/dashboard DOM)
+  if (!isAppAuthed) {
+    const loginIframeSrc = location.pathname.startsWith('/admin/login')
+      ? `${APP_ADMIN_ORIGIN}/admin/login`
+      : `${APP_ADMIN_ORIGIN}/admin/dashboard`;
+    return (
+      <div className="fem-app-iframe-wrap fem-app-login-fullscreen">
+        <iframe
+          key={`auth-${appIframeKey}`}
+          src={loginIframeSrc}
+          onLoad={handleAppIframeLoad}
+          title="Fempreneur Administrator Portal Login"
+          className="fem-app-iframe"
+        />
+      </div>
+    );
+  }
+
+  const isAppLoginFullscreen = false;
+
   return (
     <div className="fem-admin-wrapper">
-      {/* Sidebar with Fempreneur Branding & Greenpreneur Layout (hidden while unauthenticated on App Login) */}
+      {/* Sidebar with Fempreneur Branding & Greenpreneur Layout */}
       {!isAppLoginFullscreen && (
       <aside className={`fem-admin-sidebar ${adminModule === 'app' ? 'app-mode' : ''} ${!isSidebarOpen ? 'collapsed' : ''} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="fem-admin-sidebar-header">

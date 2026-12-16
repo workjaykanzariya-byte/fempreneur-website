@@ -10,10 +10,13 @@ import { WinnerCard, CTAButton } from '../components';
 import { getWinnerPhoto } from '../data/winnerPhotos';
 import { allWinners } from '../data/winnersData';
 import { fetchPublicWinners, mergeWinnersWithStatic } from '../services/api';
+import { useRevealOnScroll } from '../utils/useRevealOnScroll';
 
 export default function WinnersPage() {
   const [selectedYear, setSelectedYear] = useState('2025');
   const [dbWinners, setDbWinners] = useState([]);
+
+  useRevealOnScroll('.fem-ref-winner-card.fem-ws-reveal', selectedYear);
 
   useEffect(() => {
     let mounted = true;
@@ -215,7 +218,7 @@ export default function WinnersPage() {
             /* Reference Portrait Winner Cards Grid (Clean, Modern, Evenly Spaced 4-Column Grid) */
             <div className="fem-ref-winner-grid" style={{ marginTop: '2.5rem' }}>
               {yearWinners.map((winner, idx) => (
-                <WinnerCard key={`${winner.name}-${idx}`} {...winner} />
+                <WinnerCard key={`${winner.name}-${idx}`} {...winner} revealIndex={idx} />
               ))}
             </div>
           ) : (
