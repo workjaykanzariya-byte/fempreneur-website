@@ -25,7 +25,7 @@ export default function WinnerCard({
   const displayCategory = category || awardTitle;
   const photoConfig = getWinnerPhotoConfig(name);
   const resolvedImage = image || photoConfig.src;
-  const resolvedPosition = objectPosition || photoConfig.objectPosition || 'center center';
+  const resolvedPosition = objectPosition || photoConfig.objectPosition || 'center bottom';
 
   // Check if business name exists and is distinct from the winner's own name
   const hasBusinessName =

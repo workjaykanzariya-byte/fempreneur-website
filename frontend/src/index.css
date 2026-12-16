@@ -1327,8 +1327,8 @@ h6 {
 .fem-ref-winner-photo {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  object-fit: contain;
+  object-position: center bottom;
   display: block;
   border-radius: 0;
   transition: transform 0.3s ease;
@@ -1519,27 +1519,42 @@ h6 {
 }
 
 @media (max-width: 480px) {
+
   .container,
   .container-narrow {
     padding-left: 0.85rem;
     padding-right: 0.85rem;
   }
 
-  h1 { font-size: 1.68rem; line-height: 1.2; }
-  h2 { font-size: 1.38rem; line-height: 1.24; }
-  h3 { font-size: 1.15rem; line-height: 1.28; }
+  h1 {
+    font-size: 1.68rem;
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: 1.38rem;
+    line-height: 1.24;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    line-height: 1.28;
+  }
 
   /* Tighter winner card typography on compact phones */
   .fem-ref-winner-body {
     padding: 1rem 1rem 1.15rem;
     gap: 0.55rem;
   }
+
   .fem-ref-winner-name {
     font-size: 1.18rem;
   }
+
   .fem-ref-winner-business-row {
     font-size: 0.92rem;
   }
+
   .fem-ref-category-text {
     font-size: 0.82rem;
   }
@@ -1556,6 +1571,7 @@ h6 {
    Pure CSS media queries only — desktop (> 1024px) remains 100% unchanged.
    ========================================================================== */
 @media (max-width: 1024px) {
+
   html,
   body {
     overflow-x: clip;
@@ -1574,6 +1590,7 @@ h6 {
 }
 
 @media (max-width: 600px) {
+
   /* Stack inline 2/3/4-column form & content grids cleanly on phones */
   div[style*="grid-template-columns: 1fr 1fr"],
   div[style*="grid-template-columns: repeat(2, 1fr)"],
@@ -1607,6 +1624,7 @@ h6 {
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
   }
@@ -1654,14 +1672,13 @@ h6 {
     transform: none;
     transition: none;
   }
+
   .fem-ws-img {
     opacity: 1;
     transition: none;
   }
+
   .fem-ws-img-wrap {
     animation: none;
   }
 }
-
-
-

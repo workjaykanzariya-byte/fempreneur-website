@@ -1,44 +1,22 @@
 import os, sys, math
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 import numpy as np
 import rembg
 
 TEMPLATE_W = 1600
 TEMPLATE_H = 1900
-# Soft radial studio lavender matching reference design
-LAVENDER_EDGE = (166, 138, 212)    # Rich soft lavender at corners/edges
-LAVENDER_MID = (196, 174, 232)     # Mid-tone soft lavender
-LAVENDER_CENTER = (242, 236, 252)  # Bright soft lavender-white studio glow behind portrait
+BG_COLOR = (214, 214, 216, 255)  # #D6D6D8 matching all website winner photos
 
 _cached_template = None
 _cached_session = None
 
 def get_template():
-    """Generates and returns the soft radial studio lavender Full HD (1600x1900 RGBA) background."""
+    """Generates and returns the clean #D6D6D8 Full HD (1600x1900 RGBA) background."""
     global _cached_template
     if _cached_template is not None:
         return _cached_template.copy()
 
-    y_coords, x_coords = np.ogrid[:TEMPLATE_H, :TEMPLATE_W]
-    cx = TEMPLATE_W * 0.50
-    cy = TEMPLATE_H * 0.42
-    rx = TEMPLATE_W * 0.62
-    ry = TEMPLATE_H * 0.56
-    dist = np.sqrt(((x_coords - cx) / rx) ** 2 + ((y_coords - cy) / ry) ** 2)
-    t = np.clip(dist, 0.0, 1.0)
-    # Smooth ease-out studio vignette
-    t = t ** 1.35
-
-    arr = np.zeros((TEMPLATE_H, TEMPLATE_W, 4), dtype=np.uint8)
-    for c in range(3):
-        # Two-stop radial blend: center -> mid -> edge
-        mid_val = LAVENDER_CENTER[c] * (1.0 - t * 0.65) + LAVENDER_MID[c] * (t * 0.65)
-        edge_blend = np.clip((t - 0.35) / 0.65, 0.0, 1.0)
-        val = mid_val * (1.0 - edge_blend * 0.75) + LAVENDER_EDGE[c] * (edge_blend * 0.75)
-        arr[:, :, c] = np.clip(val, 0, 255).astype(np.uint8)
-    arr[:, :, 3] = 255
-
-    _cached_template = Image.fromarray(arr, 'RGBA')
+    _cached_template = Image.new('RGBA', (TEMPLATE_W, TEMPLATE_H), BG_COLOR)
     return _cached_template.copy()
 
 def remove_background(img_pil):
@@ -85,6 +63,13 @@ def process_woman_image(input_img, target_height_ratio=0.88):
         th = int(cropped_cutout.height * scale)
 
     person_scaled = cropped_cutout.resize((tw, th), Image.Resampling.LANCZOS)
+    r, g, b, a = person_scaled.split()
+    rgb_crisp = ImageEnhance.Sharpness(Image.merge('RGB', (r, g, b))).enhance(1.12)
+    r2, g2, b2 = rgb_crisp.split()
+    person_scaled = Image.merge('RGBA', (r2, g2, b2, a))
+
+
+
 
     # 4. Position person centered horizontally and anchored cleanly at the bottom
     px = (TEMPLATE_W - tw) // 2

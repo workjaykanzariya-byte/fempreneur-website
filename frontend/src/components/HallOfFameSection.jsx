@@ -35,7 +35,7 @@ export default function HallOfFameSection() {
 
   const allAllowedWinners = useMemo(() => {
     const merged = mergeWinnersWithStatic(dbWinners, allWinners);
-    const yearRank = { '2027': 0, '2026': 1, '2025': 2, '2024': 3, '2023': 4, '2022': 5 };
+    const yearRank = { '2025': 0, '2026': 1, '2027': 2, '2024': 3, '2023': 4, '2022': 5 };
     return merged
       .filter((winner) => winner.isDynamic || ALLOWED_YEARS.includes(winner.year))
       .map((winner) => ({
