@@ -157,10 +157,6 @@ export default function AdminDashboard() {
   const [winnerSubmitting, setWinnerSubmitting] = useState(false);
   const [winnerPreview, setWinnerPreview] = useState(null);
   const [winnerSuccessMsg, setWinnerSuccessMsg] = useState('');
-  const [showInlineLoginModal, setShowInlineLoginModal] = useState(false);
-  const [inlineLoginForm, setInlineLoginForm] = useState({ email: '', password: '' });
-  const [inlineLoginError, setInlineLoginError] = useState('');
-  const [inlineLoginSubmitting, setInlineLoginSubmitting] = useState(false);
   const [previewWinner, setPreviewWinner] = useState(null);
   const [winnerYearFilter, setWinnerYearFilter] = useState('all');
   const [winnersPage, setWinnersPage] = useState(1);
@@ -524,9 +520,15 @@ export default function AdminDashboard() {
     }
   };
 
-  const submitWinnerWithToken = async (token) => {
+  const handleAddWinner = async (e) => {
+    e.preventDefault();
+    if (!newWinnerForm.nominee_name.trim()) {
+      alert('Winner Name is required.');
+      return;
+    }
     setWinnerSubmitting(true);
     try {
+      const token = getAdminToken();
       const formData = new FormData();
       formData.append('nominee_name', newWinnerForm.nominee_name.trim());
       formData.append('business_name', newWinnerForm.business_name.trim());
@@ -541,16 +543,10 @@ export default function AdminDashboard() {
 
       const res = await fetch(`${API_PREFIX}/api/admin/winners`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
         body: formData
       });
       const result = await res.json();
-      if (res.status === 401) {
-        localStorage.removeItem('adminToken');
-        setInlineLoginError('Session expired. Please sign in to publish.');
-        setShowInlineLoginModal(true);
-        return;
-      }
       if (result.success) {
         const publishedName = newWinnerForm.nominee_name.trim();
         setNewWinnerForm({
@@ -568,53 +564,6 @@ export default function AdminDashboard() {
       alert('Error adding winner. Please verify backend connection.');
     } finally {
       setWinnerSubmitting(false);
-    }
-  };
-
-  const handleAddWinner = async (e) => {
-    e.preventDefault();
-    if (!newWinnerForm.nominee_name.trim()) {
-      alert('Winner Name is required.');
-      return;
-    }
-    const token = getAdminToken();
-    if (!token) {
-      setInlineLoginError('');
-      setShowInlineLoginModal(true);
-      return;
-    }
-    await submitWinnerWithToken(token);
-  };
-
-  const handleInlineLoginSubmit = async (e) => {
-    e.preventDefault();
-    setInlineLoginError('');
-    setInlineLoginSubmitting(true);
-    try {
-      const res = await fetch(`${API_PREFIX}/api/admin/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: inlineLoginForm.email.trim(),
-          password: inlineLoginForm.password
-        })
-      });
-      const result = await res.json();
-      if (result.success && result.token) {
-        localStorage.setItem('adminToken', result.token);
-        if (result.user) {
-          localStorage.setItem('adminUser', JSON.stringify(result.user));
-        }
-        setShowInlineLoginModal(false);
-        setInlineLoginForm({ email: '', password: '' });
-        await submitWinnerWithToken(result.token);
-      } else {
-        setInlineLoginError(result.message || 'Invalid email or password.');
-      }
-    } catch (err) {
-      setInlineLoginError('Unable to reach server. Please try again.');
-    } finally {
-      setInlineLoginSubmitting(false);
     }
   };
 
@@ -1008,17 +957,6 @@ export default function AdminDashboard() {
           </div>
 
           <div className="fem-admin-topbar-actions">
-            {!getAdminToken() && (
-              <button
-                type="button"
-                onClick={() => navigate('/login', { state: { from: location.pathname } })}
-                className="fem-btn fem-btn-gold"
-                style={{ padding: '6px 12px', fontSize: '0.82rem' }}
-                title="Sign in to save changes"
-              >
-                <span>Sign In to Save</span>
-              </button>
-            )}
             {adminModule === 'web' && processedData.length > 0 && activeTab === 'nominations' && (
               <button
                 type="button"
@@ -2138,60 +2076,6 @@ export default function AdminDashboard() {
         </>
         )}
       </main>
-
-      {/* Inline Web Admin Sign-In Modal (preserves filled form and publishes immediately after login) */}
-      {showInlineLoginModal && (
-        <div className="fem-modal-backdrop" onClick={() => setShowInlineLoginModal(false)}>
-          <div className="fem-modal-box record-details-modal" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="record-details-header">
-              <h3 className="record-details-title">Sign In to Publish Winner</h3>
-              <button type="button" onClick={() => setShowInlineLoginModal(false)} className="record-details-close-btn" aria-label="Close">
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleInlineLoginSubmit} style={{ padding: '20px', display: 'grid', gap: '14px' }}>
-              <p style={{ margin: 0, fontSize: '0.84rem', color: '#4B5563' }}>
-                Enter your Web Admin email and password once to publish this winner.
-              </p>
-              {inlineLoginError && (
-                <div style={{ padding: '10px 12px', borderRadius: '8px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', fontSize: '0.82rem', fontWeight: 600 }}>
-                  {inlineLoginError}
-                </div>
-              )}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '5px', color: '#374151' }}>Admin Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={inlineLoginForm.email}
-                  onChange={(e) => setInlineLoginForm({ ...inlineLoginForm, email: e.target.value })}
-                  placeholder="admin@fempreneur.club"
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '5px', color: '#374151' }}>Password *</label>
-                <input
-                  type="password"
-                  required
-                  value={inlineLoginForm.password}
-                  onChange={(e) => setInlineLoginForm({ ...inlineLoginForm, password: e.target.value })}
-                  placeholder="Enter password"
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
-                <button type="button" onClick={() => setShowInlineLoginModal(false)} className="fem-btn fem-btn-outline">
-                  Cancel
-                </button>
-                <button type="submit" disabled={inlineLoginSubmitting} className="fem-btn fem-btn-gold">
-                  {inlineLoginSubmitting ? 'Signing In...' : 'Sign In & Publish'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Winner Preview Modal */}
       {previewWinner && (
