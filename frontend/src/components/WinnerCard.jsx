@@ -49,7 +49,9 @@ export default function WinnerCard({
             alt={name}
             className={`fem-ref-winner-photo fem-ws-img ${imgLoaded ? 'is-loaded' : ''}`}
             style={{ objectPosition: resolvedPosition }}
-            loading="lazy"
+            loading={revealIndex < 4 ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={revealIndex < 4 ? 'high' : 'auto'}
             onLoad={() => setImgLoaded(true)}
             ref={(el) => {
               if (el && el.complete && el.naturalWidth > 0 && !imgLoaded) {

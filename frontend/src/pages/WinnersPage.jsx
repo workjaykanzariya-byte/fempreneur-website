@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CalendarClock,
@@ -15,8 +15,14 @@ import { useRevealOnScroll } from '../utils/useRevealOnScroll';
 export default function WinnersPage() {
   const [selectedYear, setSelectedYear] = useState('2025');
   const [dbWinners, setDbWinners] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(12);
+  const loadMoreRef = useRef(null);
 
-  useRevealOnScroll('.fem-ref-winner-card.fem-ws-reveal', selectedYear);
+  useRevealOnScroll('.fem-ref-winner-card.fem-ws-reveal', `${selectedYear}-${visibleCount}`);
+
+  useEffect(() => {
+    setVisibleCount(12);
+  }, [selectedYear]);
 
   useEffect(() => {
     let mounted = true;
@@ -25,7 +31,27 @@ export default function WinnersPage() {
         setDbWinners(rows);
       }
     });
-    return () => {
+    const visibleWinners = useMemo(
+    () => yearWinners.slice(0, visibleCount),
+    [yearWinners, visibleCount]
+  );
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || visibleCount >= yearWinners.length) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + 12, yearWinners.length));
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visibleCount, yearWinners.length, selectedYear]);
+
+  return () => {
       mounted = false;
     };
   }, []);
@@ -59,6 +85,26 @@ export default function WinnersPage() {
       .filter((winner) => Boolean(winner.image && String(winner.image).trim()));
   }, [combinedWinners, selectedYear]);
 
+
+  const visibleWinners = useMemo(
+    () => yearWinners.slice(0, visibleCount),
+    [yearWinners, visibleCount]
+  );
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || visibleCount >= yearWinners.length) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + 12, yearWinners.length));
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visibleCount, yearWinners.length, selectedYear]);
 
   return (
     <div style={{ background: '#FFFFFF', minHeight: '100vh' }}>
@@ -110,7 +156,27 @@ export default function WinnersPage() {
           <div className="fem-ref-year-row">
             {pastEditions.map((ed) => {
               const isSelected = selectedYear === ed.year;
-              return (
+              const visibleWinners = useMemo(
+    () => yearWinners.slice(0, visibleCount),
+    [yearWinners, visibleCount]
+  );
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || visibleCount >= yearWinners.length) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + 12, yearWinners.length));
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visibleCount, yearWinners.length, selectedYear]);
+
+  return (
                 <button
                   key={ed.year}
                   type="button"
@@ -216,11 +282,33 @@ export default function WinnersPage() {
             </div>
           ) : yearWinners.length > 0 ? (
             /* Reference Portrait Winner Cards Grid (Clean, Modern, Evenly Spaced 4-Column Grid) */
-            <div className="fem-ref-winner-grid" style={{ marginTop: '2.5rem' }}>
-              {yearWinners.map((winner, idx) => (
-                <WinnerCard key={`${winner.name}-${idx}`} {...winner} revealIndex={idx} />
-              ))}
-            </div>
+            <>
+              <div className="fem-ref-winner-grid" style={{ marginTop: '2.5rem' }}>
+                {visibleWinners.map((winner, idx) => (
+                  <WinnerCard key={`${winner.name}-${idx}`} {...winner} revealIndex={idx} />
+                ))}
+              </div>
+              {visibleCount < yearWinners.length && (
+                <div ref={loadMoreRef} style={{ textAlign: 'center', marginTop: '2.25rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => Math.min(prev + 12, yearWinners.length))}
+                    style={{
+                      padding: '10px 24px',
+                      borderRadius: '999px',
+                      border: '1.5px solid #6A1B9A',
+                      background: '#FFFFFF',
+                      color: '#6A1B9A',
+                      fontWeight: 700,
+                      fontSize: '0.9rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Load More Winners ({visibleCount} of {yearWinners.length})
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <div
               style={{
