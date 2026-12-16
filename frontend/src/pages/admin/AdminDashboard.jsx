@@ -17,6 +17,13 @@ const API_PREFIX = isProduction ? '' : `http://${window.location.hostname}:5000`
 
 const getAdminToken = () => localStorage.getItem('adminToken') || localStorage.getItem('fem_token') || localStorage.getItem('token') || localStorage.getItem('authToken') || '';
 
+const resolvePhotoUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http') || url.startsWith('/images/')) return url;
+  if (url.startsWith('/uploads/')) return `${API_PREFIX}/api${url}`;
+  return `${API_PREFIX}${url}`;
+};
+
 const RAW_APP_ADMIN_ORIGIN = (import.meta.env.VITE_APP_ADMIN_ORIGIN || 'https://dev.fempreneur.club').replace(/\/$/, '');
 const APP_ADMIN_ORIGIN = RAW_APP_ADMIN_ORIGIN === window.location.origin
   ? 'https://dev.fempreneur.club'
@@ -1404,11 +1411,7 @@ export default function AdminDashboard() {
                       </thead>
                       <tbody>
                         {paginatedWinners.map((row) => {
-                          const resolvedImg = row.photo_url
-                            ? (row.photo_url.startsWith('http') || row.photo_url.startsWith('/images/')
-                              ? row.photo_url
-                              : `${API_PREFIX}${row.photo_url}`)
-                            : null;
+                          const resolvedImg = resolvePhotoUrl(row.photo_url);
 
                           return (
                             <tr key={`${row.source || 'legacy'}-${row.id}`}>
@@ -1783,11 +1786,7 @@ export default function AdminDashboard() {
                     <tbody>
                       {paginatedSpeakers.map((sp) => {
                         const isActive = Number(sp.is_active) === 1;
-                        const resolvedImg = sp.photo_url
-                          ? (sp.photo_url.startsWith('http') || sp.photo_url.startsWith('/images/')
-                            ? sp.photo_url
-                            : `${API_PREFIX}${sp.photo_url}`)
-                          : null;
+                        const resolvedImg = resolvePhotoUrl(sp.photo_url);
 
                         return (
                           <tr key={sp.id}>
@@ -2196,11 +2195,7 @@ export default function AdminDashboard() {
               <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '16px' }}>
                 {previewWinner.photo_url ? (
                   <img
-                    src={
-                      previewWinner.photo_url.startsWith('http') || previewWinner.photo_url.startsWith('/images/')
-                        ? previewWinner.photo_url
-                        : `${API_PREFIX}${previewWinner.photo_url}`
-                    }
+                    src={resolvePhotoUrl(previewWinner.photo_url)}
                     alt={previewWinner.name}
                     style={{ width: '88px', height: '104px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '12px', border: '1px solid #E5E7EB' }}
                   />
@@ -2245,13 +2240,7 @@ export default function AdminDashboard() {
             <div style={{ padding: '20px' }}>
               <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '16px' }}>
                 <img
-                  src={
-                    previewSpeaker.photo_url
-                      ? (previewSpeaker.photo_url.startsWith('http') || previewSpeaker.photo_url.startsWith('/images/')
-                        ? previewSpeaker.photo_url
-                        : `${API_PREFIX}${previewSpeaker.photo_url}`)
-                      : '/images/speakers/speakers-keynote-real.png'
-                  }
+                  src={resolvePhotoUrl(previewSpeaker.photo_url) || '/images/speakers/speakers-keynote-real.png'}
                   alt={previewSpeaker.name}
                   style={{ width: '88px', height: '104px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '12px', border: '1px solid #E5E7EB' }}
                 />
@@ -2389,12 +2378,7 @@ export default function AdminDashboard() {
                 {(editSpeakerPreview || editingSpeaker.photo_url) && (
                   <div style={{ marginTop: '8px' }}>
                     <img
-                      src={
-                        editSpeakerPreview ||
-                        (editingSpeaker.photo_url.startsWith('http') || editingSpeaker.photo_url.startsWith('/images/')
-                          ? editingSpeaker.photo_url
-                          : `${API_PREFIX}${editingSpeaker.photo_url}`)
-                      }
+                      src={editSpeakerPreview || resolvePhotoUrl(editingSpeaker.photo_url)}
                       alt="Speaker preview"
                       style={{ width: '76px', height: '88px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '8px', border: '1px solid #D1D5DB' }}
                     />

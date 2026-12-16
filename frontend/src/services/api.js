@@ -9,7 +9,7 @@ export const resolveAdminAssetUrl = (url) => {
     return trimmed;
   }
   if (trimmed.startsWith('/uploads/')) {
-    return `${ADMIN_API_ORIGIN}${trimmed}`;
+    return `${ADMIN_API_ORIGIN}/api${trimmed}`;
   }
   return trimmed;
 };
