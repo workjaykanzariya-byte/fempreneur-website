@@ -687,14 +687,14 @@ router.get('/speakers', verifyAdmin, async (req, res) => {
 // POST /api/admin/speakers
 router.post('/speakers', verifyAdmin, uploadSpeaker.single('profilePicture'), async (req, res) => {
   try {
-    const { name, designation, company, category, description, event_edition, display_order, is_active } = req.body;
-    if (!name || !designation || !company) {
-      return res.status(400).json({ success: false, message: 'Speaker Name, Designation, and Company/Organization are required' });
+    const { name, designation, company = '', category, description, event_edition, display_order, is_active } = req.body;
+    if (!name || !designation) {
+      return res.status(400).json({ success: false, message: 'Speaker Name and Designation are required' });
     }
 
     const dupCheck = await query(
-      `SELECT id FROM web_speakers WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) AND LOWER(TRIM(company)) = LOWER(TRIM($2)) LIMIT 1`,
-      [name, company]
+      `SELECT id FROM web_speakers WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) AND LOWER(TRIM(COALESCE(company, ''))) = LOWER(TRIM($2)) LIMIT 1`,
+      [name, company || '']
     );
     if (dupCheck.rows.length > 0) {
       return res.status(409).json({ success: false, message: 'A speaker with this name and organization already exists.' });
@@ -711,7 +711,7 @@ router.post('/speakers', verifyAdmin, uploadSpeaker.single('profilePicture'), as
       [
         name.trim(),
         designation.trim(),
-        company.trim(),
+        (company || '').trim(),
         category?.trim() || 'Keynote & Jury',
         description?.trim() || '',
         event_edition?.trim() || 'Fempreneur 2027',
@@ -731,9 +731,9 @@ router.post('/speakers', verifyAdmin, uploadSpeaker.single('profilePicture'), as
 router.patch('/speakers/:id', verifyAdmin, uploadSpeaker.single('profilePicture'), async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, designation, company, category, description, event_edition, display_order, is_active } = req.body;
-    if (!name || !designation || !company) {
-      return res.status(400).json({ success: false, message: 'Speaker Name, Designation, and Company/Organization are required' });
+    const { name, designation, company = '', category, description, event_edition, display_order, is_active } = req.body;
+    if (!name || !designation) {
+      return res.status(400).json({ success: false, message: 'Speaker Name and Designation are required' });
     }
 
     const existing = await query(`SELECT * FROM web_speakers WHERE id = $1`, [id]);
@@ -758,7 +758,7 @@ router.patch('/speakers/:id', verifyAdmin, uploadSpeaker.single('profilePicture'
       [
         name.trim(),
         designation.trim(),
-        company.trim(),
+        (company || '').trim(),
         category?.trim() || 'Keynote & Jury',
         description?.trim() || '',
         event_edition?.trim() || 'Fempreneur 2027',

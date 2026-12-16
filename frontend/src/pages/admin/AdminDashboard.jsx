@@ -165,6 +165,8 @@ export default function AdminDashboard() {
   const [editSpeakerPreview, setEditSpeakerPreview] = useState(null);
   const [previewSpeaker, setPreviewSpeaker] = useState(null);
   const [speakerStatusFilter, setSpeakerStatusFilter] = useState('all');
+  const [speakersPage, setSpeakersPage] = useState(1);
+  const SPEAKERS_PER_PAGE = 10;
   const [newEntityForm, setNewEntityForm] = useState({
     name: '', role: '', org: '', tags: '', bio: ''
   });
@@ -1501,7 +1503,15 @@ export default function AdminDashboard() {
                   );
                 }
 
+                const totalSpeakerPages = Math.max(1, Math.ceil(filteredSpeakers.length / SPEAKERS_PER_PAGE));
+                const safeSpeakersPage = Math.min(speakersPage, totalSpeakerPages);
+                const paginatedSpeakers = filteredSpeakers.slice(
+                  (safeSpeakersPage - 1) * SPEAKERS_PER_PAGE,
+                  safeSpeakersPage * SPEAKERS_PER_PAGE
+                );
+
                 return (
+                  <>
                   <table className="fem-clean-table">
                     <thead>
                       <tr>
@@ -1515,7 +1525,7 @@ export default function AdminDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredSpeakers.map((sp) => {
+                      {paginatedSpeakers.map((sp) => {
                         const isActive = Number(sp.is_active) === 1;
                         const resolvedImg = sp.photo_url
                           ? (sp.photo_url.startsWith('http') || sp.photo_url.startsWith('/images/')
@@ -1628,6 +1638,56 @@ export default function AdminDashboard() {
                       })}
                     </tbody>
                   </table>
+                  {filteredSpeakers.length > SPEAKERS_PER_PAGE && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '12px',
+                        padding: '14px 20px',
+                        borderTop: '1px solid #E5E7EB',
+                        background: '#FFFFFF',
+                      }}
+                    >
+                      <span style={{ fontSize: '0.82rem', color: '#6B7280', fontWeight: 500 }}>
+                        Showing {(safeSpeakersPage - 1) * SPEAKERS_PER_PAGE + 1}–{Math.min(safeSpeakersPage * SPEAKERS_PER_PAGE, filteredSpeakers.length)} of {filteredSpeakers.length} speakers
+                      </span>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <button
+                          type="button"
+                          disabled={safeSpeakersPage <= 1}
+                          onClick={() => setSpeakersPage((p) => Math.max(1, p - 1))}
+                          className="fem-btn fem-btn-outline"
+                          style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeSpeakersPage <= 1 ? 0.5 : 1 }}
+                        >
+                          Previous
+                        </button>
+                        {Array.from({ length: totalSpeakerPages }, (_, i) => i + 1).map((pageNum) => (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            onClick={() => setSpeakersPage(pageNum)}
+                            className={pageNum === safeSpeakersPage ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'}
+                            style={{ padding: '6px 11px', fontSize: '0.8rem', minWidth: '34px' }}
+                          >
+                            {pageNum}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={safeSpeakersPage >= totalSpeakerPages}
+                          onClick={() => setSpeakersPage((p) => Math.min(totalSpeakerPages, p + 1))}
+                          className="fem-btn fem-btn-outline"
+                          style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeSpeakersPage >= totalSpeakerPages ? 0.5 : 1 }}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  </>
                 );
               })()}
             </div>
