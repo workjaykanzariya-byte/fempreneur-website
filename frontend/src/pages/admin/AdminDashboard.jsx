@@ -156,6 +156,10 @@ export default function AdminDashboard() {
   });
   const [winnerSubmitting, setWinnerSubmitting] = useState(false);
   const [winnerPreview, setWinnerPreview] = useState(null);
+  const [previewWinner, setPreviewWinner] = useState(null);
+  const [winnerYearFilter, setWinnerYearFilter] = useState('all');
+  const [winnersPage, setWinnersPage] = useState(1);
+  const WINNERS_PER_PAGE = 10;
   const [newSpeakerForm, setNewSpeakerForm] = useState({
     name: '', designation: '', company: '', category: 'Keynote & Jury', description: '', event_edition: 'Fempreneur 2027', display_order: 0, is_active: 1, profilePicture: null
   });
@@ -206,6 +210,8 @@ export default function AdminDashboard() {
     setSortBy('newest');
     setSelectedRecord(null);
     setIsEditing(false);
+    setWinnersPage(1);
+    setWinnerYearFilter('all');
   }, [activeTab]);
 
   const handleLogout = () => {
@@ -267,6 +273,19 @@ export default function AdminDashboard() {
           }
         } catch (pubErr) {
           console.warn('Public nominations fetch fallback error:', pubErr.message);
+        }
+      }
+
+      // Resilient fallback for winners if admin endpoint returns 401 (e.g., before Web JWT sign-in)
+      if (!fetchedData && tabId === 'winners') {
+        try {
+          const pubRes = await fetch(`${API_PREFIX}/api/web/winners/public`);
+          const pubResult = await pubRes.json();
+          if (pubResult.success && Array.isArray(pubResult.data)) {
+            fetchedData = pubResult.data;
+          }
+        } catch (pubErr) {
+          console.warn('Public winners fetch fallback error:', pubErr.message);
         }
       }
 
@@ -357,7 +376,6 @@ export default function AdminDashboard() {
   const mainNavItems = [
     { id: 'nominations', label: 'Award Nominations', icon: <Trophy size={18} /> },
     { id: 'winners', label: 'Winners List', icon: <Award size={18} /> },
-    { id: 'speakers', label: 'Manage Speakers', icon: <Mic size={18} /> },
     { id: 'jury', label: 'Manage Speakers & Jury', icon: <Users size={18} /> },
     { id: 'blogs', label: 'Manage Blogs', icon: <FileText size={18} /> },
     { id: 'events', label: 'Event Passes', icon: <Calendar size={18} /> },
@@ -1207,7 +1225,7 @@ export default function AdminDashboard() {
           {/* Winners List Tab */}
           {activeTab === 'winners' && (
             <div className="fem-table-container">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>
                     Published Winners ({data.length})
@@ -1216,83 +1234,244 @@ export default function AdminDashboard() {
                     Automatically synced with Winners Page &amp; Homepage Hall of Fame
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('add-winner')}
-                  className="fem-btn fem-btn-gold"
-                >
-                  + Add New Winner
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    placeholder="Search winners..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setWinnersPage(1);
+                    }}
+                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', minWidth: '210px' }}
+                  />
+                  <select
+                    value={winnerYearFilter}
+                    onChange={(e) => {
+                      setWinnerYearFilter(e.target.value);
+                      setWinnersPage(1);
+                    }}
+                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', background: '#FFFFFF' }}
+                  >
+                    <option value="all">All Years</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                    <option value="2023">2023</option>
+                    <option value="2022">2022</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('add-winner')}
+                    className="fem-btn fem-btn-gold"
+                  >
+                    + Add New Winner
+                  </button>
+                  <a
+                    href="/winners"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="fem-btn fem-btn-outline"
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <span>View on Website</span>
+                    <ExternalLink size={14} />
+                  </a>
+                </div>
               </div>
               {isLoading ? (
                 <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
                   <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
                   <p style={{ fontWeight: 600 }}>Loading Winners...</p>
                 </div>
-              ) : data.length === 0 ? (
-                <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                  <Award size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Dynamic Winners Yet</h3>
-                  <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>Add a winner or mark a nomination as winner to publish it automatically.</p>
-                </div>
-              ) : (
-                <table className="fem-clean-table">
-                  <thead>
-                    <tr>
-                      <th>PHOTO</th>
-                      <th>WINNER NAME</th>
-                      <th>COMPANY &amp; CITY</th>
-                      <th>CATEGORY</th>
-                      <th>YEAR</th>
-                      <th style={{ textAlign: 'right' }}>ACTIONS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.map((row) => (
-                      <tr key={`${row.source || 'legacy'}-${row.id}`}>
-                        <td>
-                          {row.photo_url ? (
-                            <img
-                              src={row.photo_url.startsWith('http') ? row.photo_url : `${API_PREFIX}${row.photo_url}`}
-                              alt={row.name}
-                              style={{ width: '48px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #E5E7EB' }}
-                            />
-                          ) : (
-                            <div style={{ width: '48px', height: '56px', borderRadius: '8px', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
-                              {(row.name || 'W').charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          <div className="nominee-title">{row.name}</div>
-                          <div className="nominee-email">{row.source === 'nomination' ? 'Promoted Nomination' : 'Direct Winner'}</div>
-                        </td>
-                        <td>
-                          <div className="company-title">{row.company || '—'}</div>
-                          <div className="company-city">{row.city || 'India'}</div>
-                        </td>
-                        <td>
-                          <div className="category-text">{row.category_name || row.track || 'Fempreneur Award'}</div>
-                        </td>
-                        <td>
-                          <span className="badge-track-honorary">{row.award_year || '2026'}</span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
+              ) : (() => {
+                const filteredWinners = data.filter((row) => {
+                  if (winnerYearFilter !== 'all' && String(row.award_year || '') !== winnerYearFilter) return false;
+                  if (searchQuery.trim()) {
+                    const q = searchQuery.toLowerCase().trim();
+                    return (
+                      (row.name || '').toLowerCase().includes(q) ||
+                      (row.company || '').toLowerCase().includes(q) ||
+                      (row.category_name || '').toLowerCase().includes(q) ||
+                      (row.city || '').toLowerCase().includes(q) ||
+                      String(row.award_year || '').toLowerCase().includes(q)
+                    );
+                  }
+                  return true;
+                });
+
+                if (filteredWinners.length === 0) {
+                  return (
+                    <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                      <Award size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Winners Found</h3>
+                      <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>Add a winner or adjust your search/year filter.</p>
+                    </div>
+                  );
+                }
+
+                const totalWinnerPages = Math.max(1, Math.ceil(filteredWinners.length / WINNERS_PER_PAGE));
+                const safeWinnersPage = Math.min(winnersPage, totalWinnerPages);
+                const paginatedWinners = filteredWinners.slice(
+                  (safeWinnersPage - 1) * WINNERS_PER_PAGE,
+                  safeWinnersPage * WINNERS_PER_PAGE
+                );
+
+                return (
+                  <>
+                    <table className="fem-clean-table">
+                      <thead>
+                        <tr>
+                          <th>PHOTO</th>
+                          <th>WINNER NAME</th>
+                          <th>COMPANY &amp; CITY</th>
+                          <th>CATEGORY</th>
+                          <th>YEAR</th>
+                          <th>STATUS</th>
+                          <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedWinners.map((row) => {
+                          const resolvedImg = row.photo_url
+                            ? (row.photo_url.startsWith('http') || row.photo_url.startsWith('/images/')
+                              ? row.photo_url
+                              : `${API_PREFIX}${row.photo_url}`)
+                            : null;
+
+                          return (
+                            <tr key={`${row.source || 'legacy'}-${row.id}`}>
+                              <td>
+                                {resolvedImg ? (
+                                  <img
+                                    src={resolvedImg}
+                                    alt={row.name}
+                                    style={{ width: '44px', height: '44px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '50%', border: '1.5px solid #E5E7EB' }}
+                                  />
+                                ) : (
+                                  <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
+                                    {(row.name || 'W').charAt(0).toUpperCase()}
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                <div className="nominee-title">{row.name}</div>
+                                <div className="nominee-email">{row.source === 'nomination' ? 'Promoted Nomination' : 'Direct Winner'}</div>
+                              </td>
+                              <td>
+                                <div className="company-title">{row.company || '—'}</div>
+                                <div className="company-city">{row.city || 'India'}</div>
+                              </td>
+                              <td>
+                                <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700 }}>
+                                  {row.category_name || row.track || 'Fempreneur Award'}
+                                </span>
+                              </td>
+                              <td>
+                                <span className="badge-track-honorary">{row.award_year || '2025'}</span>
+                              </td>
+                              <td>
+                                <span
+                                  style={{
+                                    border: '1px solid #BBF7D0',
+                                    borderRadius: '999px',
+                                    padding: '4px 12px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    background: '#ECFDF5',
+                                    color: '#059669',
+                                  }}
+                                >
+                                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10B981' }} />
+                                  Published
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewWinner(row)}
+                                    style={{
+                                      padding: '6px 12px',
+                                      borderRadius: '8px',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 700,
+                                      border: '1px solid #C4B5FD',
+                                      background: '#F5F3FF',
+                                      color: '#6D28D9',
+                                      cursor: 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '5px',
+                                    }}
+                                    title="View Winner Details"
+                                  >
+                                    <Eye size={13} />
+                                    <span>Details</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteWinner(row.id, row.source || 'legacy')}
+                                    className="fem-btn fem-btn-danger"
+                                    style={{ padding: '6px 8px', borderRadius: '8px', background: '#EF4444' }}
+                                    title="Delete Winner"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    {filteredWinners.length > WINNERS_PER_PAGE && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: '12px',
+                          padding: '14px 20px',
+                          borderTop: '1px solid #E5E7EB',
+                          background: '#FFFFFF',
+                        }}
+                      >
+                        <span style={{ fontSize: '0.82rem', color: '#6B7280', fontWeight: 500 }}>
+                          Showing {(safeWinnersPage - 1) * WINNERS_PER_PAGE + 1}–{Math.min(safeWinnersPage * WINNERS_PER_PAGE, filteredWinners.length)} of {filteredWinners.length} winners
+                        </span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           <button
                             type="button"
-                            onClick={() => handleDeleteWinner(row.id, row.source || 'legacy')}
-                            className="fem-btn fem-btn-danger"
-                            style={{ padding: '6px 10px', background: '#EF4444' }}
-                            title="Delete Winner"
+                            disabled={safeWinnersPage <= 1}
+                            onClick={() => setWinnersPage((p) => Math.max(1, p - 1))}
+                            className="fem-btn fem-btn-outline"
+                            style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeWinnersPage <= 1 ? 0.5 : 1 }}
                           >
-                            <Trash2 size={14} />
+                            Previous
                           </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+                          <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#374151', padding: '0 8px' }}>
+                            Page {safeWinnersPage} of {totalWinnerPages}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={safeWinnersPage >= totalWinnerPages}
+                            onClick={() => setWinnersPage((p) => Math.min(totalWinnerPages, p + 1))}
+                            className="fem-btn fem-btn-outline"
+                            style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeWinnersPage >= totalWinnerPages ? 0.5 : 1 }}
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
 
@@ -1877,6 +2056,56 @@ export default function AdminDashboard() {
         </>
         )}
       </main>
+
+      {/* Winner Preview Modal */}
+      {previewWinner && (
+        <div className="fem-modal-backdrop" onClick={() => setPreviewWinner(null)}>
+          <div className="fem-modal-box record-details-modal" style={{ maxWidth: '460px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="record-details-header">
+              <h3 className="record-details-title">Winner Profile Preview</h3>
+              <button type="button" onClick={() => setPreviewWinner(null)} className="record-details-close-btn" aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '16px' }}>
+                {previewWinner.photo_url ? (
+                  <img
+                    src={
+                      previewWinner.photo_url.startsWith('http') || previewWinner.photo_url.startsWith('/images/')
+                        ? previewWinner.photo_url
+                        : `${API_PREFIX}${previewWinner.photo_url}`
+                    }
+                    alt={previewWinner.name}
+                    style={{ width: '88px', height: '104px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '12px', border: '1px solid #E5E7EB' }}
+                  />
+                ) : (
+                  <div style={{ width: '88px', height: '104px', borderRadius: '12px', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '1.5rem' }}>
+                    {(previewWinner.name || 'W').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#111827' }}>{previewWinner.name}</h4>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#6A1B9A', marginTop: '2px' }}>{previewWinner.category_name || 'Fempreneur Award'}</div>
+                  {previewWinner.company && <div style={{ fontSize: '0.85rem', color: '#4B5563' }}>{previewWinner.company}</div>}
+                  {previewWinner.city && <div style={{ fontSize: '0.8rem', color: '#6B7280' }}>{previewWinner.city}</div>}
+                  <div style={{ marginTop: '6px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <span className="badge-track-honorary">{previewWinner.award_year || '2025'}</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#DCFCE7', color: '#166534' }}>
+                      Published
+                    </span>
+                  </div>
+                </div>
+              </div>
+              {previewWinner.impact_text && (
+                <p style={{ fontSize: '0.88rem', color: '#374151', lineHeight: 1.55, margin: 0 }}>
+                  {previewWinner.impact_text}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Speaker Preview Modal */}
       {previewSpeaker && (

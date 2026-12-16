@@ -365,7 +365,7 @@ router.get('/winners/public', async (req, res) => {
       const q = `
         SELECT id, name, company, category_name, city, award_year, track, impact_text, quote, photo_url, website_url as website_link, 'legacy' AS source
         FROM web_winners
-        WHERE COALESCE(is_published, 1) = 1
+        WHERE (is_published IS NULL OR CAST(is_published AS TEXT) IN ('1', 'true', 't'))
         UNION ALL
         SELECT id, nominee_name AS name, business_name AS company, category_name, city, award_year, track,
                description AS impact_text, '' AS quote, profile_picture AS photo_url, website_link, 'nomination' AS source
