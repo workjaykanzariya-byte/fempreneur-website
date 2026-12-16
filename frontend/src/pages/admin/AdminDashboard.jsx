@@ -268,6 +268,19 @@ export default function AdminDashboard() {
         }
       }
 
+      // Resilient fallback for speakers/jury if admin endpoint returns 401 (e.g., before Web JWT sign-in)
+      if (!fetchedData && (tabId === 'speakers' || tabId === 'jury')) {
+        try {
+          const pubRes = await fetch(`${API_PREFIX}/api/web/speakers/public`);
+          const pubResult = await pubRes.json();
+          if (pubResult.success && Array.isArray(pubResult.data)) {
+            fetchedData = pubResult.data;
+          }
+        } catch (pubErr) {
+          console.warn('Public speakers fetch fallback error:', pubErr.message);
+        }
+      }
+
       setData(fetchedData || []);
     } catch (err) {
       console.warn('Data fetch error:', err.message);
@@ -1492,11 +1505,11 @@ export default function AdminDashboard() {
                   <table className="fem-clean-table">
                     <thead>
                       <tr>
-                        <th>PHOTO</th>
-                        <th>SPEAKER &amp; EDITION</th>
-                        <th>DESIGNATION &amp; COMPANY</th>
-                        <th>CATEGORY &amp; BIO</th>
-                        <th>ORDER</th>
+                        <th>SPEAKER PHOTO</th>
+                        <th>SPEAKER NAME</th>
+                        <th>DESIGNATION</th>
+                        <th>COMPANY / ORGANIZATION</th>
+                        <th>CATEGORY</th>
                         <th>STATUS</th>
                         <th style={{ textAlign: 'right' }}>ACTIONS</th>
                       </tr>
@@ -1517,63 +1530,54 @@ export default function AdminDashboard() {
                                 <img
                                   src={resolvedImg}
                                   alt={sp.name}
-                                  style={{ width: '48px', height: '56px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '8px', border: '1px solid #E5E7EB' }}
+                                  style={{ width: '44px', height: '44px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '50%', border: '1.5px solid #E5E7EB' }}
                                 />
                               ) : (
-                                <div style={{ width: '48px', height: '56px', borderRadius: '8px', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
+                                <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
                                   {(sp.name || 'S').charAt(0).toUpperCase()}
                                 </div>
                               )}
                             </td>
                             <td>
                               <div className="nominee-title">{sp.name}</div>
-                              <div className="nominee-email">{sp.event_edition || 'Fempreneur 2027'}</div>
                             </td>
                             <td>
-                              <div className="company-title">{sp.designation || '—'}</div>
+                              <div className="company-title" style={{ maxWidth: '240px' }}>{sp.designation || '—'}</div>
+                            </td>
+                            <td>
                               <div className="company-city">{sp.company || '—'}</div>
                             </td>
-                            <td style={{ maxWidth: '240px' }}>
-                              <div className="category-text">{sp.category || 'Keynote & Jury'}</div>
-                              {sp.description && (
-                                <div style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {sp.description}
-                                </div>
-                              )}
-                            </td>
                             <td>
-                              <span style={{ fontWeight: 700, color: '#374151' }}>{sp.display_order ?? 0}</span>
+                              <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700 }}>
+                                {sp.category || 'Keynote Speaker'}
+                              </span>
                             </td>
                             <td>
                               <button
                                 type="button"
                                 onClick={() => handleToggleSpeakerStatus(sp)}
                                 style={{
-                                  border: 'none',
+                                  border: '1px solid',
+                                  borderColor: isActive ? '#BBF7D0' : '#E5E7EB',
                                   borderRadius: '999px',
-                                  padding: '4px 10px',
-                                  fontSize: '0.74rem',
+                                  padding: '4px 12px',
+                                  fontSize: '0.75rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
-                                  background: isActive ? '#DCFCE7' : '#FEE2E2',
-                                  color: isActive ? '#166534' : '#991B1B',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  background: isActive ? '#ECFDF5' : '#F3F4F6',
+                                  color: isActive ? '#059669' : '#6B7280',
                                 }}
                                 title="Click to toggle Active / Inactive"
                               >
-                                {isActive ? 'ACTIVE' : 'INACTIVE'}
+                                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isActive ? '#10B981' : '#9CA3AF' }} />
+                                {isActive ? 'Active' : 'Inactive'}
                               </button>
                             </td>
                             <td style={{ textAlign: 'right' }}>
-                              <div style={{ display: 'inline-flex', gap: '6px' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => setPreviewSpeaker(sp)}
-                                  className="fem-btn fem-btn-outline"
-                                  style={{ padding: '6px 8px' }}
-                                  title="Preview Speaker"
-                                >
-                                  <Eye size={14} />
-                                </button>
+                              <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1581,16 +1585,38 @@ export default function AdminDashboard() {
                                     setEditSpeakerPreview(null);
                                   }}
                                   className="fem-btn fem-btn-outline"
-                                  style={{ padding: '6px 8px' }}
+                                  style={{ padding: '6px 12px', borderRadius: '8px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                                   title="Edit Speaker"
                                 >
-                                  <Edit size={14} />
+                                  <Edit size={13} />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewSpeaker(sp)}
+                                  style={{
+                                    padding: '6px 12px',
+                                    borderRadius: '8px',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    border: '1px solid #C4B5FD',
+                                    background: '#F5F3FF',
+                                    color: '#6D28D9',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                  }}
+                                  title="View Speaker Details"
+                                >
+                                  <Eye size={13} />
+                                  <span>Details</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteSpeaker(sp.id)}
                                   className="fem-btn fem-btn-danger"
-                                  style={{ padding: '6px 8px', background: '#EF4444' }}
+                                  style={{ padding: '6px 8px', borderRadius: '8px', background: '#EF4444' }}
                                   title="Delete Speaker"
                                 >
                                   <Trash2 size={14} />
