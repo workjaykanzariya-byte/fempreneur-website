@@ -528,6 +528,11 @@ export default function AdminDashboard() {
     setWinnerSubmitting(true);
     try {
       const token = getAdminToken();
+      if (!token) {
+        alert('Please click "Sign In to Save" in the top-right corner first to authorize saving winners.');
+        setWinnerSubmitting(false);
+        return;
+      }
       const formData = new FormData();
       formData.append('nominee_name', newWinnerForm.nominee_name.trim());
       formData.append('business_name', newWinnerForm.business_name.trim());

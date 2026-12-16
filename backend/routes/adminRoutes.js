@@ -459,7 +459,7 @@ router.post('/winners', verifyAdmin, upload.single('profilePicture'), async (req
     try {
       await query(
         `INSERT INTO web_winners (name, company, category_name, city, award_year, track, impact_text, photo_url, website_url, is_published)
-         VALUES ($1, $2, $3, $4, $5, 'honorary', $6, $7, $8, 1)`,
+         VALUES ($1, $2, $3, $4, $5, 'honorary', $6, $7, $8, true)`,
         [nominee_name.trim(), business_name?.trim() || '', category?.trim() || 'General', city?.trim() || '', winnerYear, description?.trim() || '', photoUrl, website_link?.trim() || null]
       );
     } catch (e) {
