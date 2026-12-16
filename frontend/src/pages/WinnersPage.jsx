@@ -31,27 +31,7 @@ export default function WinnersPage() {
         setDbWinners(rows);
       }
     });
-    const visibleWinners = useMemo(
-    () => yearWinners.slice(0, visibleCount),
-    [yearWinners, visibleCount]
-  );
-
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el || visibleCount >= yearWinners.length) return undefined;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisibleCount((prev) => Math.min(prev + 12, yearWinners.length));
-        }
-      },
-      { rootMargin: '400px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [visibleCount, yearWinners.length, selectedYear]);
-
-  return () => {
+    return () => {
       mounted = false;
     };
   }, []);
