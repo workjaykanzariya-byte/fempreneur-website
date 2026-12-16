@@ -303,7 +303,13 @@ export default function AdminDashboard() {
           setExpandedAppMenus((prev) => (prev.includes(matched.parentId) ? prev : [...prev, matched.parentId]));
         }
       }
-    } else if (location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname.startsWith('/admin/web')) {
+    } else if (
+      location.pathname === '/admin' ||
+      location.pathname === '/admin/' ||
+      location.pathname === '/admin/dashboard' ||
+      location.pathname === '/admin/deshbord' ||
+      location.pathname.startsWith('/admin/web')
+    ) {
       setAdminModule('web');
     }
   }, [location.pathname]);
@@ -740,8 +746,8 @@ export default function AdminDashboard() {
     if (authenticated) {
       sessionStorage.setItem('fem_app_authed', '1');
       setIsAppAuthed(true);
-      if (location.pathname.startsWith('/admin/login')) {
-        navigate('/admin', { replace: true });
+      if (location.pathname.startsWith('/admin/login') || location.pathname === '/admin' || location.pathname === '/admin/') {
+        navigate('/admin/dashboard', { replace: true });
       }
     }
   };
