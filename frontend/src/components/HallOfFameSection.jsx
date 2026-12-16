@@ -42,7 +42,7 @@ export default function HallOfFameSection() {
         ...winner,
         image: winner.image || getWinnerPhoto(winner.name),
       }))
-      .filter((winner) => winner.isDynamic || Boolean(winner.image))
+      .filter((winner) => Boolean(winner.image && String(winner.image).trim()))
       .sort((a, b) => (yearRank[a.year] ?? 9) - (yearRank[b.year] ?? 9));
   }, [dbWinners]);
 

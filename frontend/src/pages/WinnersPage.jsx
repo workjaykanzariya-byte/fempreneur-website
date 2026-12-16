@@ -56,7 +56,7 @@ export default function WinnersPage() {
         ...winner,
         image: winner.image || getWinnerPhoto(winner.name),
       }))
-      .filter((winner) => winner.isDynamic || winner.year === '2025' || Boolean(winner.image));
+      .filter((winner) => Boolean(winner.image && String(winner.image).trim()));
   }, [combinedWinners, selectedYear]);
 
 
