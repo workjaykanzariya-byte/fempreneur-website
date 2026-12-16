@@ -18,7 +18,7 @@ export default function WinnersPage() {
   const [visibleCount, setVisibleCount] = useState(12);
   const loadMoreRef = useRef(null);
 
-  useRevealOnScroll('.fem-ref-winner-card.fem-ws-reveal', `${selectedYear}-${visibleCount}`);
+  useRevealOnScroll('.fem-ref-winner-card.fem-ws-reveal', `${selectedYear}-${visibleCount}-${dbWinners.length}`);
 
   useEffect(() => {
     setVisibleCount(12);
@@ -265,7 +265,12 @@ export default function WinnersPage() {
             <>
               <div className="fem-ref-winner-grid" style={{ marginTop: '2.5rem' }}>
                 {visibleWinners.map((winner, idx) => (
-                  <WinnerCard key={`${winner.name}-${idx}`} {...winner} revealIndex={idx} />
+                  <WinnerCard
+                    key={`${winner.name}-${idx}`}
+                    {...winner}
+                    revealIndex={idx}
+                    className={idx < 12 ? 'is-visible' : ''}
+                  />
                 ))}
               </div>
               {visibleCount < yearWinners.length && (
