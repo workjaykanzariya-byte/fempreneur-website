@@ -19,8 +19,9 @@ export const processWinnerImageAsync = (filePath) => {
       return resolve({ success: false, error: 'Processor script not found' });
     }
 
-    console.log(`[ImageProcessor] Processing image: ${filePath}`);
-    const pyProcess = spawn('python', [scriptPath, filePath]);
+    const pythonBin = process.platform === 'win32' ? 'python' : 'python3';
+    console.log(`[ImageProcessor] Processing image: ${filePath} using ${pythonBin}`);
+    const pyProcess = spawn(pythonBin, [scriptPath, filePath]);
 
     let output = '';
     let errorOutput = '';
