@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { 
-  Trophy, Handshake, Calendar, LogOut, Loader2, Menu, X, 
+import {
+  Trophy, Handshake, Calendar, LogOut, Loader2, Menu, X,
   FileText, PlusCircle, Award, Users, Video, Search,
   Download, Eye, Edit, Trash2, CheckCircle, Star, RefreshCw, Mic,
   LayoutDashboard, Activity, Share2, MessageSquare, Clock, Ticket, Briefcase,
@@ -949,196 +949,196 @@ export default function AdminDashboard() {
     <div className="fem-admin-wrapper">
       {/* Sidebar with Fempreneur Branding & Greenpreneur Layout */}
       {!isAppLoginFullscreen && (
-      <aside className={`fem-admin-sidebar ${adminModule === 'app' ? 'app-mode' : ''} ${!isSidebarOpen ? 'collapsed' : ''} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
-        <div className="fem-admin-sidebar-header">
-          <div className="fem-admin-brand">
-            <span className="fem-admin-brand-text">FEMPRENEUR</span>
+        <aside className={`fem-admin-sidebar ${adminModule === 'app' ? 'app-mode' : ''} ${!isSidebarOpen ? 'collapsed' : ''} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+          <div className="fem-admin-sidebar-header">
+            <div className="fem-admin-brand">
+              <span className="fem-admin-brand-text">FEMPRENEUR</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              style={{ background: 'transparent', border: 'none', color: '#E9D5FF', cursor: 'pointer' }}
+            >
+              <Menu size={18} />
+            </button>
           </div>
-          <button 
-            type="button" 
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            style={{ background: 'transparent', border: 'none', color: '#E9D5FF', cursor: 'pointer' }}
-          >
-            <Menu size={18} />
-          </button>
-        </div>
 
-        {/* User Info matching Greenpreneur */}
-        {isSidebarOpen && (
-          <div className="fem-admin-user-welcome">
-            <div className="welcome-lbl">Welcome back,</div>
-            <div className="welcome-name">{user.name || 'Trushali'}</div>
-          </div>
-        )}
-
-        {/* App / Web Platform Switcher */}
-        <AppWebSwitcher
-          collapsed={!isSidebarOpen}
-          currentMode={adminModule}
-          onModeChange={handleModuleSwitch}
-        />
-
-        {/* Navigation Menu */}
-        <div className="fem-admin-sidebar-scroll">
-          {adminModule === 'web' ? (
-            <>
-              <div className="fem-admin-nav-group">MAIN RECORDS</div>
-              <ul className="fem-admin-nav-list">
-                {mainNavItems.map(item => (
-                  <li
-                    key={item.id}
-                    className={`fem-admin-nav-item ${activeTab === item.id ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    title={!isSidebarOpen ? item.label : undefined}
-                  >
-                    {item.icon}
-                    {isSidebarOpen && <span>{item.label}</span>}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <>
-              <div className="fem-admin-nav-group">APP ADMIN</div>
-              <ul className="fem-admin-nav-list">
-                {APP_NAV_ITEMS.map((item) => {
-                  const hasChildren = Array.isArray(item.children) && item.children.length > 0;
-                  const isExpanded = expandedAppMenus.includes(item.id);
-                  const isParentActive = hasChildren
-                    ? item.children.some((ch) => ch.id === activeAppTab)
-                    : activeAppTab === item.id;
-
-                  return (
-                    <li key={item.id}>
-                      <div
-                        className={`fem-admin-nav-item ${hasChildren ? 'has-children' : ''} ${!hasChildren && isParentActive ? 'active' : ''}`}
-                        onClick={() => {
-                          if (hasChildren) {
-                            toggleAppSubmenu(item.id);
-                            if (!isSidebarOpen) setIsSidebarOpen(true);
-                          } else {
-                            setActiveAppTab(item.id);
-                            navigate(item.route);
-                            setMobileMenuOpen(false);
-                          }
-                        }}
-                        title={!isSidebarOpen ? item.label : undefined}
-                      >
-                        <span className="fem-admin-nav-item-label">
-                          {item.icon}
-                          {isSidebarOpen && <span>{item.label}</span>}
-                        </span>
-                        {hasChildren && isSidebarOpen && (
-                          isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />
-                        )}
-                      </div>
-
-                      {hasChildren && isExpanded && isSidebarOpen && (
-                        <ul className="fem-admin-submenu">
-                          {item.children.map((child) => (
-                            <li
-                              key={child.id}
-                              className={`fem-admin-subitem ${activeAppTab === child.id ? 'active' : ''}`}
-                              onClick={() => {
-                                setActiveAppTab(child.id);
-                                navigate(child.route);
-                                setMobileMenuOpen(false);
-                              }}
-                            >
-                              <span>{child.label}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
+          {/* User Info matching Greenpreneur */}
+          {isSidebarOpen && (
+            <div className="fem-admin-user-welcome">
+              <div className="welcome-lbl">Welcome back,</div>
+              <div className="welcome-name">{user.name || 'Trushali'}</div>
+            </div>
           )}
-        </div>
 
-        {/* Logout */}
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="fem-admin-logout-btn"
-        >
-          <LogOut size={16} />
-          {isSidebarOpen && <span>Logout</span>}
-        </button>
-      </aside>
+          {/* App / Web Platform Switcher */}
+          <AppWebSwitcher
+            collapsed={!isSidebarOpen}
+            currentMode={adminModule}
+            onModeChange={handleModuleSwitch}
+          />
+
+          {/* Navigation Menu */}
+          <div className="fem-admin-sidebar-scroll">
+            {adminModule === 'web' ? (
+              <>
+                <div className="fem-admin-nav-group">MAIN RECORDS</div>
+                <ul className="fem-admin-nav-list">
+                  {mainNavItems.map(item => (
+                    <li
+                      key={item.id}
+                      className={`fem-admin-nav-item ${activeTab === item.id ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      title={!isSidebarOpen ? item.label : undefined}
+                    >
+                      {item.icon}
+                      {isSidebarOpen && <span>{item.label}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <>
+                <div className="fem-admin-nav-group">APP ADMIN</div>
+                <ul className="fem-admin-nav-list">
+                  {APP_NAV_ITEMS.map((item) => {
+                    const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+                    const isExpanded = expandedAppMenus.includes(item.id);
+                    const isParentActive = hasChildren
+                      ? item.children.some((ch) => ch.id === activeAppTab)
+                      : activeAppTab === item.id;
+
+                    return (
+                      <li key={item.id}>
+                        <div
+                          className={`fem-admin-nav-item ${hasChildren ? 'has-children' : ''} ${!hasChildren && isParentActive ? 'active' : ''}`}
+                          onClick={() => {
+                            if (hasChildren) {
+                              toggleAppSubmenu(item.id);
+                              if (!isSidebarOpen) setIsSidebarOpen(true);
+                            } else {
+                              setActiveAppTab(item.id);
+                              navigate(item.route);
+                              setMobileMenuOpen(false);
+                            }
+                          }}
+                          title={!isSidebarOpen ? item.label : undefined}
+                        >
+                          <span className="fem-admin-nav-item-label">
+                            {item.icon}
+                            {isSidebarOpen && <span>{item.label}</span>}
+                          </span>
+                          {hasChildren && isSidebarOpen && (
+                            isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />
+                          )}
+                        </div>
+
+                        {hasChildren && isExpanded && isSidebarOpen && (
+                          <ul className="fem-admin-submenu">
+                            {item.children.map((child) => (
+                              <li
+                                key={child.id}
+                                className={`fem-admin-subitem ${activeAppTab === child.id ? 'active' : ''}`}
+                                onClick={() => {
+                                  setActiveAppTab(child.id);
+                                  navigate(child.route);
+                                  setMobileMenuOpen(false);
+                                }}
+                              >
+                                <span>{child.label}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </div>
+
+          {/* Logout */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="fem-admin-logout-btn"
+          >
+            <LogOut size={16} />
+            {isSidebarOpen && <span>Logout</span>}
+          </button>
+        </aside>
       )}
 
       {/* Main Content Area */}
       <main className="fem-admin-main">
         {/* White Page Header with Breadcrumb: Dashboard > Award Nominations */}
         {!isAppLoginFullscreen && (
-        <header className="fem-admin-topbar">
-          <div className="fem-admin-breadcrumb">
-            <button
-              type="button"
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-            >
-              <Menu size={20} />
-            </button>
-            <button
-              type="button"
-              onClick={handleGoBack}
-              className="fem-btn fem-btn-outline"
-              style={{ padding: '5px 10px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '4px', borderRadius: '8px' }}
-              title="Back to previous page"
-            >
-              <ArrowLeft size={14} />
-              <span>Back</span>
-            </button>
-            <span className="bc-parent">Dashboard</span>
-            <span className="bc-sep">›</span>
-            <span className="bc-active">
-              {adminModule === 'app' ? (findAppItemById(activeAppTab)?.label || 'App Dashboard') : (activeTab === 'nominations' ? 'Award Nominations' : mainNavItems.find(i => i.id === activeTab)?.label || tabTitles[activeTab] || 'Admin Panel')}
-            </span>
-          </div>
-
-          <div className="fem-admin-topbar-actions">
-            {adminModule === 'web' && processedData.length > 0 && activeTab === 'nominations' && (
+          <header className="fem-admin-topbar">
+            <div className="fem-admin-breadcrumb">
               <button
                 type="button"
-                onClick={exportToCSV}
-                className="fem-btn fem-btn-gold"
-                style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
               >
-                <Download size={15} />
-                <span>Export CSV</span>
+                <Menu size={20} />
               </button>
-            )}
-            {adminModule === 'app' && (
-              <a
-                href={`${APP_ADMIN_ORIGIN}${findAppItemById(activeAppTab)?.extPath || '/admin/dashboard'}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={handleGoBack}
                 className="fem-btn fem-btn-outline"
-                style={{ padding: '6px 12px', fontSize: '0.82rem', textDecoration: 'none' }}
+                style={{ padding: '5px 10px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '4px', borderRadius: '8px' }}
+                title="Back to previous page"
               >
-                <span>Open in New Tab</span>
-                <ExternalLink size={14} />
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => adminModule === 'web' ? fetchData(activeTab) : setAppIframeKey((k) => k + 1)}
-              className="fem-btn fem-btn-outline"
-              style={{ padding: '6px 12px', fontSize: '0.82rem' }}
-              title="Refresh Data"
-            >
-              <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
-              <span>Refresh</span>
-            </button>
-          </div>
-        </header>
+                <ArrowLeft size={14} />
+                <span>Back</span>
+              </button>
+              <span className="bc-parent">Dashboard</span>
+              <span className="bc-sep">›</span>
+              <span className="bc-active">
+                {adminModule === 'app' ? (findAppItemById(activeAppTab)?.label || 'App Dashboard') : (activeTab === 'nominations' ? 'Award Nominations' : mainNavItems.find(i => i.id === activeTab)?.label || tabTitles[activeTab] || 'Admin Panel')}
+              </span>
+            </div>
+
+            <div className="fem-admin-topbar-actions">
+              {adminModule === 'web' && processedData.length > 0 && activeTab === 'nominations' && (
+                <button
+                  type="button"
+                  onClick={exportToCSV}
+                  className="fem-btn fem-btn-gold"
+                  style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                >
+                  <Download size={15} />
+                  <span>Export CSV</span>
+                </button>
+              )}
+              {adminModule === 'app' && (
+                <a
+                  href={`${APP_ADMIN_ORIGIN}${findAppItemById(activeAppTab)?.extPath || '/admin/dashboard'}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="fem-btn fem-btn-outline"
+                  style={{ padding: '6px 12px', fontSize: '0.82rem', textDecoration: 'none' }}
+                >
+                  <span>Open in New Tab</span>
+                  <ExternalLink size={14} />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => adminModule === 'web' ? fetchData(activeTab) : setAppIframeKey((k) => k + 1)}
+                className="fem-btn fem-btn-outline"
+                style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                title="Refresh Data"
+              >
+                <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </header>
         )}
 
         {adminModule === 'app' ? (
@@ -1160,1340 +1160,1364 @@ export default function AdminDashboard() {
             })()}
           </div>
         ) : (
-        <>
-        {/* Wide Clean Area */}
-        <div style={{ padding: '20px 28px' }}>
-          {activeTab === 'nominations' && (() => {
-            const masterCategories = Array.from(
-              new Set(data.map((r) => (r.category_name || r.category || '').trim()).filter(Boolean))
-            ).sort();
-            const subCategories = Array.from(
-              new Set(data.map((r) => (r.sub_category || r.award_year || r.track || '').trim()).filter(Boolean))
-            ).sort();
-
-            const tabRows =
-              nominationSubTab === 'voting'
-                ? [...processedData].sort((a, b) => (Number(b.public_votes) || 0) - (Number(a.public_votes) || 0))
-                : nominationSubTab === 'decisions'
-                ? processedData.filter((r) => ['pending', 'submitted', 'approved', 'winner', 'rejected', ''].includes((r.status || '').toLowerCase()))
-                : processedData;
-
-            const renderStatusDot = (rawStatus) => {
-              const st = (rawStatus || 'submitted').toLowerCase();
-              if (st === 'approved') return { label: 'APPROVED', color: '#059669', dot: '#10B981' };
-              if (st === 'winner') return { label: 'WINNER', color: '#7C3AED', dot: '#8B5CF6' };
-              if (st === 'rejected') return { label: 'REJECTED', color: '#DC2626', dot: '#EF4444' };
-              return { label: 'SUBMITTED', color: '#4B5563', dot: '#6B7280' };
-            };
-
-            return (
-              <div style={{ display: 'grid', gap: '16px' }}>
-                {/* 1. Peers-style 5 Sub-Tabs Bar */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    flexWrap: 'wrap',
-                    background: '#FFFFFF',
-                    padding: '10px 14px',
-                    borderRadius: '14px',
-                    border: '1px solid #E5E7EB',
-                  }}
-                >
-                  {[
-                    { id: 'nominations', label: 'Award Nominations', icon: <Award size={15} /> },
-                    { id: 'categories', label: 'Categories & Packages', icon: <Tag size={15} /> },
-                    { id: 'voting', label: 'Voting Management', icon: <BarChart3 size={15} /> },
-                    { id: 'decisions', label: 'Final Decisions', icon: <CheckCircle size={15} /> },
-                    { id: 'winners', label: 'Winners', icon: <Trophy size={15} /> },
-                  ].map((tab) => {
-                    const isActive = nominationSubTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => {
-                          if (tab.id === 'winners') {
-                            setActiveTab('winners');
-                          } else {
-                            setNominationSubTab(tab.id);
-                          }
-                        }}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '9px 16px',
-                          borderRadius: '10px',
-                          border: isActive ? 'none' : '1px solid #E5E7EB',
-                          background: isActive ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
-                          color: isActive ? '#FFFFFF' : '#374151',
-                          fontWeight: 600,
-                          fontSize: '0.84rem',
-                          cursor: 'pointer',
-                          boxShadow: isActive ? '0 4px 12px rgba(106, 27, 154, 0.28)' : 'none',
-                        }}
-                      >
-                        {tab.icon}
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* 2. Action & Count Pill Bar */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <>
+            {/* Wide Clean Area */}
+            <div style={{ padding: '20px 28px' }}>
+              {activeTab !== 'nominations' && (
+                <div style={{ marginBottom: '14px' }}>
                   <button
                     type="button"
-                    onClick={() => fetchData('nominations')}
-                    className="fem-btn fem-btn-gold"
-                    style={{ borderRadius: '999px', padding: '8px 18px', display: 'inline-flex', alignItems: 'center', gap: '7px' }}
+                    onClick={handleGoBack}
+                    className="fem-btn fem-btn-outline"
+                    style={{ borderRadius: '999px', padding: '7px 16px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    title="Back to previous page"
                   >
-                    <RefreshCw size={14} />
-                    <span>Refresh</span>
-                  </button>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      padding: '7px 16px',
-                      borderRadius: '999px',
-                      background: '#F5F3FF',
-                      border: '1px solid #DDD6FE',
-                      color: '#6A1B9A',
-                      fontWeight: 700,
-                      fontSize: '0.82rem',
-                    }}
-                  >
-                    {tabRows.length} Award Nominations
-                  </span>
-                </div>
-
-                {/* 3. Peers-style 2-Row Filter & Search Card */}
-                {nominationSubTab !== 'categories' && (
-                  <div
-                    style={{
-                      background: '#FFFFFF',
-                      borderRadius: '14px',
-                      border: '1px solid #E5E7EB',
-                      padding: '16px 18px',
-                      display: 'grid',
-                      gap: '12px',
-                    }}
-                  >
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-                      <div style={{ position: 'relative' }}>
-                        <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }} />
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Search nominee, business, email, mobile, or app #..."
-                          style={{
-                            width: '100%',
-                            padding: '9px 12px 9px 36px',
-                            borderRadius: '10px',
-                            border: '1px solid #E5E7EB',
-                            fontSize: '0.85rem',
-                            background: '#F9FAFB',
-                          }}
-                        />
-                      </div>
-                      <select
-                        value={nominationCategoryFilter}
-                        onChange={(e) => setNominationCategoryFilter(e.target.value)}
-                        style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
-                      >
-                        <option value="all">All Master Categories</option>
-                        {masterCategories.map((c) => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-                      <select
-                        value={nominationSubCategoryFilter}
-                        onChange={(e) => setNominationSubCategoryFilter(e.target.value)}
-                        style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
-                      >
-                        <option value="all">All Sub-Categories</option>
-                        {subCategories.map((sc) => (
-                          <option key={sc} value={sc}>{sc}</option>
-                        ))}
-                      </select>
-                      <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
-                      >
-                        <option value="all">All Approval Statuses</option>
-                        <option value="pending">Submitted / Pending</option>
-                        <option value="approved">Approved</option>
-                        <option value="winner">Winner</option>
-                        <option value="rejected">Rejected</option>
-                      </select>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery('');
-                          setNominationCategoryFilter('all');
-                          setNominationSubCategoryFilter('all');
-                          setStatusFilter('all');
-                          setNominationAwardType('all');
-                          fetchData('nominations');
-                        }}
-                        className="fem-btn fem-btn-gold"
-                        style={{ borderRadius: '999px', padding: '7px 16px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <RefreshCw size={13} />
-                        <span>Refresh</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => fetchData('nominations')}
-                        className="fem-btn fem-btn-outline"
-                        style={{ borderRadius: '999px', padding: '7px 16px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <Search size={13} />
-                        <span>Search</span>
-                      </button>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '4px', borderTop: '1px solid #F3F4F6' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.82rem', fontWeight: 600, color: '#6B7280', marginRight: '4px' }}>
-                        <Filter size={13} />
-                        Award Type:
-                      </span>
-                      {[
-                        { id: 'all', label: 'All Types' },
-                        { id: 'honorary', label: 'Honorary (Free)' },
-                        { id: 'rated', label: 'Rated (Paid)' },
-                      ].map((pill) => {
-                        const active = nominationAwardType === pill.id;
-                        return (
-                          <button
-                            key={pill.id}
-                            type="button"
-                            onClick={() => setNominationAwardType(pill.id)}
-                            style={{
-                              padding: '5px 14px',
-                              borderRadius: '999px',
-                              fontSize: '0.78rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              border: active ? 'none' : '1px solid #E5E7EB',
-                              background: active ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
-                              color: active ? '#FFFFFF' : '#4B5563',
-                            }}
-                          >
-                            {pill.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. Categories & Packages Summary View */}
-                {nominationSubTab === 'categories' ? (
-                  <div className="fem-table-container" style={{ overflowX: 'auto' }}>
-                    <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
-                      <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 700, color: '#111827' }}>
-                        Categories &amp; Packages ({masterCategories.length})
-                      </h3>
-                      <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#6B7280' }}>
-                        Live breakdown of nomination categories and Honorary / Rated packages
-                      </p>
-                    </div>
-                    <table className="fem-clean-table">
-                      <thead>
-                        <tr>
-                          <th>CATEGORY NAME</th>
-                          <th>TOTAL NOMINATIONS</th>
-                          <th>HONORARY (FREE)</th>
-                          <th>RATED (PAID)</th>
-                          <th style={{ textAlign: 'right' }}>ACTION</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {masterCategories.map((cat) => {
-                          const catRows = data.filter((r) => (r.category_name || r.category || '').trim() === cat);
-                          const ratedCount = catRows.filter((r) => (r.track || '').toLowerCase() === 'rated').length;
-                          const honoraryCount = catRows.length - ratedCount;
-                          return (
-                            <tr key={cat}>
-                              <td><div className="nominee-title">{cat}</div></td>
-                              <td><strong>{catRows.length}</strong></td>
-                              <td><span className="badge-track-honorary">{honoraryCount}</span></td>
-                              <td><span className="badge-track-rated">{ratedCount}</span></td>
-                              <td style={{ textAlign: 'right' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNominationCategoryFilter(cat);
-                                    setNominationSubTab('nominations');
-                                  }}
-                                  className="fem-btn fem-btn-gold"
-                                  style={{ padding: '6px 14px', fontSize: '0.78rem', borderRadius: '999px' }}
-                                >
-                                  View Nominees
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  /* 5. Peers-style 9-Column Award Nominations Table */
-                  <div className="fem-table-container" style={{ overflowX: 'auto' }}>
-                    {isLoading ? (
-                      <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                        <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
-                        <p style={{ fontWeight: 600 }}>Loading Nominations...</p>
-                      </div>
-                    ) : tabRows.length === 0 ? (
-                      <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                        <Trophy size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
-                        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Records Found</h3>
-                        <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>No entries match the current filter or search criteria.</p>
-                      </div>
-                    ) : (
-                      <table className="fem-clean-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: '40px' }}>
-                              <input
-                                type="checkbox"
-                                checked={selectedIds.length > 0 && selectedIds.length === tabRows.length}
-                                onChange={handleSelectAll}
-                              />
-                            </th>
-                            <th>APP #</th>
-                            <th>NOMINEE</th>
-                            <th>BUSINESS</th>
-                            <th>CATEGORY</th>
-                            <th>AWARD TYPE &amp; PACKAGE</th>
-                            <th>PAYMENT &amp; GST</th>
-                            <th>STATUS</th>
-                            <th style={{ textAlign: 'right' }}>ACTIONS</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {tabRows.map((row) => {
-                            const isSelected = selectedIds.includes(String(row.id));
-                            const isRated = (row.track || '').toLowerCase() === 'rated';
-                            const isPaid = (row.payment_status || '').toLowerCase() === 'paid';
-                            const isPendingPay = (row.payment_status || '').toLowerCase() === 'pending';
-                            const nomineeName = row.nominee_name || row.founder_name || 'Nominee';
-                            const appCode = row.app_number || `FEM-${row.award_year || '2026'}-${String(row.id || '').padStart(5, '0')}`;
-                            const photoSrc = resolvePhotoUrl(row.profile_picture || row.photo_url);
-                            const st = renderStatusDot(row.status);
-                            const rawStatus = (row.status || 'submitted').toLowerCase();
-
-                            return (
-                              <tr key={row.id}>
-                                <td>
-                                  <input
-                                    type="checkbox"
-                                    checked={isSelected}
-                                    onChange={() => handleToggleRow(row.id)}
-                                  />
-                                </td>
-                                <td>
-                                  <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#6A1B9A', whiteSpace: 'nowrap' }}>
-                                    {appCode}
-                                  </span>
-                                </td>
-                                <td>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                    {photoSrc ? (
-                                      <img
-                                        src={photoSrc}
-                                        alt={nomineeName}
-                                        style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center', border: '1.5px solid #E5E7EB', flexShrink: 0 }}
-                                      />
-                                    ) : (
-                                      <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem', flexShrink: 0 }}>
-                                        {nomineeName.charAt(0).toUpperCase()}
-                                      </div>
-                                    )}
-                                    <div>
-                                      <div className="nominee-title" style={{ cursor: 'pointer' }} onClick={() => { markAsRead(`${activeTab}-${row.id}`); setSelectedRecord(row); setIsEditing(false); }}>
-                                        {nomineeName}
-                                      </div>
-                                      <div className="nominee-email">{row.email || '—'}</div>
-                                      <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>
-                                        {[row.phone || row.mobile, row.city].filter(Boolean).join(' • ') || 'India'}
-                                      </div>
-                                    </div>
-                                  </div>
-                                </td>
-                                <td>
-                                  <div className="company-title">{row.business_name || row.venture_name || '—'}</div>
-                                </td>
-                                <td>
-                                  <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '8px', background: '#EEF2FF', color: '#4338CA', fontSize: '0.74rem', fontWeight: 700 }}>
-                                    {row.category_name || row.category || 'Fempreneur Award'}
-                                  </span>
-                                  <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '3px' }}>
-                                    {row.sub_category || row.award_year || '2026 Edition'}
-                                  </div>
-                                </td>
-                                <td>
-                                  <span
-                                    style={{
-                                      display: 'inline-block',
-                                      padding: '4px 10px',
-                                      borderRadius: '999px',
-                                      fontSize: '0.74rem',
-                                      fontWeight: 700,
-                                      background: isRated ? '#FAF5FF' : '#F3F4F6',
-                                      color: isRated ? '#7C3AED' : '#374151',
-                                      border: isRated ? '1px solid #DDD6FE' : '1px solid #E5E7EB',
-                                    }}
-                                  >
-                                    {isRated ? 'Rated (Paid)' : 'Honorary (Free)'}
-                                  </span>
-                                  {isRated && (
-                                    <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '3px' }}>
-                                      {row.package || 'Identity'} (₹{Number(row.package_amount || 2000).toLocaleString()})
-                                    </div>
-                                  )}
-                                </td>
-                                <td>
-                                  {!isRated ? (
-                                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#059669' }}>Free</span>
-                                  ) : isPaid ? (
-                                    <span className="badge-payment-paid">PAID</span>
-                                  ) : isPendingPay ? (
-                                    <span className="badge-payment-pending">PENDING</span>
-                                  ) : (
-                                    <span className="badge-payment-na">N/A</span>
-                                  )}
-                                </td>
-                                <td>
-                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 700, color: st.color, whiteSpace: 'nowrap' }}>
-                                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: st.dot }} />
-                                    {st.label}
-                                  </span>
-                                </td>
-                                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                  <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', flexWrap: 'nowrap' }}>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        markAsRead(`${activeTab}-${row.id}`);
-                                        setSelectedRecord(row);
-                                        setIsEditing(false);
-                                      }}
-                                      className="fem-btn fem-btn-gold"
-                                      style={{ padding: '6px 12px', borderRadius: '999px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap', flexShrink: 0 }}
-                                      title="View Details"
-                                    >
-                                      <Eye size={14} style={{ flexShrink: 0 }} />
-                                      <span>View Details</span>
-                                    </button>
-                                    {rawStatus !== 'approved' && rawStatus !== 'winner' && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleUpdateStatus(row.id, 'approved')}
-                                        style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #A7F3D0', background: '#ECFDF5', color: '#059669', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                                        title="Approve Nomination"
-                                      >
-                                        <CheckCircle size={15} />
-                                      </button>
-                                    )}
-                                    {rawStatus !== 'rejected' && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleUpdateStatus(row.id, 'rejected')}
-                                        style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                                        title="Reject Nomination"
-                                      >
-                                        <XCircle size={15} />
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteItem(row.id)}
-                                      style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #FECACA', background: '#FFFFFF', color: '#EF4444', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                                      title="Delete Nomination"
-                                    >
-                                      <Trash2 size={15} />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {/* Winners List Tab */}
-          {activeTab === 'winners' && (
-            <div className="fem-table-container">
-              {winnerSuccessMsg && (
-                <div
-                  style={{
-                    margin: '16px 20px 0',
-                    padding: '12px 16px',
-                    borderRadius: '10px',
-                    background: '#ECFDF5',
-                    border: '1px solid #A7F3D0',
-                    color: '#065F46',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    fontSize: '0.88rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  <span>{winnerSuccessMsg}</span>
-                  <button
-                    type="button"
-                    onClick={() => setWinnerSuccessMsg('')}
-                    style={{ background: 'transparent', border: 'none', color: '#065F46', cursor: 'pointer', fontWeight: 700, fontSize: '1rem', lineHeight: 1 }}
-                    aria-label="Dismiss message"
-                  >
-                    ×
+                    <ArrowLeft size={14} />
+                    <span>Back</span>
                   </button>
                 </div>
               )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>
-                    Published Winners ({data.length})
-                  </h3>
-                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#6B7280' }}>
-                    Automatically synced with Winners Page &amp; Homepage Hall of Fame
-                  </p>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <input
-                    type="text"
-                    placeholder="Search winners..."
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setWinnersPage(1);
-                    }}
-                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', minWidth: '210px' }}
-                  />
-                  <select
-                    value={winnerYearFilter}
-                    onChange={(e) => {
-                      setWinnerYearFilter(e.target.value);
-                      setWinnersPage(1);
-                    }}
-                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', background: '#FFFFFF' }}
-                  >
-                    <option value="all">All Years</option>
-                    <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
-                    <option value="2023">2023</option>
-                    <option value="2022">2022</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('add-winner')}
-                    className="fem-btn fem-btn-gold"
-                  >
-                    + Add New Winner
-                  </button>
-                  <a
-                    href="/winners"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="fem-btn fem-btn-outline"
-                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                  >
-                    <span>View on Website</span>
-                    <ExternalLink size={14} />
-                  </a>
-                </div>
-              </div>
-              {isLoading ? (
-                <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                  <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
-                  <p style={{ fontWeight: 600 }}>Loading Winners...</p>
-                </div>
-              ) : (() => {
-                const filteredWinners = data.filter((row) => {
-                  if (winnerYearFilter !== 'all' && String(row.award_year || '') !== winnerYearFilter) return false;
-                  if (searchQuery.trim()) {
-                    const q = searchQuery.toLowerCase().trim();
-                    return (
-                      (row.name || '').toLowerCase().includes(q) ||
-                      (row.company || '').toLowerCase().includes(q) ||
-                      (row.category_name || '').toLowerCase().includes(q) ||
-                      (row.city || '').toLowerCase().includes(q) ||
-                      String(row.award_year || '').toLowerCase().includes(q)
-                    );
-                  }
-                  return true;
-                });
+              {activeTab === 'nominations' && (() => {
+                const masterCategories = Array.from(
+                  new Set(data.map((r) => (r.category_name || r.category || '').trim()).filter(Boolean))
+                ).sort();
+                const subCategories = Array.from(
+                  new Set(data.map((r) => (r.sub_category || r.award_year || r.track || '').trim()).filter(Boolean))
+                ).sort();
 
-                if (filteredWinners.length === 0) {
-                  return (
-                    <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                      <Award size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
-                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Winners Found</h3>
-                      <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>Add a winner or adjust your search/year filter.</p>
-                    </div>
-                  );
-                }
+                const tabRows =
+                  nominationSubTab === 'voting'
+                    ? [...processedData].sort((a, b) => (Number(b.public_votes) || 0) - (Number(a.public_votes) || 0))
+                    : nominationSubTab === 'decisions'
+                      ? processedData.filter((r) => ['pending', 'submitted', 'approved', 'winner', 'rejected', ''].includes((r.status || '').toLowerCase()))
+                      : processedData;
 
-                const totalWinnerPages = Math.max(1, Math.ceil(filteredWinners.length / WINNERS_PER_PAGE));
-                const safeWinnersPage = Math.min(winnersPage, totalWinnerPages);
-                const paginatedWinners = filteredWinners.slice(
-                  (safeWinnersPage - 1) * WINNERS_PER_PAGE,
-                  safeWinnersPage * WINNERS_PER_PAGE
-                );
+                const renderStatusDot = (rawStatus) => {
+                  const st = (rawStatus || 'submitted').toLowerCase();
+                  if (st === 'approved') return { label: 'APPROVED', color: '#059669', dot: '#10B981' };
+                  if (st === 'winner') return { label: 'WINNER', color: '#7C3AED', dot: '#8B5CF6' };
+                  if (st === 'rejected') return { label: 'REJECTED', color: '#DC2626', dot: '#EF4444' };
+                  return { label: 'SUBMITTED', color: '#4B5563', dot: '#6B7280' };
+                };
 
                 return (
-                  <>
-                    <table className="fem-clean-table">
-                      <thead>
-                        <tr>
-                          <th>PHOTO</th>
-                          <th>WINNER NAME</th>
-                          <th>COMPANY &amp; CITY</th>
-                          <th>CATEGORY</th>
-                          <th>YEAR</th>
-                          <th>STATUS</th>
-                          <th style={{ textAlign: 'right' }}>ACTIONS</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {paginatedWinners.map((row) => {
-                          const resolvedImg = resolvePhotoUrl(row.photo_url);
-
-                          return (
-                            <tr key={`${row.source || 'legacy'}-${row.id}`}>
-                              <td>
-                                {resolvedImg ? (
-                                  <img
-                                    src={resolvedImg}
-                                    alt={row.name}
-                                    style={{ width: '44px', height: '44px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '50%', border: '1.5px solid #E5E7EB' }}
-                                  />
-                                ) : (
-                                  <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
-                                    {(row.name || 'W').charAt(0).toUpperCase()}
-                                  </div>
-                                )}
-                              </td>
-                              <td>
-                                <div className="nominee-title">{row.name}</div>
-                                <div className="nominee-email">{row.source === 'nomination' ? 'Promoted Nomination' : 'Direct Winner'}</div>
-                              </td>
-                              <td>
-                                <div className="company-title">{row.company || '—'}</div>
-                                <div className="company-city">{row.city || 'India'}</div>
-                              </td>
-                              <td>
-                                <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700 }}>
-                                  {row.category_name || row.track || 'Fempreneur Award'}
-                                </span>
-                              </td>
-                              <td>
-                                <span className="badge-track-honorary">{row.award_year || '2025'}</span>
-                              </td>
-                              <td>
-                                <span
-                                  style={{
-                                    border: '1px solid #BBF7D0',
-                                    borderRadius: '999px',
-                                    padding: '4px 12px',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 700,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '5px',
-                                    background: '#ECFDF5',
-                                    color: '#059669',
-                                  }}
-                                >
-                                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10B981' }} />
-                                  Published
-                                </span>
-                              </td>
-                              <td style={{ textAlign: 'right' }}>
-                                <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewWinner(row)}
-                                    style={{
-                                      padding: '6px 12px',
-                                      borderRadius: '8px',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 700,
-                                      border: '1px solid #C4B5FD',
-                                      background: '#F5F3FF',
-                                      color: '#6D28D9',
-                                      cursor: 'pointer',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '5px',
-                                    }}
-                                    title="View Winner Details"
-                                  >
-                                    <Eye size={13} />
-                                    <span>Details</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteWinner(row.id, row.source || 'legacy')}
-                                    className="fem-btn fem-btn-danger"
-                                    style={{ padding: '6px 8px', borderRadius: '8px', background: '#EF4444' }}
-                                    title="Delete Winner"
-                                  >
-                                    <Trash2 size={14} />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                    {filteredWinners.length > WINNERS_PER_PAGE && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          flexWrap: 'wrap',
-                          gap: '12px',
-                          padding: '14px 20px',
-                          borderTop: '1px solid #E5E7EB',
-                          background: '#FFFFFF',
-                        }}
-                      >
-                        <span style={{ fontSize: '0.82rem', color: '#6B7280', fontWeight: 500 }}>
-                          Showing {(safeWinnersPage - 1) * WINNERS_PER_PAGE + 1}–{Math.min(safeWinnersPage * WINNERS_PER_PAGE, filteredWinners.length)} of {filteredWinners.length} winners
-                        </span>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            disabled={safeWinnersPage <= 1}
-                            onClick={() => setWinnersPage((p) => Math.max(1, p - 1))}
-                            className="fem-btn fem-btn-outline"
-                            style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeWinnersPage <= 1 ? 0.5 : 1 }}
-                          >
-                            Previous
-                          </button>
-                          <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#374151', padding: '0 8px' }}>
-                            Page {safeWinnersPage} of {totalWinnerPages}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={safeWinnersPage >= totalWinnerPages}
-                            onClick={() => setWinnersPage((p) => Math.min(totalWinnerPages, p + 1))}
-                            className="fem-btn fem-btn-outline"
-                            style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeWinnersPage >= totalWinnerPages ? 0.5 : 1 }}
-                          >
-                            Next
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-          )}
-
-          {/* Add New Winner Form */}
-          {activeTab === 'add-winner' && (
-            <div style={{ background: '#FFFFFF', padding: '28px 32px', borderRadius: '12px', border: '1px solid #E5E7EB', maxWidth: '760px' }}>
-              <h3 style={{ margin: '0 0 6px', color: '#111827', fontWeight: 700 }}>Add New Award Winner</h3>
-              <p style={{ margin: '0 0 22px', color: '#6B7280', fontSize: '0.88rem' }}>
-                Uploaded photos automatically have their background removed and styled into the Fempreneur template, then appear on the Winners Page and Hall of Fame.
-              </p>
-              <form onSubmit={handleAddWinner} style={{ display: 'grid', gap: '16px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Winner Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={newWinnerForm.nominee_name}
-                      onChange={(e) => setNewWinnerForm({ ...newWinnerForm, nominee_name: e.target.value })}
-                      placeholder="e.g. Priya Sharma"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Company / Venture Name</label>
-                    <input
-                      type="text"
-                      value={newWinnerForm.business_name}
-                      onChange={(e) => setNewWinnerForm({ ...newWinnerForm, business_name: e.target.value })}
-                      placeholder="e.g. Aarya Innovations"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Award Category / Title</label>
-                    <input
-                      type="text"
-                      value={newWinnerForm.category}
-                      onChange={(e) => setNewWinnerForm({ ...newWinnerForm, category: e.target.value })}
-                      placeholder="e.g. Woman Entrepreneur of the Year"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Award Year</label>
-                    <select
-                      value={newWinnerForm.award_year}
-                      onChange={(e) => setNewWinnerForm({ ...newWinnerForm, award_year: e.target.value })}
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
-                    >
-                      <option value="2027">2027</option>
-                      <option value="2026">2026</option>
-                      <option value="2025">2025</option>
-                      <option value="2024">2024</option>
-                      <option value="2023">2023</option>
-                      <option value="2022">2022</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>City</label>
-                    <input
-                      type="text"
-                      value={newWinnerForm.city}
-                      onChange={(e) => setNewWinnerForm({ ...newWinnerForm, city: e.target.value })}
-                      placeholder="e.g. Ahmedabad"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Website / Story URL</label>
-                  <input
-                    type="url"
-                    value={newWinnerForm.website_link}
-                    onChange={(e) => setNewWinnerForm({ ...newWinnerForm, website_link: e.target.value })}
-                    placeholder="https://vyapaarjagat.com"
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Impact / Award Highlight</label>
-                  <textarea
-                    rows={3}
-                    value={newWinnerForm.description}
-                    onChange={(e) => setNewWinnerForm({ ...newWinnerForm, description: e.target.value })}
-                    placeholder="Brief achievement or impact summary..."
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Winner Photo (Auto Background Removal)</label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] || null;
-                      setNewWinnerForm({ ...newWinnerForm, profilePicture: file });
-                      setWinnerPreview(file ? URL.createObjectURL(file) : null);
-                    }}
-                  />
-                  {winnerPreview && (
-                    <div style={{ marginTop: '10px' }}>
-                      <img src={winnerPreview} alt="Winner preview" style={{ width: '96px', height: '112px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #D1D5DB' }} />
-                    </div>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: '12px', marginTop: '6px' }}>
-                  <button
-                    type="submit"
-                    disabled={winnerSubmitting}
-                    className="fem-btn fem-btn-gold"
-                    style={{ minWidth: '160px' }}
-                  >
-                    {winnerSubmitting ? 'Processing & Saving...' : 'Publish Winner'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('winners')}
-                    className="fem-btn fem-btn-outline"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* Manage Speakers Tab */}
-          {(activeTab === 'speakers' || activeTab === 'jury') && (
-            <div className="fem-table-container">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>
-                    Manage Speakers ({data.length})
-                  </h3>
-                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#6B7280' }}>
-                    Active speakers appear automatically on the public Speakers &amp; Jury page
-                  </p>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <input
-                    type="text"
-                    placeholder="Search speakers..."
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setSpeakersPage(1);
-                    }}
-                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', minWidth: '210px' }}
-                  />
-                  <select
-                    value={speakerStatusFilter}
-                    onChange={(e) => {
-                      setSpeakerStatusFilter(e.target.value);
-                      setSpeakersPage(1);
-                    }}
-                    style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', background: '#FFFFFF' }}
-                  >
-                    <option value="all">All Status</option>
-                    <option value="active">Active Only</option>
-                    <option value="inactive">Inactive Only</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('add-speaker')}
-                    className="fem-btn fem-btn-gold"
-                  >
-                    + Add New Speaker
-                  </button>
-                  <a
-                    href="/speakers"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="fem-btn fem-btn-outline"
-                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                  >
-                    <span>View on Website</span>
-                    <ExternalLink size={14} />
-                  </a>
-                </div>
-              </div>
-
-              {isLoading ? (
-                <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                  <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
-                  <p style={{ fontWeight: 600 }}>Loading Speakers...</p>
-                </div>
-              ) : (() => {
-                const filteredSpeakers = data.filter((sp) => {
-                  if (speakerStatusFilter === 'active' && Number(sp.is_active) !== 1) return false;
-                  if (speakerStatusFilter === 'inactive' && Number(sp.is_active) === 1) return false;
-                  if (searchQuery.trim()) {
-                    const q = searchQuery.toLowerCase().trim();
-                    return (
-                      (sp.name || '').toLowerCase().includes(q) ||
-                      (sp.designation || '').toLowerCase().includes(q) ||
-                      (sp.company || '').toLowerCase().includes(q) ||
-                      (sp.category || '').toLowerCase().includes(q) ||
-                      (sp.event_edition || '').toLowerCase().includes(q)
-                    );
-                  }
-                  return true;
-                });
-
-                if (filteredSpeakers.length === 0) {
-                  return (
-                    <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                      <Mic size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
-                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Speakers Found</h3>
-                      <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>Add a new speaker or adjust your search/status filter.</p>
-                    </div>
-                  );
-                }
-
-                const totalSpeakerPages = Math.max(1, Math.ceil(filteredSpeakers.length / SPEAKERS_PER_PAGE));
-                const safeSpeakersPage = Math.min(speakersPage, totalSpeakerPages);
-                const paginatedSpeakers = filteredSpeakers.slice(
-                  (safeSpeakersPage - 1) * SPEAKERS_PER_PAGE,
-                  safeSpeakersPage * SPEAKERS_PER_PAGE
-                );
-
-                return (
-                  <>
-                  <table className="fem-clean-table">
-                    <thead>
-                      <tr>
-                        <th>SPEAKER PHOTO</th>
-                        <th>SPEAKER NAME</th>
-                        <th>DESIGNATION</th>
-                        <th>COMPANY / ORGANIZATION</th>
-                        <th>CATEGORY</th>
-                        <th>STATUS</th>
-                        <th style={{ textAlign: 'right' }}>ACTIONS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginatedSpeakers.map((sp) => {
-                        const isActive = Number(sp.is_active) === 1;
-                        const resolvedImg = resolvePhotoUrl(sp.photo_url);
-
-                        return (
-                          <tr key={sp.id}>
-                            <td>
-                              {resolvedImg ? (
-                                <img
-                                  src={resolvedImg}
-                                  alt={sp.name}
-                                  style={{ width: '44px', height: '44px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '50%', border: '1.5px solid #E5E7EB' }}
-                                />
-                              ) : (
-                                <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
-                                  {(sp.name || 'S').charAt(0).toUpperCase()}
-                                </div>
-                              )}
-                            </td>
-                            <td>
-                              <div className="nominee-title">{sp.name}</div>
-                            </td>
-                            <td>
-                              <div className="company-title" style={{ maxWidth: '240px' }}>{sp.designation || '—'}</div>
-                            </td>
-                            <td>
-                              <div className="company-city">{sp.company || '—'}</div>
-                            </td>
-                            <td>
-                              <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700 }}>
-                                {sp.category || 'Keynote Speaker'}
-                              </span>
-                            </td>
-                            <td>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleSpeakerStatus(sp)}
-                                style={{
-                                  border: '1px solid',
-                                  borderColor: isActive ? '#BBF7D0' : '#E5E7EB',
-                                  borderRadius: '999px',
-                                  padding: '4px 12px',
-                                  fontSize: '0.75rem',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  background: isActive ? '#ECFDF5' : '#F3F4F6',
-                                  color: isActive ? '#059669' : '#6B7280',
-                                }}
-                                title="Click to toggle Active / Inactive"
-                              >
-                                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isActive ? '#10B981' : '#9CA3AF' }} />
-                                {isActive ? 'Active' : 'Inactive'}
-                              </button>
-                            </td>
-                            <td style={{ textAlign: 'right' }}>
-                              <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingSpeaker({ ...sp, newProfilePicture: null });
-                                    setEditSpeakerPreview(null);
-                                  }}
-                                  className="fem-btn fem-btn-outline"
-                                  style={{ padding: '6px 12px', borderRadius: '8px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                                  title="Edit Speaker"
-                                >
-                                  <Edit size={13} />
-                                  <span>Edit</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setPreviewSpeaker(sp)}
-                                  style={{
-                                    padding: '6px 12px',
-                                    borderRadius: '8px',
-                                    fontSize: '0.78rem',
-                                    fontWeight: 700,
-                                    border: '1px solid #C4B5FD',
-                                    background: '#F5F3FF',
-                                    color: '#6D28D9',
-                                    cursor: 'pointer',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '5px',
-                                  }}
-                                  title="View Speaker Details"
-                                >
-                                  <Eye size={13} />
-                                  <span>Details</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteSpeaker(sp.id)}
-                                  className="fem-btn fem-btn-danger"
-                                  style={{ padding: '6px 8px', borderRadius: '8px', background: '#EF4444' }}
-                                  title="Delete Speaker"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  {filteredSpeakers.length > SPEAKERS_PER_PAGE && (
+                  <div style={{ display: 'grid', gap: '16px' }}>
+                    {/* 1. Peers-style 5 Sub-Tabs Bar */}
                     <div
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between',
+                        gap: '10px',
                         flexWrap: 'wrap',
-                        gap: '12px',
-                        padding: '14px 20px',
-                        borderTop: '1px solid #E5E7EB',
                         background: '#FFFFFF',
+                        padding: '10px 14px',
+                        borderRadius: '14px',
+                        border: '1px solid #E5E7EB',
                       }}
                     >
-                      <span style={{ fontSize: '0.82rem', color: '#6B7280', fontWeight: 500 }}>
-                        Showing {(safeSpeakersPage - 1) * SPEAKERS_PER_PAGE + 1}–{Math.min(safeSpeakersPage * SPEAKERS_PER_PAGE, filteredSpeakers.length)} of {filteredSpeakers.length} speakers
-                      </span>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                        <button
-                          type="button"
-                          disabled={safeSpeakersPage <= 1}
-                          onClick={() => setSpeakersPage((p) => Math.max(1, p - 1))}
-                          className="fem-btn fem-btn-outline"
-                          style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeSpeakersPage <= 1 ? 0.5 : 1 }}
-                        >
-                          Previous
-                        </button>
-                        {Array.from({ length: totalSpeakerPages }, (_, i) => i + 1).map((pageNum) => (
+                      {[
+                        { id: 'nominations', label: 'Award Nominations', icon: <Award size={15} /> },
+                        { id: 'categories', label: 'Categories & Packages', icon: <Tag size={15} /> },
+                        { id: 'voting', label: 'Voting Management', icon: <BarChart3 size={15} /> },
+                        { id: 'decisions', label: 'Final Decisions', icon: <CheckCircle size={15} /> },
+                        { id: 'winners', label: 'Winners', icon: <Trophy size={15} /> },
+                      ].map((tab) => {
+                        const isActive = nominationSubTab === tab.id;
+                        return (
                           <button
-                            key={pageNum}
+                            key={tab.id}
                             type="button"
-                            onClick={() => setSpeakersPage(pageNum)}
-                            className={pageNum === safeSpeakersPage ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'}
-                            style={{ padding: '6px 11px', fontSize: '0.8rem', minWidth: '34px' }}
+                            onClick={() => {
+                              if (tab.id === 'winners') {
+                                setActiveTab('winners');
+                              } else {
+                                setNominationSubTab(tab.id);
+                              }
+                            }}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '9px 16px',
+                              borderRadius: '10px',
+                              border: isActive ? 'none' : '1px solid #E5E7EB',
+                              background: isActive ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
+                              color: isActive ? '#FFFFFF' : '#374151',
+                              fontWeight: 600,
+                              fontSize: '0.84rem',
+                              cursor: 'pointer',
+                              boxShadow: isActive ? '0 4px 12px rgba(106, 27, 154, 0.28)' : 'none',
+                            }}
                           >
-                            {pageNum}
+                            {tab.icon}
+                            <span>{tab.label}</span>
                           </button>
-                        ))}
-                        <button
-                          type="button"
-                          disabled={safeSpeakersPage >= totalSpeakerPages}
-                          onClick={() => setSpeakersPage((p) => Math.min(totalSpeakerPages, p + 1))}
-                          className="fem-btn fem-btn-outline"
-                          style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeSpeakersPage >= totalSpeakerPages ? 0.5 : 1 }}
-                        >
-                          Next
-                        </button>
-                      </div>
+                        );
+                      })}
                     </div>
-                  )}
-                  </>
+
+                    {/* 2. Action & Count Pill Bar */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={handleGoBack}
+                        className="fem-btn fem-btn-outline"
+                        style={{ borderRadius: '999px', padding: '8px 16px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                        title="Back to previous page"
+                      >
+                        <ArrowLeft size={14} />
+                        <span>Back</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fetchData('nominations')}
+                        className="fem-btn fem-btn-gold"
+                        style={{ borderRadius: '999px', padding: '8px 18px', display: 'inline-flex', alignItems: 'center', gap: '7px' }}
+                      >
+                        <RefreshCw size={14} />
+                        <span>Refresh</span>
+                      </button>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '7px 16px',
+                          borderRadius: '999px',
+                          background: '#F5F3FF',
+                          border: '1px solid #DDD6FE',
+                          color: '#6A1B9A',
+                          fontWeight: 700,
+                          fontSize: '0.82rem',
+                        }}
+                      >
+                        {tabRows.length} Award Nominations
+                      </span>
+                    </div>
+
+                    {/* 3. Peers-style 2-Row Filter & Search Card */}
+                    {nominationSubTab !== 'categories' && (
+                      <div
+                        style={{
+                          background: '#FFFFFF',
+                          borderRadius: '14px',
+                          border: '1px solid #E5E7EB',
+                          padding: '16px 18px',
+                          display: 'grid',
+                          gap: '12px',
+                        }}
+                      >
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                          <div style={{ position: 'relative' }}>
+                            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }} />
+                            <input
+                              type="text"
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              placeholder="Search nominee, business, email, mobile, or app #..."
+                              style={{
+                                width: '100%',
+                                padding: '9px 12px 9px 36px',
+                                borderRadius: '10px',
+                                border: '1px solid #E5E7EB',
+                                fontSize: '0.85rem',
+                                background: '#F9FAFB',
+                              }}
+                            />
+                          </div>
+                          <select
+                            value={nominationCategoryFilter}
+                            onChange={(e) => setNominationCategoryFilter(e.target.value)}
+                            style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
+                          >
+                            <option value="all">All Master Categories</option>
+                            {masterCategories.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                          <select
+                            value={nominationSubCategoryFilter}
+                            onChange={(e) => setNominationSubCategoryFilter(e.target.value)}
+                            style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
+                          >
+                            <option value="all">All Sub-Categories</option>
+                            {subCategories.map((sc) => (
+                              <option key={sc} value={sc}>{sc}</option>
+                            ))}
+                          </select>
+                          <select
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                            style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
+                          >
+                            <option value="all">All Approval Statuses</option>
+                            <option value="pending">Submitted / Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="winner">Winner</option>
+                            <option value="rejected">Rejected</option>
+                          </select>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setNominationCategoryFilter('all');
+                              setNominationSubCategoryFilter('all');
+                              setStatusFilter('all');
+                              setNominationAwardType('all');
+                              fetchData('nominations');
+                            }}
+                            className="fem-btn fem-btn-gold"
+                            style={{ borderRadius: '999px', padding: '7px 16px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
+                            <RefreshCw size={13} />
+                            <span>Refresh</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => fetchData('nominations')}
+                            className="fem-btn fem-btn-outline"
+                            style={{ borderRadius: '999px', padding: '7px 16px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
+                            <Search size={13} />
+                            <span>Search</span>
+                          </button>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '4px', borderTop: '1px solid #F3F4F6' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.82rem', fontWeight: 600, color: '#6B7280', marginRight: '4px' }}>
+                            <Filter size={13} />
+                            Award Type:
+                          </span>
+                          {[
+                            { id: 'all', label: 'All Types' },
+                            { id: 'honorary', label: 'Honorary (Free)' },
+                            { id: 'rated', label: 'Rated (Paid)' },
+                          ].map((pill) => {
+                            const active = nominationAwardType === pill.id;
+                            return (
+                              <button
+                                key={pill.id}
+                                type="button"
+                                onClick={() => setNominationAwardType(pill.id)}
+                                style={{
+                                  padding: '5px 14px',
+                                  borderRadius: '999px',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  border: active ? 'none' : '1px solid #E5E7EB',
+                                  background: active ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
+                                  color: active ? '#FFFFFF' : '#4B5563',
+                                }}
+                              >
+                                {pill.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 4. Categories & Packages Summary View */}
+                    {nominationSubTab === 'categories' ? (
+                      <div className="fem-table-container" style={{ overflowX: 'auto' }}>
+                        <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
+                          <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 700, color: '#111827' }}>
+                            Categories &amp; Packages ({masterCategories.length})
+                          </h3>
+                          <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#6B7280' }}>
+                            Live breakdown of nomination categories and Honorary / Rated packages
+                          </p>
+                        </div>
+                        <table className="fem-clean-table">
+                          <thead>
+                            <tr>
+                              <th>CATEGORY NAME</th>
+                              <th>TOTAL NOMINATIONS</th>
+                              <th>HONORARY (FREE)</th>
+                              <th>RATED (PAID)</th>
+                              <th style={{ textAlign: 'right' }}>ACTION</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {masterCategories.map((cat) => {
+                              const catRows = data.filter((r) => (r.category_name || r.category || '').trim() === cat);
+                              const ratedCount = catRows.filter((r) => (r.track || '').toLowerCase() === 'rated').length;
+                              const honoraryCount = catRows.length - ratedCount;
+                              return (
+                                <tr key={cat}>
+                                  <td><div className="nominee-title">{cat}</div></td>
+                                  <td><strong>{catRows.length}</strong></td>
+                                  <td><span className="badge-track-honorary">{honoraryCount}</span></td>
+                                  <td><span className="badge-track-rated">{ratedCount}</span></td>
+                                  <td style={{ textAlign: 'right' }}>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setNominationCategoryFilter(cat);
+                                        setNominationSubTab('nominations');
+                                      }}
+                                      className="fem-btn fem-btn-gold"
+                                      style={{ padding: '6px 14px', fontSize: '0.78rem', borderRadius: '999px' }}
+                                    >
+                                      View Nominees
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      /* 5. Peers-style 9-Column Award Nominations Table */
+                      <div className="fem-table-container" style={{ overflowX: 'auto' }}>
+                        {isLoading ? (
+                          <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                            <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                            <p style={{ fontWeight: 600 }}>Loading Nominations...</p>
+                          </div>
+                        ) : tabRows.length === 0 ? (
+                          <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                            <Trophy size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Records Found</h3>
+                            <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>No entries match the current filter or search criteria.</p>
+                          </div>
+                        ) : (
+                          <table className="fem-clean-table">
+                            <thead>
+                              <tr>
+                                <th style={{ width: '40px' }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedIds.length > 0 && selectedIds.length === tabRows.length}
+                                    onChange={handleSelectAll}
+                                  />
+                                </th>
+                                <th>APP #</th>
+                                <th>NOMINEE</th>
+                                <th>BUSINESS</th>
+                                <th>CATEGORY</th>
+                                <th>AWARD TYPE &amp; PACKAGE</th>
+                                <th>PAYMENT &amp; GST</th>
+                                <th>STATUS</th>
+                                <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {tabRows.map((row) => {
+                                const isSelected = selectedIds.includes(String(row.id));
+                                const isRated = (row.track || '').toLowerCase() === 'rated';
+                                const isPaid = (row.payment_status || '').toLowerCase() === 'paid';
+                                const isPendingPay = (row.payment_status || '').toLowerCase() === 'pending';
+                                const nomineeName = row.nominee_name || row.founder_name || 'Nominee';
+                                const appCode = row.app_number || `FEM-${row.award_year || '2026'}-${String(row.id || '').padStart(5, '0')}`;
+                                const photoSrc = resolvePhotoUrl(row.profile_picture || row.photo_url);
+                                const st = renderStatusDot(row.status);
+                                const rawStatus = (row.status || 'submitted').toLowerCase();
+
+                                return (
+                                  <tr key={row.id}>
+                                    <td>
+                                      <input
+                                        type="checkbox"
+                                        checked={isSelected}
+                                        onChange={() => handleToggleRow(row.id)}
+                                      />
+                                    </td>
+                                    <td>
+                                      <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#6A1B9A', whiteSpace: 'nowrap' }}>
+                                        {appCode}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                        {photoSrc ? (
+                                          <img
+                                            src={photoSrc}
+                                            alt={nomineeName}
+                                            style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center', border: '1.5px solid #E5E7EB', flexShrink: 0 }}
+                                          />
+                                        ) : (
+                                          <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem', flexShrink: 0 }}>
+                                            {nomineeName.charAt(0).toUpperCase()}
+                                          </div>
+                                        )}
+                                        <div>
+                                          <div className="nominee-title" style={{ cursor: 'pointer' }} onClick={() => { markAsRead(`${activeTab}-${row.id}`); setSelectedRecord(row); setIsEditing(false); }}>
+                                            {nomineeName}
+                                          </div>
+                                          <div className="nominee-email">{row.email || '—'}</div>
+                                          <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>
+                                            {[row.phone || row.mobile, row.city].filter(Boolean).join(' • ') || 'India'}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </td>
+                                    <td>
+                                      <div className="company-title">{row.business_name || row.venture_name || '—'}</div>
+                                    </td>
+                                    <td>
+                                      <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '8px', background: '#EEF2FF', color: '#4338CA', fontSize: '0.74rem', fontWeight: 700 }}>
+                                        {row.category_name || row.category || 'Fempreneur Award'}
+                                      </span>
+                                      <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '3px' }}>
+                                        {row.sub_category || row.award_year || '2026 Edition'}
+                                      </div>
+                                    </td>
+                                    <td>
+                                      <span
+                                        style={{
+                                          display: 'inline-block',
+                                          padding: '4px 10px',
+                                          borderRadius: '999px',
+                                          fontSize: '0.74rem',
+                                          fontWeight: 700,
+                                          background: isRated ? '#FAF5FF' : '#F3F4F6',
+                                          color: isRated ? '#7C3AED' : '#374151',
+                                          border: isRated ? '1px solid #DDD6FE' : '1px solid #E5E7EB',
+                                        }}
+                                      >
+                                        {isRated ? 'Rated (Paid)' : 'Honorary (Free)'}
+                                      </span>
+                                      {isRated && (
+                                        <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '3px' }}>
+                                          {row.package || 'Identity'} (₹{Number(row.package_amount || 2000).toLocaleString()})
+                                        </div>
+                                      )}
+                                    </td>
+                                    <td>
+                                      {!isRated ? (
+                                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#059669' }}>Free</span>
+                                      ) : isPaid ? (
+                                        <span className="badge-payment-paid">PAID</span>
+                                      ) : isPendingPay ? (
+                                        <span className="badge-payment-pending">PENDING</span>
+                                      ) : (
+                                        <span className="badge-payment-na">N/A</span>
+                                      )}
+                                    </td>
+                                    <td>
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 700, color: st.color, whiteSpace: 'nowrap' }}>
+                                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: st.dot }} />
+                                        {st.label}
+                                      </span>
+                                    </td>
+                                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                      <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', flexWrap: 'nowrap' }}>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            markAsRead(`${activeTab}-${row.id}`);
+                                            setSelectedRecord(row);
+                                            setIsEditing(false);
+                                          }}
+                                          className="fem-btn fem-btn-gold"
+                                          style={{ padding: '6px 12px', borderRadius: '999px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                                          title="View Details"
+                                        >
+                                          <Eye size={14} style={{ flexShrink: 0 }} />
+                                          <span>View Details</span>
+                                        </button>
+                                        {rawStatus !== 'approved' && rawStatus !== 'winner' && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleUpdateStatus(row.id, 'approved')}
+                                            style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #A7F3D0', background: '#ECFDF5', color: '#059669', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                                            title="Approve Nomination"
+                                          >
+                                            <CheckCircle size={15} />
+                                          </button>
+                                        )}
+                                        {rawStatus !== 'rejected' && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleUpdateStatus(row.id, 'rejected')}
+                                            style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                                            title="Reject Nomination"
+                                          >
+                                            <XCircle size={15} />
+                                          </button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteItem(row.id)}
+                                          style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #FECACA', background: '#FFFFFF', color: '#EF4444', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                                          title="Delete Nomination"
+                                        >
+                                          <Trash2 size={15} />
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 );
               })()}
-            </div>
-          )}
 
-          {/* Add New Speaker Form */}
-          {(activeTab === 'add-speaker' || activeTab === 'add-jury') && (
-            <div style={{ background: '#FFFFFF', padding: '28px 32px', borderRadius: '12px', border: '1px solid #E5E7EB', maxWidth: '780px' }}>
-              <h3 style={{ margin: '0 0 6px', color: '#111827', fontWeight: 700 }}>Add New Speaker</h3>
-              <p style={{ margin: '0 0 22px', color: '#6B7280', fontSize: '0.88rem' }}>
-                Add a keynote speaker or jury panelist. Active speakers automatically sync to the public Speakers page.
-              </p>
-              <form onSubmit={handleAddSpeaker} style={{ display: 'grid', gap: '16px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Speaker Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={newSpeakerForm.name}
-                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, name: e.target.value })}
-                      placeholder="e.g. Dr. Meera Nambiar"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Designation *</label>
-                    <input
-                      type="text"
-                      required
-                      value={newSpeakerForm.designation}
-                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, designation: e.target.value })}
-                      placeholder="e.g. Founder & MD"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Company / Organization *</label>
-                    <input
-                      type="text"
-                      required
-                      value={newSpeakerForm.company}
-                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, company: e.target.value })}
-                      placeholder="e.g. Ankur Capital"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Category / Domain</label>
-                    <input
-                      type="text"
-                      value={newSpeakerForm.category}
-                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, category: e.target.value })}
-                      placeholder="e.g. Venture Capital & Growth"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Event / Edition</label>
-                    <input
-                      type="text"
-                      value={newSpeakerForm.event_edition}
-                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, event_edition: e.target.value })}
-                      placeholder="e.g. Fempreneur 2027"
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Display Order</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={newSpeakerForm.display_order}
-                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, display_order: Number(e.target.value) })}
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Visibility Status</label>
-                    <select
-                      value={newSpeakerForm.is_active}
-                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, is_active: Number(e.target.value) })}
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+              {/* Winners List Tab */}
+              {activeTab === 'winners' && (
+                <div className="fem-table-container">
+                  {winnerSuccessMsg && (
+                    <div
+                      style={{
+                        margin: '16px 20px 0',
+                        padding: '12px 16px',
+                        borderRadius: '10px',
+                        background: '#ECFDF5',
+                        border: '1px solid #A7F3D0',
+                        color: '#065F46',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        fontSize: '0.88rem',
+                        fontWeight: 600,
+                      }}
                     >
-                      <option value={1}>Active (Visible on Website)</option>
-                      <option value={0}>Inactive (Hidden)</option>
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Speaker Description / Bio</label>
-                  <textarea
-                    rows={3}
-                    value={newSpeakerForm.description}
-                    onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, description: e.target.value })}
-                    placeholder="Short speaker bio, achievements, or keynote topic..."
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Profile Image Upload</label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] || null;
-                      setNewSpeakerForm({ ...newSpeakerForm, profilePicture: file });
-                      setSpeakerPreview(file ? URL.createObjectURL(file) : null);
-                    }}
-                  />
-                  {speakerPreview && (
-                    <div style={{ marginTop: '10px' }}>
-                      <img src={speakerPreview} alt="Speaker preview" style={{ width: '96px', height: '112px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '10px', border: '1px solid #D1D5DB' }} />
+                      <span>{winnerSuccessMsg}</span>
+                      <button
+                        type="button"
+                        onClick={() => setWinnerSuccessMsg('')}
+                        style={{ background: 'transparent', border: 'none', color: '#065F46', cursor: 'pointer', fontWeight: 700, fontSize: '1rem', lineHeight: 1 }}
+                        aria-label="Dismiss message"
+                      >
+                        ×
+                      </button>
                     </div>
                   )}
-                </div>
-                <div style={{ display: 'flex', gap: '12px', marginTop: '6px' }}>
-                  <button
-                    type="submit"
-                    disabled={speakerSubmitting}
-                    className="fem-btn fem-btn-gold"
-                    style={{ minWidth: '160px' }}
-                  >
-                    {speakerSubmitting ? 'Saving Speaker...' : 'Publish Speaker'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('speakers')}
-                    className="fem-btn fem-btn-outline"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>
+                        Published Winners ({data.length})
+                      </h3>
+                      <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#6B7280' }}>
+                        Automatically synced with Winners Page &amp; Homepage Hall of Fame
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <input
+                        type="text"
+                        placeholder="Search winners..."
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setWinnersPage(1);
+                        }}
+                        style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', minWidth: '210px' }}
+                      />
+                      <select
+                        value={winnerYearFilter}
+                        onChange={(e) => {
+                          setWinnerYearFilter(e.target.value);
+                          setWinnersPage(1);
+                        }}
+                        style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', background: '#FFFFFF' }}
+                      >
+                        <option value="all">All Years</option>
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                        <option value="2023">2023</option>
+                        <option value="2022">2022</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('add-winner')}
+                        className="fem-btn fem-btn-gold"
+                      >
+                        + Add New Winner
+                      </button>
+                      <a
+                        href="/winners"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="fem-btn fem-btn-outline"
+                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <span>View on Website</span>
+                        <ExternalLink size={14} />
+                      </a>
+                    </div>
+                  </div>
+                  {isLoading ? (
+                    <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                      <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                      <p style={{ fontWeight: 600 }}>Loading Winners...</p>
+                    </div>
+                  ) : (() => {
+                    const filteredWinners = data.filter((row) => {
+                      if (winnerYearFilter !== 'all' && String(row.award_year || '') !== winnerYearFilter) return false;
+                      if (searchQuery.trim()) {
+                        const q = searchQuery.toLowerCase().trim();
+                        return (
+                          (row.name || '').toLowerCase().includes(q) ||
+                          (row.company || '').toLowerCase().includes(q) ||
+                          (row.category_name || '').toLowerCase().includes(q) ||
+                          (row.city || '').toLowerCase().includes(q) ||
+                          String(row.award_year || '').toLowerCase().includes(q)
+                        );
+                      }
+                      return true;
+                    });
 
-          {/* Simple Tab Switcher notification if other tabs clicked */}
-          {!['nominations', 'winners', 'add-winner', 'speakers', 'add-speaker', 'jury', 'add-jury'].includes(activeTab) && (
-            <div style={{ background: '#FFFFFF', padding: '40px', borderRadius: '12px', border: '1px solid #E5E7EB', textAlign: 'center' }}>
-              <h3 style={{ margin: 0, color: '#111827', fontWeight: 700 }}>
-                {mainNavItems.find(i => i.id === activeTab)?.label || tabTitles[activeTab] || 'Module Active'}
-              </h3>
-              <p style={{ color: '#6B7280', fontSize: '0.9rem', marginTop: '8px' }}>
-                Total records loaded: {data.length}
-              </p>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', marginTop: '16px' }}>
-                {activeTab === 'gallery-sponsors' && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('add-gallery-sponsor')}
-                    className="fem-btn fem-btn-gold"
-                  >
-                    + Add Sponsor
-                  </button>
-                )}
-                {activeTab === 'partners' && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('add-partner')}
-                    className="fem-btn fem-btn-gold"
-                  >
-                    + Add Partner
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('nominations')}
-                  className={activeTab === 'gallery-sponsors' || activeTab === 'partners' ? 'fem-btn fem-btn-outline' : 'fem-btn fem-btn-gold'}
-                >
-                  Return to Award Nominations
-                </button>
-              </div>
+                    if (filteredWinners.length === 0) {
+                      return (
+                        <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                          <Award size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Winners Found</h3>
+                          <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>Add a winner or adjust your search/year filter.</p>
+                        </div>
+                      );
+                    }
+
+                    const totalWinnerPages = Math.max(1, Math.ceil(filteredWinners.length / WINNERS_PER_PAGE));
+                    const safeWinnersPage = Math.min(winnersPage, totalWinnerPages);
+                    const paginatedWinners = filteredWinners.slice(
+                      (safeWinnersPage - 1) * WINNERS_PER_PAGE,
+                      safeWinnersPage * WINNERS_PER_PAGE
+                    );
+
+                    return (
+                      <>
+                        <table className="fem-clean-table">
+                          <thead>
+                            <tr>
+                              <th>PHOTO</th>
+                              <th>WINNER NAME</th>
+                              <th>COMPANY &amp; CITY</th>
+                              <th>CATEGORY</th>
+                              <th>YEAR</th>
+                              <th>STATUS</th>
+                              <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {paginatedWinners.map((row) => {
+                              const resolvedImg = resolvePhotoUrl(row.photo_url);
+
+                              return (
+                                <tr key={`${row.source || 'legacy'}-${row.id}`}>
+                                  <td>
+                                    {resolvedImg ? (
+                                      <img
+                                        src={resolvedImg}
+                                        alt={row.name}
+                                        style={{ width: '44px', height: '44px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '50%', border: '1.5px solid #E5E7EB' }}
+                                      />
+                                    ) : (
+                                      <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
+                                        {(row.name || 'W').charAt(0).toUpperCase()}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td>
+                                    <div className="nominee-title">{row.name}</div>
+                                    <div className="nominee-email">{row.source === 'nomination' ? 'Promoted Nomination' : 'Direct Winner'}</div>
+                                  </td>
+                                  <td>
+                                    <div className="company-title">{row.company || '—'}</div>
+                                    <div className="company-city">{row.city || 'India'}</div>
+                                  </td>
+                                  <td>
+                                    <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700 }}>
+                                      {row.category_name || row.track || 'Fempreneur Award'}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span className="badge-track-honorary">{row.award_year || '2025'}</span>
+                                  </td>
+                                  <td>
+                                    <span
+                                      style={{
+                                        border: '1px solid #BBF7D0',
+                                        borderRadius: '999px',
+                                        padding: '4px 12px',
+                                        fontSize: '0.75rem',
+                                        fontWeight: 700,
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                        background: '#ECFDF5',
+                                        color: '#059669',
+                                      }}
+                                    >
+                                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10B981' }} />
+                                      Published
+                                    </span>
+                                  </td>
+                                  <td style={{ textAlign: 'right' }}>
+                                    <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
+                                      <button
+                                        type="button"
+                                        onClick={() => setPreviewWinner(row)}
+                                        style={{
+                                          padding: '6px 12px',
+                                          borderRadius: '8px',
+                                          fontSize: '0.78rem',
+                                          fontWeight: 700,
+                                          border: '1px solid #C4B5FD',
+                                          background: '#F5F3FF',
+                                          color: '#6D28D9',
+                                          cursor: 'pointer',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '5px',
+                                        }}
+                                        title="View Winner Details"
+                                      >
+                                        <Eye size={13} />
+                                        <span>Details</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteWinner(row.id, row.source || 'legacy')}
+                                        className="fem-btn fem-btn-danger"
+                                        style={{ padding: '6px 8px', borderRadius: '8px', background: '#EF4444' }}
+                                        title="Delete Winner"
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                        {filteredWinners.length > WINNERS_PER_PAGE && (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: '12px',
+                              padding: '14px 20px',
+                              borderTop: '1px solid #E5E7EB',
+                              background: '#FFFFFF',
+                            }}
+                          >
+                            <span style={{ fontSize: '0.82rem', color: '#6B7280', fontWeight: 500 }}>
+                              Showing {(safeWinnersPage - 1) * WINNERS_PER_PAGE + 1}–{Math.min(safeWinnersPage * WINNERS_PER_PAGE, filteredWinners.length)} of {filteredWinners.length} winners
+                            </span>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                disabled={safeWinnersPage <= 1}
+                                onClick={() => setWinnersPage((p) => Math.max(1, p - 1))}
+                                className="fem-btn fem-btn-outline"
+                                style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeWinnersPage <= 1 ? 0.5 : 1 }}
+                              >
+                                Previous
+                              </button>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#374151', padding: '0 8px' }}>
+                                Page {safeWinnersPage} of {totalWinnerPages}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={safeWinnersPage >= totalWinnerPages}
+                                onClick={() => setWinnersPage((p) => Math.min(totalWinnerPages, p + 1))}
+                                className="fem-btn fem-btn-outline"
+                                style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeWinnersPage >= totalWinnerPages ? 0.5 : 1 }}
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* Add New Winner Form */}
+              {activeTab === 'add-winner' && (
+                <div style={{ background: '#FFFFFF', padding: '28px 32px', borderRadius: '12px', border: '1px solid #E5E7EB', maxWidth: '760px' }}>
+                  <h3 style={{ margin: '0 0 6px', color: '#111827', fontWeight: 700 }}>Add New Award Winner</h3>
+                  <p style={{ margin: '0 0 22px', color: '#6B7280', fontSize: '0.88rem' }}>
+                    Uploaded photos automatically have their background removed and styled into the Fempreneur template, then appear on the Winners Page and Hall of Fame.
+                  </p>
+                  <form onSubmit={handleAddWinner} style={{ display: 'grid', gap: '16px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Winner Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={newWinnerForm.nominee_name}
+                          onChange={(e) => setNewWinnerForm({ ...newWinnerForm, nominee_name: e.target.value })}
+                          placeholder="e.g. Priya Sharma"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Company / Venture Name</label>
+                        <input
+                          type="text"
+                          value={newWinnerForm.business_name}
+                          onChange={(e) => setNewWinnerForm({ ...newWinnerForm, business_name: e.target.value })}
+                          placeholder="e.g. Aarya Innovations"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Award Category / Title</label>
+                        <input
+                          type="text"
+                          value={newWinnerForm.category}
+                          onChange={(e) => setNewWinnerForm({ ...newWinnerForm, category: e.target.value })}
+                          placeholder="e.g. Woman Entrepreneur of the Year"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Award Year</label>
+                        <select
+                          value={newWinnerForm.award_year}
+                          onChange={(e) => setNewWinnerForm({ ...newWinnerForm, award_year: e.target.value })}
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                        >
+                          <option value="2027">2027</option>
+                          <option value="2026">2026</option>
+                          <option value="2025">2025</option>
+                          <option value="2024">2024</option>
+                          <option value="2023">2023</option>
+                          <option value="2022">2022</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>City</label>
+                        <input
+                          type="text"
+                          value={newWinnerForm.city}
+                          onChange={(e) => setNewWinnerForm({ ...newWinnerForm, city: e.target.value })}
+                          placeholder="e.g. Ahmedabad"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Website / Story URL</label>
+                      <input
+                        type="url"
+                        value={newWinnerForm.website_link}
+                        onChange={(e) => setNewWinnerForm({ ...newWinnerForm, website_link: e.target.value })}
+                        placeholder="https://vyapaarjagat.com"
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Impact / Award Highlight</label>
+                      <textarea
+                        rows={3}
+                        value={newWinnerForm.description}
+                        onChange={(e) => setNewWinnerForm({ ...newWinnerForm, description: e.target.value })}
+                        placeholder="Brief achievement or impact summary..."
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Winner Photo (Auto Background Removal)</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          setNewWinnerForm({ ...newWinnerForm, profilePicture: file });
+                          setWinnerPreview(file ? URL.createObjectURL(file) : null);
+                        }}
+                      />
+                      {winnerPreview && (
+                        <div style={{ marginTop: '10px' }}>
+                          <img src={winnerPreview} alt="Winner preview" style={{ width: '96px', height: '112px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #D1D5DB' }} />
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px', marginTop: '6px' }}>
+                      <button
+                        type="submit"
+                        disabled={winnerSubmitting}
+                        className="fem-btn fem-btn-gold"
+                        style={{ minWidth: '160px' }}
+                      >
+                        {winnerSubmitting ? 'Processing & Saving...' : 'Publish Winner'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('winners')}
+                        className="fem-btn fem-btn-outline"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* Manage Speakers Tab */}
+              {(activeTab === 'speakers' || activeTab === 'jury') && (
+                <div className="fem-table-container">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>
+                        Manage Speakers ({data.length})
+                      </h3>
+                      <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#6B7280' }}>
+                        Active speakers appear automatically on the public Speakers &amp; Jury page
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <input
+                        type="text"
+                        placeholder="Search speakers..."
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setSpeakersPage(1);
+                        }}
+                        style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', minWidth: '210px' }}
+                      />
+                      <select
+                        value={speakerStatusFilter}
+                        onChange={(e) => {
+                          setSpeakerStatusFilter(e.target.value);
+                          setSpeakersPage(1);
+                        }}
+                        style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.85rem', background: '#FFFFFF' }}
+                      >
+                        <option value="all">All Status</option>
+                        <option value="active">Active Only</option>
+                        <option value="inactive">Inactive Only</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('add-speaker')}
+                        className="fem-btn fem-btn-gold"
+                      >
+                        + Add New Speaker
+                      </button>
+                      <a
+                        href="/speakers"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="fem-btn fem-btn-outline"
+                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <span>View on Website</span>
+                        <ExternalLink size={14} />
+                      </a>
+                    </div>
+                  </div>
+
+                  {isLoading ? (
+                    <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                      <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                      <p style={{ fontWeight: 600 }}>Loading Speakers...</p>
+                    </div>
+                  ) : (() => {
+                    const filteredSpeakers = data.filter((sp) => {
+                      if (speakerStatusFilter === 'active' && Number(sp.is_active) !== 1) return false;
+                      if (speakerStatusFilter === 'inactive' && Number(sp.is_active) === 1) return false;
+                      if (searchQuery.trim()) {
+                        const q = searchQuery.toLowerCase().trim();
+                        return (
+                          (sp.name || '').toLowerCase().includes(q) ||
+                          (sp.designation || '').toLowerCase().includes(q) ||
+                          (sp.company || '').toLowerCase().includes(q) ||
+                          (sp.category || '').toLowerCase().includes(q) ||
+                          (sp.event_edition || '').toLowerCase().includes(q)
+                        );
+                      }
+                      return true;
+                    });
+
+                    if (filteredSpeakers.length === 0) {
+                      return (
+                        <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                          <Mic size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Speakers Found</h3>
+                          <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>Add a new speaker or adjust your search/status filter.</p>
+                        </div>
+                      );
+                    }
+
+                    const totalSpeakerPages = Math.max(1, Math.ceil(filteredSpeakers.length / SPEAKERS_PER_PAGE));
+                    const safeSpeakersPage = Math.min(speakersPage, totalSpeakerPages);
+                    const paginatedSpeakers = filteredSpeakers.slice(
+                      (safeSpeakersPage - 1) * SPEAKERS_PER_PAGE,
+                      safeSpeakersPage * SPEAKERS_PER_PAGE
+                    );
+
+                    return (
+                      <>
+                        <table className="fem-clean-table">
+                          <thead>
+                            <tr>
+                              <th>SPEAKER PHOTO</th>
+                              <th>SPEAKER NAME</th>
+                              <th>DESIGNATION</th>
+                              <th>COMPANY / ORGANIZATION</th>
+                              <th>CATEGORY</th>
+                              <th>STATUS</th>
+                              <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {paginatedSpeakers.map((sp) => {
+                              const isActive = Number(sp.is_active) === 1;
+                              const resolvedImg = resolvePhotoUrl(sp.photo_url);
+
+                              return (
+                                <tr key={sp.id}>
+                                  <td>
+                                    {resolvedImg ? (
+                                      <img
+                                        src={resolvedImg}
+                                        alt={sp.name}
+                                        style={{ width: '44px', height: '44px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '50%', border: '1.5px solid #E5E7EB' }}
+                                      />
+                                    ) : (
+                                      <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
+                                        {(sp.name || 'S').charAt(0).toUpperCase()}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td>
+                                    <div className="nominee-title">{sp.name}</div>
+                                  </td>
+                                  <td>
+                                    <div className="company-title" style={{ maxWidth: '240px' }}>{sp.designation || '—'}</div>
+                                  </td>
+                                  <td>
+                                    <div className="company-city">{sp.company || '—'}</div>
+                                  </td>
+                                  <td>
+                                    <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700 }}>
+                                      {sp.category || 'Keynote Speaker'}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleSpeakerStatus(sp)}
+                                      style={{
+                                        border: '1px solid',
+                                        borderColor: isActive ? '#BBF7D0' : '#E5E7EB',
+                                        borderRadius: '999px',
+                                        padding: '4px 12px',
+                                        fontSize: '0.75rem',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                        background: isActive ? '#ECFDF5' : '#F3F4F6',
+                                        color: isActive ? '#059669' : '#6B7280',
+                                      }}
+                                      title="Click to toggle Active / Inactive"
+                                    >
+                                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isActive ? '#10B981' : '#9CA3AF' }} />
+                                      {isActive ? 'Active' : 'Inactive'}
+                                    </button>
+                                  </td>
+                                  <td style={{ textAlign: 'right' }}>
+                                    <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingSpeaker({ ...sp, newProfilePicture: null });
+                                          setEditSpeakerPreview(null);
+                                        }}
+                                        className="fem-btn fem-btn-outline"
+                                        style={{ padding: '6px 12px', borderRadius: '8px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                                        title="Edit Speaker"
+                                      >
+                                        <Edit size={13} />
+                                        <span>Edit</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setPreviewSpeaker(sp)}
+                                        style={{
+                                          padding: '6px 12px',
+                                          borderRadius: '8px',
+                                          fontSize: '0.78rem',
+                                          fontWeight: 700,
+                                          border: '1px solid #C4B5FD',
+                                          background: '#F5F3FF',
+                                          color: '#6D28D9',
+                                          cursor: 'pointer',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '5px',
+                                        }}
+                                        title="View Speaker Details"
+                                      >
+                                        <Eye size={13} />
+                                        <span>Details</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteSpeaker(sp.id)}
+                                        className="fem-btn fem-btn-danger"
+                                        style={{ padding: '6px 8px', borderRadius: '8px', background: '#EF4444' }}
+                                        title="Delete Speaker"
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                        {filteredSpeakers.length > SPEAKERS_PER_PAGE && (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: '12px',
+                              padding: '14px 20px',
+                              borderTop: '1px solid #E5E7EB',
+                              background: '#FFFFFF',
+                            }}
+                          >
+                            <span style={{ fontSize: '0.82rem', color: '#6B7280', fontWeight: 500 }}>
+                              Showing {(safeSpeakersPage - 1) * SPEAKERS_PER_PAGE + 1}–{Math.min(safeSpeakersPage * SPEAKERS_PER_PAGE, filteredSpeakers.length)} of {filteredSpeakers.length} speakers
+                            </span>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                              <button
+                                type="button"
+                                disabled={safeSpeakersPage <= 1}
+                                onClick={() => setSpeakersPage((p) => Math.max(1, p - 1))}
+                                className="fem-btn fem-btn-outline"
+                                style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeSpeakersPage <= 1 ? 0.5 : 1 }}
+                              >
+                                Previous
+                              </button>
+                              {Array.from({ length: totalSpeakerPages }, (_, i) => i + 1).map((pageNum) => (
+                                <button
+                                  key={pageNum}
+                                  type="button"
+                                  onClick={() => setSpeakersPage(pageNum)}
+                                  className={pageNum === safeSpeakersPage ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'}
+                                  style={{ padding: '6px 11px', fontSize: '0.8rem', minWidth: '34px' }}
+                                >
+                                  {pageNum}
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                disabled={safeSpeakersPage >= totalSpeakerPages}
+                                onClick={() => setSpeakersPage((p) => Math.min(totalSpeakerPages, p + 1))}
+                                className="fem-btn fem-btn-outline"
+                                style={{ padding: '6px 12px', fontSize: '0.8rem', opacity: safeSpeakersPage >= totalSpeakerPages ? 0.5 : 1 }}
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* Add New Speaker Form */}
+              {(activeTab === 'add-speaker' || activeTab === 'add-jury') && (
+                <div style={{ background: '#FFFFFF', padding: '28px 32px', borderRadius: '12px', border: '1px solid #E5E7EB', maxWidth: '780px' }}>
+                  <h3 style={{ margin: '0 0 6px', color: '#111827', fontWeight: 700 }}>Add New Speaker</h3>
+                  <p style={{ margin: '0 0 22px', color: '#6B7280', fontSize: '0.88rem' }}>
+                    Add a keynote speaker or jury panelist. Active speakers automatically sync to the public Speakers page.
+                  </p>
+                  <form onSubmit={handleAddSpeaker} style={{ display: 'grid', gap: '16px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Speaker Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={newSpeakerForm.name}
+                          onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, name: e.target.value })}
+                          placeholder="e.g. Dr. Meera Nambiar"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Designation *</label>
+                        <input
+                          type="text"
+                          required
+                          value={newSpeakerForm.designation}
+                          onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, designation: e.target.value })}
+                          placeholder="e.g. Founder & MD"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Company / Organization *</label>
+                        <input
+                          type="text"
+                          required
+                          value={newSpeakerForm.company}
+                          onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, company: e.target.value })}
+                          placeholder="e.g. Ankur Capital"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Category / Domain</label>
+                        <input
+                          type="text"
+                          value={newSpeakerForm.category}
+                          onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, category: e.target.value })}
+                          placeholder="e.g. Venture Capital & Growth"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Event / Edition</label>
+                        <input
+                          type="text"
+                          value={newSpeakerForm.event_edition}
+                          onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, event_edition: e.target.value })}
+                          placeholder="e.g. Fempreneur 2027"
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Display Order</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={newSpeakerForm.display_order}
+                          onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, display_order: Number(e.target.value) })}
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Visibility Status</label>
+                        <select
+                          value={newSpeakerForm.is_active}
+                          onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, is_active: Number(e.target.value) })}
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                        >
+                          <option value={1}>Active (Visible on Website)</option>
+                          <option value={0}>Inactive (Hidden)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Speaker Description / Bio</label>
+                      <textarea
+                        rows={3}
+                        value={newSpeakerForm.description}
+                        onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, description: e.target.value })}
+                        placeholder="Short speaker bio, achievements, or keynote topic..."
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', color: '#374151' }}>Profile Image Upload</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          setNewSpeakerForm({ ...newSpeakerForm, profilePicture: file });
+                          setSpeakerPreview(file ? URL.createObjectURL(file) : null);
+                        }}
+                      />
+                      {speakerPreview && (
+                        <div style={{ marginTop: '10px' }}>
+                          <img src={speakerPreview} alt="Speaker preview" style={{ width: '96px', height: '112px', objectFit: 'cover', objectPosition: 'top center', borderRadius: '10px', border: '1px solid #D1D5DB' }} />
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px', marginTop: '6px' }}>
+                      <button
+                        type="submit"
+                        disabled={speakerSubmitting}
+                        className="fem-btn fem-btn-gold"
+                        style={{ minWidth: '160px' }}
+                      >
+                        {speakerSubmitting ? 'Saving Speaker...' : 'Publish Speaker'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('speakers')}
+                        className="fem-btn fem-btn-outline"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* Simple Tab Switcher notification if other tabs clicked */}
+              {!['nominations', 'winners', 'add-winner', 'speakers', 'add-speaker', 'jury', 'add-jury'].includes(activeTab) && (
+                <div style={{ background: '#FFFFFF', padding: '40px', borderRadius: '12px', border: '1px solid #E5E7EB', textAlign: 'center' }}>
+                  <h3 style={{ margin: 0, color: '#111827', fontWeight: 700 }}>
+                    {mainNavItems.find(i => i.id === activeTab)?.label || tabTitles[activeTab] || 'Module Active'}
+                  </h3>
+                  <p style={{ color: '#6B7280', fontSize: '0.9rem', marginTop: '8px' }}>
+                    Total records loaded: {data.length}
+                  </p>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', marginTop: '16px' }}>
+                    {activeTab === 'gallery-sponsors' && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('add-gallery-sponsor')}
+                        className="fem-btn fem-btn-gold"
+                      >
+                        + Add Sponsor
+                      </button>
+                    )}
+                    {activeTab === 'partners' && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('add-partner')}
+                        className="fem-btn fem-btn-gold"
+                      >
+                        + Add Partner
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('nominations')}
+                      className={activeTab === 'gallery-sponsors' || activeTab === 'partners' ? 'fem-btn fem-btn-outline' : 'fem-btn fem-btn-gold'}
+                    >
+                      Return to Award Nominations
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        </>
+          </>
         )}
       </main>
 
@@ -2882,10 +2906,10 @@ export default function AdminDashboard() {
                 <div className="record-media-header">
                   <label className="record-field-label">NOMINEE PHOTO</label>
                   {selectedRecord.profile_picture && (
-                    <a 
-                      href={selectedRecord.profile_picture} 
-                      target="_blank" 
-                      rel="noreferrer" 
+                    <a
+                      href={selectedRecord.profile_picture}
+                      target="_blank"
+                      rel="noreferrer"
                       className="view-download-link"
                     >
                       View / Download File
@@ -2894,9 +2918,9 @@ export default function AdminDashboard() {
                 </div>
                 <div className="record-media-box">
                   {selectedRecord.profile_picture ? (
-                    <img 
-                      src={selectedRecord.profile_picture} 
-                      alt="Nominee" 
+                    <img
+                      src={selectedRecord.profile_picture}
+                      alt="Nominee"
                       className="record-photo-preview"
                     />
                   ) : (
@@ -2913,10 +2937,10 @@ export default function AdminDashboard() {
                 <div className="record-media-header">
                   <label className="record-field-label">BUSINESS LOGO</label>
                   {selectedRecord.business_logo && (
-                    <a 
-                      href={selectedRecord.business_logo} 
-                      target="_blank" 
-                      rel="noreferrer" 
+                    <a
+                      href={selectedRecord.business_logo}
+                      target="_blank"
+                      rel="noreferrer"
                       className="view-download-link"
                     >
                       View / Download File
@@ -2925,9 +2949,9 @@ export default function AdminDashboard() {
                 </div>
                 <div className="record-media-box">
                   {selectedRecord.business_logo ? (
-                    <img 
-                      src={selectedRecord.business_logo} 
-                      alt="Business Logo" 
+                    <img
+                      src={selectedRecord.business_logo}
+                      alt="Business Logo"
                       className="record-logo-preview"
                     />
                   ) : (
