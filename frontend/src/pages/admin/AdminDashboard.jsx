@@ -199,6 +199,13 @@ export default function AdminDashboard() {
   const [blogCategory, setBlogCategory] = useState('Leadership');
   const [blogContent, setBlogContent] = useState('');
 
+  // Redirect any unauthenticated /admin* visit directly to /admin/login (matching peersunity.com/admin/login)
+  useEffect(() => {
+    if (!isAppAuthed && !location.pathname.startsWith('/admin/login')) {
+      navigate('/admin/login', { replace: true });
+    }
+  }, [isAppAuthed, location.pathname, navigate]);
+
   // Load viewed keys from localStorage
   useEffect(() => {
     try {
