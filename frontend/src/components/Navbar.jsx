@@ -72,6 +72,7 @@ export default function Navbar() {
       children: [
         { label: 'Community Hub', path: '/community-hub' },
         { label: 'Voice of Fempreneur', path: '/voice-of-fempreneur' },
+        { label: 'Posts', path: '/posts' },
       ],
     },
     {
@@ -336,91 +337,91 @@ export default function Navbar() {
             </div>
 
             <div style={{ padding: '1.25rem 1.25rem 2rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '1.5rem' }}>
-              {navigationItems.map((item) => {
-                if (item.children) {
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '1.5rem' }}>
+                {navigationItems.map((item) => {
+                  if (item.children) {
+                    return (
+                      <div key={item.id} style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
+                        <div
+                          style={{
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.08em',
+                            color: 'var(--color-plum-deep)',
+                            padding: '0.6rem 0 0.3rem',
+                          }}
+                        >
+                          {item.label}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', paddingLeft: '0.5rem' }}>
+                          {item.children.map((child) => (
+                            <Link
+                              key={child.path + child.label}
+                              to={child.path}
+                              onClick={() => setMobileMenuOpen(false)}
+                              style={{
+                                fontSize: '0.94rem',
+                                fontWeight: 600,
+                                color: location.pathname === child.path ? 'var(--color-burgundy)' : 'var(--text-secondary)',
+                                padding: '0.55rem 0',
+                                minHeight: '42px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                              }}
+                            >
+                              <span>{child.label}</span>
+                              <ChevronRight size={14} color="var(--text-light)" />
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
-                    <div key={item.id} style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem' }}>
-                      <div
-                        style={{
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.08em',
-                          color: 'var(--color-plum-deep)',
-                          padding: '0.6rem 0 0.3rem',
-                        }}
-                      >
-                        {item.label}
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', paddingLeft: '0.5rem' }}>
-                        {item.children.map((child) => (
-                          <Link
-                            key={child.path + child.label}
-                            to={child.path}
-                            onClick={() => setMobileMenuOpen(false)}
-                            style={{
-                              fontSize: '0.94rem',
-                              fontWeight: 600,
-                              color: location.pathname === child.path ? 'var(--color-burgundy)' : 'var(--text-secondary)',
-                              padding: '0.55rem 0',
-                              minHeight: '42px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                            }}
-                          >
-                            <span>{child.label}</span>
-                            <ChevronRight size={14} color="var(--text-light)" />
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => setMobileMenuOpen(false)}
+                      style={{
+                        fontSize: '1rem',
+                        fontWeight: 700,
+                        color: location.pathname === item.path ? 'var(--color-burgundy)' : 'var(--text-primary)',
+                        padding: '0.7rem 0',
+                        minHeight: '44px',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      <ChevronRight size={16} color="var(--text-light)" />
+                    </Link>
                   );
-                }
+                })}
+              </div>
 
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => setMobileMenuOpen(false)}
-                    style={{
-                      fontSize: '1rem',
-                      fontWeight: 700,
-                      color: location.pathname === item.path ? 'var(--color-burgundy)' : 'var(--text-primary)',
-                      padding: '0.7rem 0',
-                      minHeight: '44px',
-                      borderBottom: '1px solid var(--border-subtle)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>{item.label}</span>
-                    <ChevronRight size={16} color="var(--text-light)" />
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: 'auto', paddingTop: '1rem' }}>
-              <Link
-                to="/events"
-                className="fem-btn-getpass"
-                style={{ textAlign: 'center', padding: '0.75rem 1rem', justifyContent: 'center' }}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                GET PASS
-              </Link>
-              <Link
-                to="/awards/apply"
-                className="fem-btn-nominate"
-                style={{ textAlign: 'center', padding: '0.75rem 1rem', justifyContent: 'center' }}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                NOMINATE
-              </Link>
-            </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: 'auto', paddingTop: '1rem' }}>
+                <Link
+                  to="/events"
+                  className="fem-btn-getpass"
+                  style={{ textAlign: 'center', padding: '0.75rem 1rem', justifyContent: 'center' }}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  GET PASS
+                </Link>
+                <Link
+                  to="/awards/apply"
+                  className="fem-btn-nominate"
+                  style={{ textAlign: 'center', padding: '0.75rem 1rem', justifyContent: 'center' }}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  NOMINATE
+                </Link>
+              </div>
             </div>
           </div>
         )}

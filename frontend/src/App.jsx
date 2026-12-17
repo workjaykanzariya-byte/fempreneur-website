@@ -67,6 +67,8 @@ const CityChaptersPage = lazy(() => import('./pages/CityChaptersPage'));
 const DirectoryPage = lazy(() => import('./pages/DirectoryPage'));
 const MembershipPage = lazy(() => import('./pages/MembershipPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
+const PostsPage = lazy(() => import('./pages/PostsPage'));
+const PostDetailPage = lazy(() => import('./pages/PostDetailPage'));
 const ImpactPage = lazy(() => import('./pages/ImpactPage'));
 const FaqPage = lazy(() => import('./pages/FaqPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -153,6 +155,12 @@ function AppContent() {
           <Route path="/sponsors" element={<Navigate to="/partners" replace />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blogs" element={<BlogPage />} />
+          <Route path="/posts" element={<PostsPage />} />
+          <Route path="/posts/category/:slug" element={<PostsPage filterType="category" />} />
+          <Route path="/posts/tag/:slug" element={<PostsPage filterType="tag" />} />
+          <Route path="/posts/author/:slug" element={<PostsPage filterType="author" />} />
+          <Route path="/posts/preview/:token" element={<PostDetailPage isPreview />} />
+          <Route path="/posts/:slug" element={<PostDetailPage />} />
           <Route path="/impact" element={<ImpactPage />} />
 
           {/* Inbound & Support */}

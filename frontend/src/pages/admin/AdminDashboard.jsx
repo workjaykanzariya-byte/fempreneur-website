@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import RichTextEditor from '../../components/RichTextEditor';
 import AppWebSwitcher from '../../components/AppWebSwitcher';
+import PostsManager from '../../components/admin/PostsManager';
 import './AdminDashboard.css';
 
 const isProduction = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
@@ -161,6 +162,8 @@ export default function AdminDashboard() {
   const [nominationCategoryFilter, setNominationCategoryFilter] = useState('all');
   const [nominationSubCategoryFilter, setNominationSubCategoryFilter] = useState('all');
   const [nominationAwardType, setNominationAwardType] = useState('all');
+  const [postsSection, setPostsSection] = useState('all');
+  const [postsMenuOpen, setPostsMenuOpen] = useState(true);
   const [navHistory, setNavHistory] = useState([]);
   const isGoingBackRef = React.useRef(false);
 
@@ -250,7 +253,7 @@ export default function AdminDashboard() {
 
   // Fetch Data for Active Tab with resilient fallback
   const fetchData = async (tabId) => {
-    if (['add-winner', 'add-speaker', 'add-blog', 'add-voice-video', 'add-gallery-sponsor', 'add-partner', 'add-jury'].includes(tabId)) {
+    if (['posts', 'add-winner', 'add-speaker', 'add-blog', 'add-voice-video', 'add-gallery-sponsor', 'add-partner', 'add-jury'].includes(tabId)) {
       setIsLoading(false);
       return;
     }
@@ -443,6 +446,7 @@ export default function AdminDashboard() {
   // Main Navigation Sections matching Greenpreneur Sidebar Structure
   const mainNavItems = [
     { id: 'nominations', label: 'Award Nominations', icon: <Trophy size={18} /> },
+    { id: 'posts', label: 'Posts', icon: <FileText size={18} /> },
     { id: 'winners', label: 'Winners List', icon: <Award size={18} /> },
     { id: 'jury', label: 'Manage Speakers & Jury', icon: <Users size={18} /> },
     { id: 'blogs', label: 'Manage Blogs', icon: <FileText size={18} /> },
@@ -984,20 +988,69 @@ export default function AdminDashboard() {
               <>
                 <div className="fem-admin-nav-group">MAIN RECORDS</div>
                 <ul className="fem-admin-nav-list">
-                  {mainNavItems.map(item => (
-                    <li
-                      key={item.id}
-                      className={`fem-admin-nav-item ${activeTab === item.id ? 'active' : ''}`}
-                      onClick={() => {
-                        setActiveTab(item.id);
-                        setMobileMenuOpen(false);
-                      }}
-                      title={!isSidebarOpen ? item.label : undefined}
-                    >
-                      {item.icon}
-                      {isSidebarOpen && <span>{item.label}</span>}
-                    </li>
-                  ))}
+                  {mainNavItems.map(item => {
+                    const isPosts = item.id === 'posts';
+                    const postsSubItems = [
+                      { id: 'all', label: 'All Posts' },
+                      { id: 'editor', label: 'Add New' },
+                      { id: 'categories', label: 'Categories' },
+                      { id: 'tags', label: 'Tags' },
+                      { id: 'media', label: 'Media' },
+                    ];
+                    if (isPosts) {
+                      return (
+                        <li key={item.id} className="fem-admin-nav-parent">
+                          <div
+                            className={`fem-admin-nav-item ${activeTab === 'posts' ? 'active' : ''}`}
+                            onClick={() => {
+                              setActiveTab('posts');
+                              setPostsMenuOpen((o) => !o);
+                              setMobileMenuOpen(false);
+                            }}
+                            title={!isSidebarOpen ? item.label : undefined}
+                            style={{ justifyContent: 'space-between' }}
+                          >
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                              {item.icon}
+                              {isSidebarOpen && <span>{item.label}</span>}
+                            </span>
+                            {isSidebarOpen && (postsMenuOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />)}
+                          </div>
+                          {postsMenuOpen && isSidebarOpen && (
+                            <ul className="fem-admin-submenu">
+                              {postsSubItems.map((sub) => (
+                                <li
+                                  key={sub.id}
+                                  className={`fem-admin-subitem ${activeTab === 'posts' && postsSection === sub.id ? 'active' : ''}`}
+                                  onClick={() => {
+                                    setActiveTab('posts');
+                                    setPostsSection(sub.id);
+                                    setMobileMenuOpen(false);
+                                  }}
+                                >
+                                  <span>{sub.label}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    }
+                    return (
+                      <li
+                        key={item.id}
+                        className={`fem-admin-nav-item ${activeTab === item.id ? 'active' : ''}`}
+                        onClick={() => {
+                          setActiveTab(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        title={!isSidebarOpen ? item.label : undefined}
+                      >
+                        {item.icon}
+                        {isSidebarOpen && <span>{item.label}</span>}
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             ) : (
@@ -2478,8 +2531,20 @@ export default function AdminDashboard() {
                 </div>
               )}
 
+              {/* Posts Management System */}
+              {activeTab === 'posts' && (
+                <PostsManager
+                  apiPrefix={API_PREFIX}
+                  getToken={getAdminToken}
+                  resolvePhotoUrl={resolvePhotoUrl}
+                  initialSection={postsSection}
+                  onSectionChange={setPostsSection}
+                  onBack={handleGoBack}
+                />
+              )}
+
               {/* Simple Tab Switcher notification if other tabs clicked */}
-              {!['nominations', 'winners', 'add-winner', 'speakers', 'add-speaker', 'jury', 'add-jury'].includes(activeTab) && (
+              {!['nominations', 'winners', 'add-winner', 'speakers', 'add-speaker', 'jury', 'add-jury', 'posts'].includes(activeTab) && (
                 <div style={{ background: '#FFFFFF', padding: '40px', borderRadius: '12px', border: '1px solid #E5E7EB', textAlign: 'center' }}>
                   <h3 style={{ margin: 0, color: '#111827', fontWeight: 700 }}>
                     {mainNavItems.find(i => i.id === activeTab)?.label || tabTitles[activeTab] || 'Module Active'}

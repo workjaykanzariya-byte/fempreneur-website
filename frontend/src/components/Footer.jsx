@@ -68,6 +68,7 @@ export default function Footer() {
             <h4>Community &amp; Hubs</h4>
             <ul className="fem-footer-links">
               <li><Link to="/about">About Fempreneur</Link></li>
+              <li><Link to="/posts">Community Posts &amp; Insights</Link></li>
               <li><Link to="/directory">Women Business Directory</Link></li>
               <li><Link to="/membership">Membership Tiers</Link></li>
               <li><Link to="/city-chapters">City Chapters (Ahmedabad &amp; Delhi)</Link></li>

@@ -5,6 +5,9 @@ import path from 'path';
 import apiRoutes from './routes/index.js';
 import { initializeDatabase } from './models/initDb.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { postsSitemapHandler, postsRssHandler } from './routes/postsPublicRoutes.js';
+import { startPostScheduler } from './utils/postScheduler.js';
+import { ensurePostsSchema } from './utils/ensurePostsSchema.js';
 
 import { fileURLToPath } from 'url';
 
@@ -45,6 +48,10 @@ app.get('/', (req, res) => {
   });
 });
 
+// Public Feeds
+app.get('/posts/sitemap.xml', postsSitemapHandler);
+app.get('/posts/rss.xml', postsRssHandler);
+
 // Mount API routes
 app.use('/api', apiRoutes);
 
@@ -84,11 +91,13 @@ const startServer = async () => {
   try {
     try {
       await initializeDatabase();
+      await ensurePostsSchema();
     } catch (dbErr) {
       console.warn('⚠️ Database initialization warning (server continuing in resilient mode):', dbErr.message);
     }
 
     listenWithFallback(PORT);
+    startPostScheduler();
   } catch (err) {
     console.error('Failed to start server:', err);
   }

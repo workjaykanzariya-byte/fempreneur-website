@@ -12,13 +12,17 @@ import newsletterRoutes from './newsletterRoutes.js';
 import statsRoutes from './statsRoutes.js';
 import adminRoutes from './adminRoutes.js';
 import paymentRoutes from './paymentRoutes.js';
+import postsAdminRoutes from './postsAdminRoutes.js';
+import postsPublicRoutes from './postsPublicRoutes.js';
 
 const router = Router();
 
+router.use('/admin', postsAdminRoutes);
 router.use('/admin', adminRoutes);
 router.use('/web', adminRoutes);
 router.use('/blogs', adminRoutes);
 router.use('/voice-videos', adminRoutes);
+router.use('/', postsPublicRoutes);
 
 router.use('/auth', authRoutes);
 router.use('/nominations', nominationRoutes);
