@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Activity, Share2, MessageSquare, Clock, Ticket, Briefcase,
   BookUser, Shield, Building2, ChevronRight, ChevronDown, ExternalLink,
   History, Network, Megaphone, Coins, HeartPulse, Bell, Tag,
-  XCircle, Filter, BarChart3
+  XCircle, Filter, BarChart3, ArrowLeft
 } from 'lucide-react';
 import RichTextEditor from '../../components/RichTextEditor';
 import AppWebSwitcher from '../../components/AppWebSwitcher';
@@ -161,6 +161,8 @@ export default function AdminDashboard() {
   const [nominationCategoryFilter, setNominationCategoryFilter] = useState('all');
   const [nominationSubCategoryFilter, setNominationSubCategoryFilter] = useState('all');
   const [nominationAwardType, setNominationAwardType] = useState('all');
+  const [navHistory, setNavHistory] = useState([]);
+  const isGoingBackRef = React.useRef(false);
 
   // Form States for other tabs
   const [newWinnerForm, setNewWinnerForm] = useState({
@@ -329,6 +331,51 @@ export default function AdminDashboard() {
       setData([]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isGoingBackRef.current) {
+      isGoingBackRef.current = false;
+      return;
+    }
+    const entry = {
+      module: adminModule,
+      tab: activeTab,
+      subTab: nominationSubTab,
+      appTab: activeAppTab,
+      path: location.pathname,
+    };
+    setNavHistory((prev) => {
+      const last = prev[prev.length - 1];
+      if (
+        last &&
+        last.module === entry.module &&
+        last.tab === entry.tab &&
+        last.subTab === entry.subTab &&
+        last.appTab === entry.appTab &&
+        last.path === entry.path
+      ) {
+        return prev;
+      }
+      return [...prev.slice(-29), entry];
+    });
+  }, [adminModule, activeTab, nominationSubTab, activeAppTab, location.pathname]);
+
+  const handleGoBack = () => {
+    if (navHistory.length > 1) {
+      const target = navHistory[navHistory.length - 2];
+      isGoingBackRef.current = true;
+      setNavHistory((prev) => prev.slice(0, -1));
+      setAdminModule(target.module);
+      setActiveTab(target.tab);
+      setNominationSubTab(target.subTab || 'nominations');
+      if (target.appTab) setActiveAppTab(target.appTab);
+      if (target.path && target.path !== location.pathname) {
+        navigate(target.path);
+      }
+    } else {
+      navigate(-1);
     }
   };
 
@@ -1038,6 +1085,16 @@ export default function AdminDashboard() {
               style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
             >
               <Menu size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={handleGoBack}
+              className="fem-btn fem-btn-outline"
+              style={{ padding: '5px 10px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '4px', borderRadius: '8px' }}
+              title="Back to previous page"
+            >
+              <ArrowLeft size={14} />
+              <span>Back</span>
             </button>
             <span className="bc-parent">Dashboard</span>
             <span className="bc-sep">›</span>
