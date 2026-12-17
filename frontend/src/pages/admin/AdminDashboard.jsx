@@ -930,9 +930,7 @@ export default function AdminDashboard() {
 
   // Unauthenticated gate: render ONLY the standalone full-screen OTP login page (no sidebar/header/dashboard DOM)
   if (!isAppAuthed) {
-    const loginIframeSrc = location.pathname.startsWith('/admin/login')
-      ? `${APP_ADMIN_ORIGIN}/admin/login`
-      : `${APP_ADMIN_ORIGIN}/admin/dashboard`;
+    const loginIframeSrc = `${APP_ADMIN_ORIGIN}/admin/login`;
     return (
       <div className="fem-app-iframe-wrap fem-app-login-fullscreen">
         <iframe
