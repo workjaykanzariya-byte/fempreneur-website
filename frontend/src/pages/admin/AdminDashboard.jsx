@@ -1344,7 +1344,7 @@ export default function AdminDashboard() {
 
                 {/* 4. Categories & Packages Summary View */}
                 {nominationSubTab === 'categories' ? (
-                  <div className="fem-table-container">
+                  <div className="fem-table-container" style={{ overflowX: 'auto' }}>
                     <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
                       <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 700, color: '#111827' }}>
                         Categories &amp; Packages ({masterCategories.length})
@@ -1395,7 +1395,7 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   /* 5. Peers-style 9-Column Award Nominations Table */
-                  <div className="fem-table-container">
+                  <div className="fem-table-container" style={{ overflowX: 'auto' }}>
                     {isLoading ? (
                       <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
                         <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
@@ -1527,8 +1527,8 @@ export default function AdminDashboard() {
                                     {st.label}
                                   </span>
                                 </td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                  <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', flexWrap: 'nowrap' }}>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -1537,39 +1537,39 @@ export default function AdminDashboard() {
                                         setIsEditing(false);
                                       }}
                                       className="fem-btn fem-btn-gold"
-                                      style={{ padding: '6px 12px', borderRadius: '999px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                                      style={{ padding: '6px 12px', borderRadius: '999px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap', flexShrink: 0 }}
                                       title="View Details"
                                     >
-                                      <Eye size={13} />
+                                      <Eye size={14} style={{ flexShrink: 0 }} />
                                       <span>View Details</span>
                                     </button>
                                     {rawStatus !== 'approved' && rawStatus !== 'winner' && (
                                       <button
                                         type="button"
                                         onClick={() => handleUpdateStatus(row.id, 'approved')}
-                                        style={{ padding: '6px', borderRadius: '50%', border: '1px solid #A7F3D0', background: '#ECFDF5', color: '#059669', cursor: 'pointer', display: 'inline-flex' }}
+                                        style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #A7F3D0', background: '#ECFDF5', color: '#059669', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                                         title="Approve Nomination"
                                       >
-                                        <CheckCircle size={14} />
+                                        <CheckCircle size={15} />
                                       </button>
                                     )}
                                     {rawStatus !== 'rejected' && (
                                       <button
                                         type="button"
                                         onClick={() => handleUpdateStatus(row.id, 'rejected')}
-                                        style={{ padding: '6px', borderRadius: '50%', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', display: 'inline-flex' }}
+                                        style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                                         title="Reject Nomination"
                                       >
-                                        <XCircle size={14} />
+                                        <XCircle size={15} />
                                       </button>
                                     )}
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteItem(row.id)}
-                                      style={{ padding: '6px', borderRadius: '50%', border: '1px solid #FECACA', background: '#FFFFFF', color: '#EF4444', cursor: 'pointer', display: 'inline-flex' }}
+                                      style={{ width: '30px', height: '30px', padding: 0, borderRadius: '50%', border: '1px solid #FECACA', background: '#FFFFFF', color: '#EF4444', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                                       title="Delete Nomination"
                                     >
-                                      <Trash2 size={14} />
+                                      <Trash2 size={15} />
                                     </button>
                                   </div>
                                 </td>
