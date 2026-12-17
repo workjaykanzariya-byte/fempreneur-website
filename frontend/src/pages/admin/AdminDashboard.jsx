@@ -163,7 +163,6 @@ export default function AdminDashboard() {
   const [nominationSubCategoryFilter, setNominationSubCategoryFilter] = useState('all');
   const [nominationAwardType, setNominationAwardType] = useState('all');
   const [postsSection, setPostsSection] = useState('all');
-  const [postsMenuOpen, setPostsMenuOpen] = useState(true);
   const [navHistory, setNavHistory] = useState([]);
   const isGoingBackRef = React.useRef(false);
 
@@ -988,69 +987,21 @@ export default function AdminDashboard() {
               <>
                 <div className="fem-admin-nav-group">MAIN RECORDS</div>
                 <ul className="fem-admin-nav-list">
-                  {mainNavItems.map(item => {
-                    const isPosts = item.id === 'posts';
-                    const postsSubItems = [
-                      { id: 'all', label: 'All Posts' },
-                      { id: 'editor', label: 'Add New' },
-                      { id: 'categories', label: 'Categories' },
-                      { id: 'tags', label: 'Tags' },
-                      { id: 'media', label: 'Media' },
-                    ];
-                    if (isPosts) {
-                      return (
-                        <li key={item.id} className="fem-admin-nav-parent">
-                          <div
-                            className={`fem-admin-nav-item ${activeTab === 'posts' ? 'active' : ''}`}
-                            onClick={() => {
-                              setActiveTab('posts');
-                              setPostsMenuOpen((o) => !o);
-                              setMobileMenuOpen(false);
-                            }}
-                            title={!isSidebarOpen ? item.label : undefined}
-                            style={{ justifyContent: 'space-between' }}
-                          >
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-                              {item.icon}
-                              {isSidebarOpen && <span>{item.label}</span>}
-                            </span>
-                            {isSidebarOpen && (postsMenuOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />)}
-                          </div>
-                          {postsMenuOpen && isSidebarOpen && (
-                            <ul className="fem-admin-submenu">
-                              {postsSubItems.map((sub) => (
-                                <li
-                                  key={sub.id}
-                                  className={`fem-admin-subitem ${activeTab === 'posts' && postsSection === sub.id ? 'active' : ''}`}
-                                  onClick={() => {
-                                    setActiveTab('posts');
-                                    setPostsSection(sub.id);
-                                    setMobileMenuOpen(false);
-                                  }}
-                                >
-                                  <span>{sub.label}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </li>
-                      );
-                    }
-                    return (
-                      <li
-                        key={item.id}
-                        className={`fem-admin-nav-item ${activeTab === item.id ? 'active' : ''}`}
-                        onClick={() => {
-                          setActiveTab(item.id);
-                          setMobileMenuOpen(false);
-                        }}
-                        title={!isSidebarOpen ? item.label : undefined}
-                      >
-                        {item.icon}
-                        {isSidebarOpen && <span>{item.label}</span>}
-                      </li>
-                    );
-                  })}
+                  {mainNavItems.map(item => (
+                    <li
+                      key={item.id}
+                      className={`fem-admin-nav-item ${activeTab === item.id ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        if (item.id === 'posts') setPostsSection('all');
+                        setMobileMenuOpen(false);
+                      }}
+                      title={!isSidebarOpen ? item.label : undefined}
+                    >
+                      {item.icon}
+                      {isSidebarOpen && <span>{item.label}</span>}
+                    </li>
+                  ))}
                 </ul>
               </>
             ) : (
@@ -1216,20 +1167,6 @@ export default function AdminDashboard() {
           <>
             {/* Wide Clean Area */}
             <div style={{ padding: '20px 28px' }}>
-              {activeTab !== 'nominations' && (
-                <div style={{ marginBottom: '14px' }}>
-                  <button
-                    type="button"
-                    onClick={handleGoBack}
-                    className="fem-btn fem-btn-outline"
-                    style={{ borderRadius: '999px', padding: '7px 16px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                    title="Back to previous page"
-                  >
-                    <ArrowLeft size={14} />
-                    <span>Back</span>
-                  </button>
-                </div>
-              )}
               {activeTab === 'nominations' && (() => {
                 const masterCategories = Array.from(
                   new Set(data.map((r) => (r.category_name || r.category || '').trim()).filter(Boolean))
