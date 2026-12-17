@@ -6,7 +6,8 @@ import {
   Download, Eye, Edit, Trash2, CheckCircle, Star, RefreshCw, Mic,
   LayoutDashboard, Activity, Share2, MessageSquare, Clock, Ticket, Briefcase,
   BookUser, Shield, Building2, ChevronRight, ChevronDown, ExternalLink,
-  History, Network, Megaphone, Coins, HeartPulse, Bell, Tag
+  History, Network, Megaphone, Coins, HeartPulse, Bell, Tag,
+  XCircle, Filter, BarChart3
 } from 'lucide-react';
 import RichTextEditor from '../../components/RichTextEditor';
 import AppWebSwitcher from '../../components/AppWebSwitcher';
@@ -156,6 +157,10 @@ export default function AdminDashboard() {
   const [sortBy, setSortBy] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewedKeys, setViewedKeys] = useState([]);
+  const [nominationSubTab, setNominationSubTab] = useState('nominations');
+  const [nominationCategoryFilter, setNominationCategoryFilter] = useState('all');
+  const [nominationSubCategoryFilter, setNominationSubCategoryFilter] = useState('all');
+  const [nominationAwardType, setNominationAwardType] = useState('all');
 
   // Form States for other tabs
   const [newWinnerForm, setNewWinnerForm] = useState({
@@ -224,6 +229,10 @@ export default function AdminDashboard() {
     setIsEditing(false);
     setWinnersPage(1);
     setWinnerYearFilter('all');
+    setNominationSubTab('nominations');
+    setNominationCategoryFilter('all');
+    setNominationSubCategoryFilter('all');
+    setNominationAwardType('all');
   }, [activeTab]);
 
   const handleLogout = () => {
@@ -406,8 +415,29 @@ export default function AdminDashboard() {
   const processedData = data.filter((row) => {
     // Status Filter
     if (statusFilter !== 'all') {
-      const rowStatus = (row.status || '').toLowerCase();
-      if (rowStatus !== statusFilter.toLowerCase()) return false;
+      const rowStatus = (row.status || 'pending').toLowerCase();
+      if (statusFilter === 'pending') {
+        if (rowStatus !== 'pending' && rowStatus !== 'submitted' && rowStatus !== '') return false;
+      } else if (rowStatus !== statusFilter.toLowerCase()) {
+        return false;
+      }
+    }
+
+    // Nominations-specific filters
+    if (activeTab === 'nominations') {
+      if (nominationCategoryFilter !== 'all') {
+        const catVal = (row.category_name || row.category || '').trim();
+        if (catVal !== nominationCategoryFilter) return false;
+      }
+      if (nominationSubCategoryFilter !== 'all') {
+        const subVal = (row.sub_category || row.award_year || row.track || '').trim();
+        if (subVal !== nominationSubCategoryFilter) return false;
+      }
+      if (nominationAwardType !== 'all') {
+        const isRatedRow = (row.track || '').toLowerCase() === 'rated';
+        if (nominationAwardType === 'rated' && !isRatedRow) return false;
+        if (nominationAwardType === 'honorary' && isRatedRow) return false;
+      }
     }
 
     // Text Search
@@ -416,9 +446,11 @@ export default function AdminDashboard() {
       const name = (row.nominee_name || row.founder_name || row.name || '').toLowerCase();
       const company = (row.business_name || row.venture_name || row.company || '').toLowerCase();
       const email = (row.email || '').toLowerCase();
+      const phone = String(row.phone || row.mobile || '').toLowerCase();
       const city = (row.city || '').toLowerCase();
       const cat = (row.category_name || row.category || '').toLowerCase();
-      return name.includes(q) || company.includes(q) || email.includes(q) || city.includes(q) || cat.includes(q);
+      const appNo = `fem-${row.award_year || '2026'}-${String(row.id || '').padStart(5, '0')}`.toLowerCase();
+      return name.includes(q) || company.includes(q) || email.includes(q) || phone.includes(q) || city.includes(q) || cat.includes(q) || appNo.includes(q);
     }
 
     return true;
@@ -1072,205 +1104,486 @@ export default function AdminDashboard() {
           </div>
         ) : (
         <>
-        {/* Compact Filter Toolbar matching Greenpreneur reference */}
-        {activeTab === 'nominations' && (
-          <div className="fem-filter-toolbar">
-            <div className="fem-filter-group">
-              <span className="fem-filter-label">STATUS:</span>
-              <select
-                className="fem-filter-select"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="all">All Statuses</option>
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="winner">Winner</option>
-                <option value="rejected">Rejected</option>
-              </select>
+        {/* Wide Clean Area */}
+        <div style={{ padding: '20px 28px' }}>
+          {activeTab === 'nominations' && (() => {
+            const masterCategories = Array.from(
+              new Set(data.map((r) => (r.category_name || r.category || '').trim()).filter(Boolean))
+            ).sort();
+            const subCategories = Array.from(
+              new Set(data.map((r) => (r.sub_category || r.award_year || r.track || '').trim()).filter(Boolean))
+            ).sort();
 
-              <span className="fem-filter-label" style={{ marginLeft: '12px' }}>SORT BY:</span>
-              <select
-                className="fem-filter-select"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-              >
-                <option value="newest">Newest First</option>
-                <option value="oldest">Oldest First</option>
-                <option value="name">Name (A-Z)</option>
-                <option value="votes">Highest Votes</option>
-              </select>
+            const tabRows =
+              nominationSubTab === 'voting'
+                ? [...processedData].sort((a, b) => (Number(b.public_votes) || 0) - (Number(a.public_votes) || 0))
+                : nominationSubTab === 'decisions'
+                ? processedData.filter((r) => ['pending', 'submitted', 'approved', 'winner', 'rejected', ''].includes((r.status || '').toLowerCase()))
+                : processedData;
 
-              <button
-                type="button"
-                onClick={handleMarkAllRead}
-                className="fem-read-btn"
-                style={{ marginLeft: '8px' }}
-              >
-                <CheckCircle size={14} style={{ color: '#10B981' }} />
-                <span>Mark Current as Read</span>
-              </button>
-            </div>
+            const renderStatusDot = (rawStatus) => {
+              const st = (rawStatus || 'submitted').toLowerCase();
+              if (st === 'approved') return { label: 'APPROVED', color: '#059669', dot: '#10B981' };
+              if (st === 'winner') return { label: 'WINNER', color: '#7C3AED', dot: '#8B5CF6' };
+              if (st === 'rejected') return { label: 'REJECTED', color: '#DC2626', dot: '#EF4444' };
+              return { label: 'SUBMITTED', color: '#4B5563', dot: '#6B7280' };
+            };
 
-            <div className="fem-entry-count">
-              Showing {processedData.length} entries
-            </div>
-          </div>
-        )}
-
-        {/* Wide Clean Table matching Greenpreneur screenshot */}
-        <div style={{ padding: '24px 32px' }}>
-          {activeTab === 'nominations' && (
-            <div className="fem-table-container">
-              {isLoading ? (
-                <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                  <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
-                  <p style={{ fontWeight: 600 }}>Loading Nominations...</p>
+            return (
+              <div style={{ display: 'grid', gap: '16px' }}>
+                {/* 1. Peers-style 5 Sub-Tabs Bar */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                    background: '#FFFFFF',
+                    padding: '10px 14px',
+                    borderRadius: '14px',
+                    border: '1px solid #E5E7EB',
+                  }}
+                >
+                  {[
+                    { id: 'nominations', label: 'Award Nominations', icon: <Award size={15} /> },
+                    { id: 'categories', label: 'Categories & Packages', icon: <Tag size={15} /> },
+                    { id: 'voting', label: 'Voting Management', icon: <BarChart3 size={15} /> },
+                    { id: 'decisions', label: 'Final Decisions', icon: <CheckCircle size={15} /> },
+                    { id: 'winners', label: 'Winners', icon: <Trophy size={15} /> },
+                  ].map((tab) => {
+                    const isActive = nominationSubTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          if (tab.id === 'winners') {
+                            setActiveTab('winners');
+                          } else {
+                            setNominationSubTab(tab.id);
+                          }
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '9px 16px',
+                          borderRadius: '10px',
+                          border: isActive ? 'none' : '1px solid #E5E7EB',
+                          background: isActive ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
+                          color: isActive ? '#FFFFFF' : '#374151',
+                          fontWeight: 600,
+                          fontSize: '0.84rem',
+                          cursor: 'pointer',
+                          boxShadow: isActive ? '0 4px 12px rgba(106, 27, 154, 0.28)' : 'none',
+                        }}
+                      >
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : processedData.length === 0 ? (
-                <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
-                  <Trophy size={36} style={{ margin: '0 auto 12px', color: '#D4AF37' }} />
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Records Found</h3>
-                  <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>No entries match the current filter or search criteria.</p>
+
+                {/* 2. Action & Count Pill Bar */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => fetchData('nominations')}
+                    className="fem-btn fem-btn-gold"
+                    style={{ borderRadius: '999px', padding: '8px 18px', display: 'inline-flex', alignItems: 'center', gap: '7px' }}
+                  >
+                    <RefreshCw size={14} />
+                    <span>Refresh</span>
+                  </button>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '7px 16px',
+                      borderRadius: '999px',
+                      background: '#F5F3FF',
+                      border: '1px solid #DDD6FE',
+                      color: '#6A1B9A',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                    }}
+                  >
+                    {tabRows.length} Award Nominations
+                  </span>
                 </div>
-              ) : (
-                <table className="fem-clean-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '44px' }}>
+
+                {/* 3. Peers-style 2-Row Filter & Search Card */}
+                {nominationSubTab !== 'categories' && (
+                  <div
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: '14px',
+                      border: '1px solid #E5E7EB',
+                      padding: '16px 18px',
+                      display: 'grid',
+                      gap: '12px',
+                    }}
+                  >
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                      <div style={{ position: 'relative' }}>
+                        <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }} />
                         <input
-                          type="checkbox"
-                          checked={selectedIds.length > 0 && selectedIds.length === processedData.length}
-                          onChange={handleSelectAll}
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search nominee, business, email, mobile, or app #..."
+                          style={{
+                            width: '100%',
+                            padding: '9px 12px 9px 36px',
+                            borderRadius: '10px',
+                            border: '1px solid #E5E7EB',
+                            fontSize: '0.85rem',
+                            background: '#F9FAFB',
+                          }}
                         />
-                      </th>
-                      <th>NOMINEE DETAILS</th>
-                      <th>COMPANY & CITY</th>
-                      <th>CATEGORY</th>
-                      <th>VOTES & SCORE</th>
-                      <th>PAYMENT</th>
-                      <th style={{ textAlign: 'right' }}>ACTIONS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {processedData.map((row) => {
-                      const isSelected = selectedIds.includes(String(row.id));
-                      const isRead = viewedKeys.includes(`${activeTab}-${row.id}`);
-                      const isRated = (row.track || '').toLowerCase() === 'rated';
-                      const isPaid = (row.payment_status || '').toLowerCase() === 'paid';
-                      const isPending = (row.payment_status || '').toLowerCase() === 'pending';
+                      </div>
+                      <select
+                        value={nominationCategoryFilter}
+                        onChange={(e) => setNominationCategoryFilter(e.target.value)}
+                        style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
+                      >
+                        <option value="all">All Master Categories</option>
+                        {masterCategories.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
 
-                      return (
-                        <tr key={row.id}>
-                          <td>
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => handleToggleRow(row.id)}
-                            />
-                          </td>
-                          <td>
-                            <div className="nominee-title">
-                              <span
-                                className="nominee-name-link"
-                                onClick={() => {
-                                  markAsRead(`${activeTab}-${row.id}`);
-                                  setSelectedRecord(row);
-                                  setIsEditing(false);
-                                }}
-                                title="Click to view full record details"
-                              >
-                                {row.nominee_name || row.founder_name || 'Nominee'}
-                              </span>
-                              {!isRead && <span className="badge-new">NEW</span>}
-                            </div>
-                            <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center' }}>
-                              <span className={isRated ? 'badge-track-rated' : 'badge-track-honorary'}>
-                                {isRated ? 'RATED' : 'HONORARY'}
-                              </span>
-                              <span className="nominee-email">{row.email || '—'}</span>
-                            </div>
-                          </td>
-                          <td>
-                            <div className="company-title">{row.business_name || row.venture_name || 'Venture'}</div>
-                            <div className="company-city">{row.city || 'India'}</div>
-                          </td>
-                          <td>
-                            <div className="category-text">
-                              {row.category_name || row.category || 'Woman Entrepreneur of the Year'}
-                            </div>
-                          </td>
-                          <td>
-                            <div className="votes-display">
-                              <Star size={14} fill="#F59E0B" color="#F59E0B" />
-                              <span>{row.public_votes || 0} votes</span>
-                            </div>
-                            <div className="votes-subtitle">
-                              Speakers & Jury: {row.jury_score ? `${row.jury_score}/10` : 'Not graded'}
-                            </div>
-                          </td>
-                          <td>
-                            <div>
-                              {isPaid ? (
-                                <span className="badge-payment-paid">PAID</span>
-                              ) : isPending ? (
-                                <span className="badge-payment-pending">PENDING</span>
-                              ) : (
-                                <span className="badge-payment-na">N/A</span>
-                              )}
-                            </div>
-                            {isRated && (
-                              <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '3px', fontWeight: 500 }}>
-                                {row.package || 'Identity'} (₹{Number(row.package_amount || 2000).toLocaleString()})
-                              </div>
-                            )}
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <div style={{ display: 'inline-flex', gap: '6px' }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  markAsRead(`${activeTab}-${row.id}`);
-                                  setSelectedRecord(row);
-                                }}
-                                className="fem-btn fem-btn-outline"
-                                style={{ padding: '6px 8px' }}
-                                title="View Details"
-                              >
-                                <Eye size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedRecord(row);
-                                  setIsEditing(true);
-                                  setEditForm(row);
-                                }}
-                                className="fem-btn fem-btn-outline"
-                                style={{ padding: '6px 8px' }}
-                                title="Edit"
-                              >
-                                <Edit size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteItem(row.id)}
-                                className="fem-btn fem-btn-danger"
-                                style={{ padding: '6px 8px', background: '#EF4444' }}
-                                title="Delete"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </td>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                      <select
+                        value={nominationSubCategoryFilter}
+                        onChange={(e) => setNominationSubCategoryFilter(e.target.value)}
+                        style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
+                      >
+                        <option value="all">All Sub-Categories</option>
+                        {subCategories.map((sc) => (
+                          <option key={sc} value={sc}>{sc}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #E5E7EB', fontSize: '0.85rem', background: '#FFFFFF', color: '#374151' }}
+                      >
+                        <option value="all">All Approval Statuses</option>
+                        <option value="pending">Submitted / Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="winner">Winner</option>
+                        <option value="rejected">Rejected</option>
+                      </select>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setNominationCategoryFilter('all');
+                          setNominationSubCategoryFilter('all');
+                          setStatusFilter('all');
+                          setNominationAwardType('all');
+                          fetchData('nominations');
+                        }}
+                        className="fem-btn fem-btn-gold"
+                        style={{ borderRadius: '999px', padding: '7px 16px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <RefreshCw size={13} />
+                        <span>Refresh</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fetchData('nominations')}
+                        className="fem-btn fem-btn-outline"
+                        style={{ borderRadius: '999px', padding: '7px 16px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <Search size={13} />
+                        <span>Search</span>
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '4px', borderTop: '1px solid #F3F4F6' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.82rem', fontWeight: 600, color: '#6B7280', marginRight: '4px' }}>
+                        <Filter size={13} />
+                        Award Type:
+                      </span>
+                      {[
+                        { id: 'all', label: 'All Types' },
+                        { id: 'honorary', label: 'Honorary (Free)' },
+                        { id: 'rated', label: 'Rated (Paid)' },
+                      ].map((pill) => {
+                        const active = nominationAwardType === pill.id;
+                        return (
+                          <button
+                            key={pill.id}
+                            type="button"
+                            onClick={() => setNominationAwardType(pill.id)}
+                            style={{
+                              padding: '5px 14px',
+                              borderRadius: '999px',
+                              fontSize: '0.78rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              border: active ? 'none' : '1px solid #E5E7EB',
+                              background: active ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
+                              color: active ? '#FFFFFF' : '#4B5563',
+                            }}
+                          >
+                            {pill.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. Categories & Packages Summary View */}
+                {nominationSubTab === 'categories' ? (
+                  <div className="fem-table-container">
+                    <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB' }}>
+                      <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 700, color: '#111827' }}>
+                        Categories &amp; Packages ({masterCategories.length})
+                      </h3>
+                      <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#6B7280' }}>
+                        Live breakdown of nomination categories and Honorary / Rated packages
+                      </p>
+                    </div>
+                    <table className="fem-clean-table">
+                      <thead>
+                        <tr>
+                          <th>CATEGORY NAME</th>
+                          <th>TOTAL NOMINATIONS</th>
+                          <th>HONORARY (FREE)</th>
+                          <th>RATED (PAID)</th>
+                          <th style={{ textAlign: 'right' }}>ACTION</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
+                      </thead>
+                      <tbody>
+                        {masterCategories.map((cat) => {
+                          const catRows = data.filter((r) => (r.category_name || r.category || '').trim() === cat);
+                          const ratedCount = catRows.filter((r) => (r.track || '').toLowerCase() === 'rated').length;
+                          const honoraryCount = catRows.length - ratedCount;
+                          return (
+                            <tr key={cat}>
+                              <td><div className="nominee-title">{cat}</div></td>
+                              <td><strong>{catRows.length}</strong></td>
+                              <td><span className="badge-track-honorary">{honoraryCount}</span></td>
+                              <td><span className="badge-track-rated">{ratedCount}</span></td>
+                              <td style={{ textAlign: 'right' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNominationCategoryFilter(cat);
+                                    setNominationSubTab('nominations');
+                                  }}
+                                  className="fem-btn fem-btn-gold"
+                                  style={{ padding: '6px 14px', fontSize: '0.78rem', borderRadius: '999px' }}
+                                >
+                                  View Nominees
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  /* 5. Peers-style 9-Column Award Nominations Table */
+                  <div className="fem-table-container">
+                    {isLoading ? (
+                      <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                        <Loader2 className="animate-spin" size={32} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                        <p style={{ fontWeight: 600 }}>Loading Nominations...</p>
+                      </div>
+                    ) : tabRows.length === 0 ? (
+                      <div style={{ padding: '60px 0', textAlign: 'center', color: '#6B7280' }}>
+                        <Trophy size={36} style={{ margin: '0 auto 12px', color: '#9C27B0' }} />
+                        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111827', margin: 0 }}>No Records Found</h3>
+                        <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>No entries match the current filter or search criteria.</p>
+                      </div>
+                    ) : (
+                      <table className="fem-clean-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: '40px' }}>
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.length > 0 && selectedIds.length === tabRows.length}
+                                onChange={handleSelectAll}
+                              />
+                            </th>
+                            <th>APP #</th>
+                            <th>NOMINEE</th>
+                            <th>BUSINESS</th>
+                            <th>CATEGORY</th>
+                            <th>AWARD TYPE &amp; PACKAGE</th>
+                            <th>PAYMENT &amp; GST</th>
+                            <th>STATUS</th>
+                            <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tabRows.map((row) => {
+                            const isSelected = selectedIds.includes(String(row.id));
+                            const isRated = (row.track || '').toLowerCase() === 'rated';
+                            const isPaid = (row.payment_status || '').toLowerCase() === 'paid';
+                            const isPendingPay = (row.payment_status || '').toLowerCase() === 'pending';
+                            const nomineeName = row.nominee_name || row.founder_name || 'Nominee';
+                            const appCode = row.app_number || `FEM-${row.award_year || '2026'}-${String(row.id || '').padStart(5, '0')}`;
+                            const photoSrc = resolvePhotoUrl(row.profile_picture || row.photo_url);
+                            const st = renderStatusDot(row.status);
+                            const rawStatus = (row.status || 'submitted').toLowerCase();
+
+                            return (
+                              <tr key={row.id}>
+                                <td>
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={() => handleToggleRow(row.id)}
+                                  />
+                                </td>
+                                <td>
+                                  <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#6A1B9A', whiteSpace: 'nowrap' }}>
+                                    {appCode}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    {photoSrc ? (
+                                      <img
+                                        src={photoSrc}
+                                        alt={nomineeName}
+                                        style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center', border: '1.5px solid #E5E7EB', flexShrink: 0 }}
+                                      />
+                                    ) : (
+                                      <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem', flexShrink: 0 }}>
+                                        {nomineeName.charAt(0).toUpperCase()}
+                                      </div>
+                                    )}
+                                    <div>
+                                      <div className="nominee-title" style={{ cursor: 'pointer' }} onClick={() => { markAsRead(`${activeTab}-${row.id}`); setSelectedRecord(row); setIsEditing(false); }}>
+                                        {nomineeName}
+                                      </div>
+                                      <div className="nominee-email">{row.email || '—'}</div>
+                                      <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>
+                                        {[row.phone || row.mobile, row.city].filter(Boolean).join(' • ') || 'India'}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td>
+                                  <div className="company-title">{row.business_name || row.venture_name || '—'}</div>
+                                </td>
+                                <td>
+                                  <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '8px', background: '#EEF2FF', color: '#4338CA', fontSize: '0.74rem', fontWeight: 700 }}>
+                                    {row.category_name || row.category || 'Fempreneur Award'}
+                                  </span>
+                                  <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '3px' }}>
+                                    {row.sub_category || row.award_year || '2026 Edition'}
+                                  </div>
+                                </td>
+                                <td>
+                                  <span
+                                    style={{
+                                      display: 'inline-block',
+                                      padding: '4px 10px',
+                                      borderRadius: '999px',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 700,
+                                      background: isRated ? '#FAF5FF' : '#F3F4F6',
+                                      color: isRated ? '#7C3AED' : '#374151',
+                                      border: isRated ? '1px solid #DDD6FE' : '1px solid #E5E7EB',
+                                    }}
+                                  >
+                                    {isRated ? 'Rated (Paid)' : 'Honorary (Free)'}
+                                  </span>
+                                  {isRated && (
+                                    <div style={{ fontSize: '0.72rem', color: '#6B7280', marginTop: '3px' }}>
+                                      {row.package || 'Identity'} (₹{Number(row.package_amount || 2000).toLocaleString()})
+                                    </div>
+                                  )}
+                                </td>
+                                <td>
+                                  {!isRated ? (
+                                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#059669' }}>Free</span>
+                                  ) : isPaid ? (
+                                    <span className="badge-payment-paid">PAID</span>
+                                  ) : isPendingPay ? (
+                                    <span className="badge-payment-pending">PENDING</span>
+                                  ) : (
+                                    <span className="badge-payment-na">N/A</span>
+                                  )}
+                                </td>
+                                <td>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 700, color: st.color, whiteSpace: 'nowrap' }}>
+                                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: st.dot }} />
+                                    {st.label}
+                                  </span>
+                                </td>
+                                <td style={{ textAlign: 'right' }}>
+                                  <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        markAsRead(`${activeTab}-${row.id}`);
+                                        setSelectedRecord(row);
+                                        setIsEditing(false);
+                                      }}
+                                      className="fem-btn fem-btn-gold"
+                                      style={{ padding: '6px 12px', borderRadius: '999px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                                      title="View Details"
+                                    >
+                                      <Eye size={13} />
+                                      <span>View Details</span>
+                                    </button>
+                                    {rawStatus !== 'approved' && rawStatus !== 'winner' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleUpdateStatus(row.id, 'approved')}
+                                        style={{ padding: '6px', borderRadius: '50%', border: '1px solid #A7F3D0', background: '#ECFDF5', color: '#059669', cursor: 'pointer', display: 'inline-flex' }}
+                                        title="Approve Nomination"
+                                      >
+                                        <CheckCircle size={14} />
+                                      </button>
+                                    )}
+                                    {rawStatus !== 'rejected' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleUpdateStatus(row.id, 'rejected')}
+                                        style={{ padding: '6px', borderRadius: '50%', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', display: 'inline-flex' }}
+                                        title="Reject Nomination"
+                                      >
+                                        <XCircle size={14} />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteItem(row.id)}
+                                      style={{ padding: '6px', borderRadius: '50%', border: '1px solid #FECACA', background: '#FFFFFF', color: '#EF4444', cursor: 'pointer', display: 'inline-flex' }}
+                                      title="Delete Nomination"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Winners List Tab */}
           {activeTab === 'winners' && (
