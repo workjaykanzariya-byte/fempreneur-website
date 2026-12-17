@@ -125,13 +125,13 @@ const findAppItemByPath = (pathname) => {
 export default function AdminDashboard() {
   const location = useLocation();
   const [adminModule, setAdminModule] = useState(() => {
-    if (location.pathname.startsWith('/admin/app') || location.pathname.startsWith('/admin/login')) return 'app';
-    return 'web';
+    if (location.pathname.startsWith('/admin/web')) return 'web';
+    return 'app';
   });
   const [activeTab, setActiveTab] = useState(() => localStorage.getItem('fem_admin_web_tab') || 'nominations');
   const [activeAppTab, setActiveAppTab] = useState(() => {
     const matched = findAppItemByPath(location.pathname);
-    return matched ? matched.item.id : (localStorage.getItem('fem_admin_app_tab') || 'app-dashboard');
+    return matched ? matched.item.id : (localStorage.getItem('fem_admin_app_tab') || 'app-peers');
   });
   const [expandedAppMenus, setExpandedAppMenus] = useState(() => {
     const matched = findAppItemByPath(location.pathname);
@@ -929,8 +929,10 @@ export default function AdminDashboard() {
     if (authenticated) {
       sessionStorage.setItem('fem_app_authed', '1');
       setIsAppAuthed(true);
-      if (location.pathname.startsWith('/admin/login') || location.pathname === '/admin' || location.pathname === '/admin/') {
-        navigate('/admin/dashboard', { replace: true });
+      if (location.pathname.startsWith('/admin/login') || location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard') {
+        setAdminModule('app');
+        setActiveAppTab('app-peers');
+        navigate('/admin/app/peers', { replace: true });
       }
     }
   };
