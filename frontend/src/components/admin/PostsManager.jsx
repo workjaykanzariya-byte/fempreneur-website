@@ -2309,107 +2309,22 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
 
       {/* CATEGORIES */}
       {section === 'categories' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: '20px', alignItems: 'start' }}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const r = await fetch(`${apiPrefix}/api/admin/categories`, {
-                method: 'POST',
-                headers: authHeaders(true),
-                body: JSON.stringify(newCat),
-              });
-              const j = await r.json();
-              if (j.success) {
-                setNewCat({ name: '', slug: '', description: '', parent_id: '' });
-                showSuccess('Category created');
-                fetchSupporting();
-              } else {
-                showError(j.message || 'Failed to create category');
-              }
-            }}
-            style={{ background: '#FFFFFF', padding: '22px', borderRadius: '16px', border: '1px solid #E5E7EB', display: 'grid', gap: '12px', alignSelf: 'start' }}
-          >
-            <h3 style={{ margin: '0 0 2px', fontSize: '1.08rem', fontWeight: 800, color: '#111827' }}>Add New Category</h3>
-
-            <div style={{ display: 'grid', gap: '5px' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Name</label>
-              <input required value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} placeholder="e.g. Leadership" style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem' }} />
-            </div>
-
-            <div style={{ display: 'grid', gap: '5px' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Slug (optional)</label>
-              <input value={newCat.slug} onChange={(e) => setNewCat({ ...newCat, slug: e.target.value })} placeholder="e.g. leadership" style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem' }} />
-            </div>
-
-            <div style={{ display: 'grid', gap: '5px' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Parent Category</label>
-              <select value={newCat.parent_id || ''} onChange={(e) => setNewCat({ ...newCat, parent_id: e.target.value })} style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem', background: '#FFFFFF' }}>
-                <option value="">None (Top level)</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
-
-            <div style={{ display: 'grid', gap: '5px' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Description</label>
-              <textarea rows={3} value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} placeholder="Category description..." style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem', resize: 'vertical' }} />
-            </div>
-
-            <button
-              type="submit"
-              style={{
-                marginTop: '4px',
-                padding: '10px 18px',
-                borderRadius: '999px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                fontSize: '0.88rem',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                boxShadow: '0 4px 12px rgba(106,27,154,0.22)',
-              }}
-            >
-              <PlusCircle size={15} /> <span>Add Category</span>
-            </button>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px' }}>
+          <form onSubmit={async (e) => { e.preventDefault(); const r = await fetch(`${apiPrefix}/api/admin/categories`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(newCat) }); const j = await r.json(); if (j.success) { setNewCat({ name: '', slug: '', description: '' }); showSuccess('Category created'); fetchSupporting(); } else showError(j.message); }} style={{ background: '#FFFFFF', padding: '18px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '10px', alignSelf: 'start' }}>
+            <h4 style={{ margin: 0 }}>Add Category</h4>
+            <input required value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} placeholder="Name *" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+            <input value={newCat.slug} onChange={(e) => setNewCat({ ...newCat, slug: e.target.value })} placeholder="Slug (optional)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+            <textarea rows={2} value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} placeholder="Description" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+            <button type="submit" className="fem-btn fem-btn-gold">Create Category</button>
           </form>
-
-          <div className="fem-table-container" style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E5E7EB', overflowX: 'auto', alignSelf: 'start' }}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <FolderOpen size={17} color="#6A1B9A" />
-              <span style={{ fontWeight: 800, fontSize: '1.02rem', color: '#111827' }}>Categories ({categories.length})</span>
-            </div>
-            <table className="fem-clean-table" style={{ width: '100%' }}>
-              <thead>
-                <tr style={{ background: '#F8FAFC' }}>
-                  <th>NAME</th>
-                  <th>SLUG</th>
-                  <th>DESCRIPTION</th>
-                  <th>POSTS</th>
-                  <th style={{ textAlign: 'right' }}>ACTIONS</th>
-                </tr>
-              </thead>
+          <div className="fem-table-container">
+            <table className="fem-clean-table">
+              <thead><tr><th>NAME</th><th>SLUG</th><th>POSTS</th><th style={{ textAlign: 'right' }}>ACTION</th></tr></thead>
               <tbody>
-                {categories.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} style={{ padding: '36px 16px', textAlign: 'center', color: '#6B7280', fontSize: '0.88rem' }}>
-                      No categories yet.
-                    </td>
-                  </tr>
-                ) : categories.map((c) => (
+                {categories.map((c) => (
                   <tr key={c.id}>
-                    <td><strong>{c.name}</strong></td>
-                    <td style={{ color: '#6B7280' }}>{c.slug}</td>
-                    <td style={{ color: '#4B5563', maxWidth: '240px' }}>{c.description || '—'}</td>
-                    <td>{c.post_count || 0}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/categories/${c.id}`, { method: 'DELETE', headers: authHeaders(false) }); fetchSupporting(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }}>
-                        <Trash2 size={13} />
-                      </button>
-                    </td>
+                    <td><strong>{c.name}</strong></td><td>{c.slug}</td><td>{c.post_count || 0}</td>
+                    <td style={{ textAlign: 'right' }}><button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/categories/${c.id}`, { method: 'DELETE', headers: authHeaders(false) }); fetchSupporting(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }}><Trash2 size={13} /></button></td>
                   </tr>
                 ))}
               </tbody>
