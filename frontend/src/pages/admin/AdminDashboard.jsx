@@ -1097,7 +1097,7 @@ export default function AdminDashboard() {
               >
                 <Menu size={20} />
               </button>
-              {!(adminModule === 'web' && activeTab === 'posts' && postsSection === 'editor') && (
+              {!(adminModule === 'web' && activeTab === 'posts') && (
                 <button
                   type="button"
                   onClick={handleGoBack}

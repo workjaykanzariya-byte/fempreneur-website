@@ -2140,6 +2140,20 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     <div style={{ display: 'grid', gap: '16px' }}>
       {/* Top Pill Navigation Card matching Reference Layout */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', background: '#FFFFFF', padding: '12px 16px', borderRadius: '16px', border: '1px solid #E5E7EB', boxShadow: '0 2px 8px rgba(17,24,39,0.03)', alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={() => {
+            if (section !== 'all') {
+              setStatusFilter('all');
+              changeSection('all');
+            } else if (onBack) {
+              onBack();
+            }
+          }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#111827', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}
+        >
+          <ArrowLeft size={14} /> <span>Back</span>
+        </button>
         {[
           { id: 'all', label: 'All Posts', icon: <FileText size={14} /> },
           { id: 'editor', label: 'Add New', icon: <PlusCircle size={14} /> },
