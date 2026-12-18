@@ -1981,9 +1981,21 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
                                 <span style={{ fontWeight: 700, color: '#6A1B9A', marginRight: '2px' }}>Image:</span>
                                 {[
-                                  { label: 'Left', patch: { align: 'left' }, active: block.data.align === 'left' },
-                                  { label: 'Center', patch: { align: 'center' }, active: !block.data.align || block.data.align === 'center' },
-                                  { label: 'Right', patch: { align: 'right' }, active: block.data.align === 'right' },
+                                  {
+                                    label: 'Left',
+                                    patch: { align: 'left', ...(Number(block.data.width || 100) >= 100 || block.data.align === 'full' ? { width: 50 } : {}) },
+                                    active: block.data.align === 'left',
+                                  },
+                                  {
+                                    label: 'Center',
+                                    patch: { align: 'center' },
+                                    active: !block.data.align || block.data.align === 'center',
+                                  },
+                                  {
+                                    label: 'Right',
+                                    patch: { align: 'right', ...(Number(block.data.width || 100) >= 100 || block.data.align === 'full' ? { width: 50 } : {}) },
+                                    active: block.data.align === 'right',
+                                  },
                                   { label: 'Full width', patch: { align: 'full', width: 100 }, active: block.data.align === 'full' },
                                 ].map((opt) => (
                                   <button
@@ -2009,7 +2021,12 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                                     <button
                                       key={w}
                                       type="button"
-                                      onClick={() => updateBlock(idx, { width: w })}
+                                      onClick={() =>
+                                        updateBlock(idx, {
+                                          width: w,
+                                          ...(w < 100 && block.data.align === 'full' ? { align: 'center' } : {}),
+                                        })
+                                      }
                                       style={{
                                         padding: '4px 10px',
                                         borderRadius: '999px',
@@ -2047,17 +2064,25 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                             </div>
                           )}
                           {block.data.url ? (
-                            <div style={{ textAlign: block.data.align === 'right' ? 'right' : block.data.align === 'left' ? 'left' : 'center' }}>
+                            <figure
+                              style={{
+                                margin: 0,
+                                width: `${block.data.align === 'full' ? 100 : (block.data.width || 100)}%`,
+                                marginLeft: block.data.align === 'right' ? 'auto' : block.data.align === 'left' || block.data.align === 'full' ? 0 : 'auto',
+                                marginRight: block.data.align === 'left' ? 'auto' : block.data.align === 'right' || block.data.align === 'full' ? 0 : 'auto',
+                                textAlign: 'center',
+                              }}
+                            >
                               <img
                                 src={resolvePhotoUrl(block.data.url)}
                                 alt={block.data.alt || ''}
                                 onClick={() => { setSelectedBlockIdx(idx); setImageToolbarOpenIdx(idx); }}
-                                style={{ width: `${block.data.align === 'full' ? 100 : (block.data.width || 100)}%`, maxHeight: '340px', objectFit: 'contain', borderRadius: '10px', cursor: 'pointer' }}
+                                style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '10px', cursor: 'pointer' }}
                               />
                               {block.data.caption && (
-                                <div style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '4px' }}>{block.data.caption}</div>
+                                <figcaption style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '6px' }}>{block.data.caption}</figcaption>
                               )}
-                            </div>
+                            </figure>
                           ) : (
                             <button
                               type="button"
@@ -2073,8 +2098,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                       {block.type === 'image_text' && (
                         <div style={{ display: 'grid', gap: '8px' }}>
                           {(isSel || imageToolbarOpenIdx === idx) && (
-                              <div style={{ display: 'grid', gap: '8px', padding: '10px 12px', borderRadius: '14px', background: '#FFFFFF', border: '1.5px solid #DDD6FE', boxShadow: '0 10px 26px rgba(15,23,42,0.12)', fontSize: '0.76rem' }}>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                              <div style={{ display: 'grid', gap: '8px', padding: '10px 12px', borderRadius: '14px', background: '#FFFFFF', border: '1.5px solid #DDD6FE', boxShadow: '0 10px 26px rgba(15,23,42,0.12)', fontSize: '0.73rem' }}>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' }}>
                                   <span style={{ fontWeight: 700, color: '#6A1B9A', marginRight: '2px' }}>Image + Text:</span>
                                   {[
                                     { label: 'Img Left', val: 'left' },
@@ -2086,7 +2111,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                                         key={pos.val}
                                         type="button"
                                         onClick={() => updateBlock(idx, { imagePosition: pos.val })}
-                                        style={{ padding: '4px 10px', borderRadius: '999px', border: active ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: active ? '#6A1B9A' : '#FFFFFF', color: active ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
+                                        style={{ padding: '3px 8px', borderRadius: '999px', border: active ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: active ? '#6A1B9A' : '#FFFFFF', color: active ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
                                       >
                                         {pos.label}
                                       </button>
@@ -2099,7 +2124,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                                         key={w}
                                         type="button"
                                         onClick={() => updateBlock(idx, { imageWidth: w })}
-                                        style={{ padding: '4px 10px', borderRadius: '999px', border: activeW ? '1px solid #111827' : '1px solid #E5E7EB', background: activeW ? '#111827' : '#FFFFFF', color: activeW ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
+                                        style={{ padding: '3px 8px', borderRadius: '999px', border: activeW ? '1px solid #111827' : '1px solid #E5E7EB', background: activeW ? '#111827' : '#FFFFFF', color: activeW ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
                                       >
                                         {w}%
                                       </button>
@@ -2112,14 +2137,14 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                                         key={va}
                                         type="button"
                                         onClick={() => updateBlock(idx, { verticalAlign: va })}
-                                        style={{ padding: '4px 10px', borderRadius: '999px', border: activeVa ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: activeVa ? '#6A1B9A' : '#FFFFFF', color: activeVa ? '#FFFFFF' : '#374151', fontWeight: 600, textTransform: 'capitalize', cursor: 'pointer' }}
+                                        style={{ padding: '3px 8px', borderRadius: '999px', border: activeVa ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: activeVa ? '#6A1B9A' : '#FFFFFF', color: activeVa ? '#FFFFFF' : '#374151', fontWeight: 600, textTransform: 'capitalize', cursor: 'pointer' }}
                                       >
                                         {va}
                                       </button>
                                     );
                                   })}
-                                  <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #E5E7EB', background: '#FFFFFF', color: '#111827', fontWeight: 600, cursor: 'pointer' }}>↻ Replace</button>
-                                  <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #FCA5A5', background: '#FFFFFF', color: '#DC2626', fontWeight: 600, cursor: 'pointer' }}>🗑 Remove</button>
+                                  <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} style={{ padding: '3px 8px', borderRadius: '999px', border: '1px solid #E5E7EB', background: '#FFFFFF', color: '#111827', fontWeight: 600, cursor: 'pointer' }}>↻ Replace</button>
+                                  <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '3px 8px', borderRadius: '999px', border: '1px solid #FCA5A5', background: '#FFFFFF', color: '#DC2626', fontWeight: 600, cursor: 'pointer' }}>🗑 Remove</button>
                                 </div>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '6px' }}>
                                   <input type="text" value={block.data.alt || ''} onChange={(e) => updateBlock(idx, { alt: e.target.value })} placeholder="Alt text..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
@@ -2136,7 +2161,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                                       src={resolvePhotoUrl(block.data.imageUrl)}
                                       alt={block.data.alt || ''}
                                       onClick={() => { setSelectedBlockIdx(idx); setImageToolbarOpenIdx(idx); }}
-                                      style={{ width: '100%', maxHeight: '240px', objectFit: 'cover', borderRadius: '10px', cursor: 'pointer' }}
+                                      style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '10px', cursor: 'pointer' }}
                                     />
                                     {block.data.caption && (
                                       <div style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '4px' }}>{block.data.caption}</div>
