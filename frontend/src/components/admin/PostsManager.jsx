@@ -6,7 +6,7 @@ import {
   ListTree, Sliders, Monitor, Tablet, Smartphone, GripVertical,
   Bold, Italic, Underline, Strikethrough, Link as LinkIcon,
   AlignLeft, AlignCenter, AlignRight, RotateCcw, ExternalLink,
-  Loader2, FolderOpen, X, AlertTriangle
+  Loader2, FolderOpen, X, AlertTriangle, ChevronDown, ChevronRight
 } from 'lucide-react';
 
 const BRAND_COLORS = [
@@ -296,6 +296,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   const [showSidebarDrawer, setShowSidebarDrawer] = useState(typeof window !== 'undefined' ? window.innerWidth >= 1120 : true);
   const [isCompactViewport, setIsCompactViewport] = useState(typeof window !== 'undefined' ? window.innerWidth < 1120 : false);
   const [sidebarTab, setSidebarTab] = useState('post'); // post | block | seo
+  const [openPanels, setOpenPanels] = useState({ featured: true, excerpt: false, status: true, visibility: true, taxonomy: false });
+  const togglePanel = (key) => setOpenPanels((p) => ({ ...p, [key]: !p[key] }));
   const [selectedBlockIdx, setSelectedBlockIdx] = useState(0);
   const [showOutline, setShowOutline] = useState(false);
   const [showInserter, setShowInserter] = useState(false);
@@ -1039,132 +1041,193 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
           )}
         </div>
 
-        <div style={{ padding: '16px', display: 'grid', gap: '12px', maxHeight: isCompactViewport ? 'calc(100vh - 64px)' : '78vh', overflowY: 'auto' }}>
+        <div style={{ padding: '4px 16px 16px', display: 'grid', gap: '0', maxHeight: isCompactViewport ? 'calc(100vh - 64px)' : '78vh', overflowY: 'auto' }}>
           {sidebarTab === 'post' && (
             <>
-              <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#111827' }}>Featured image</label>
-              {form.featured_image_url ? (
-                <div style={{ display: 'grid', gap: '8px' }}>
-                  <img src={resolvePhotoUrl(form.featured_image_url)} alt="" style={{ width: '100%', height: '140px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #E5E7EB' }} />
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <button type="button" onClick={() => setMediaPickerTarget('featured')} className="fem-btn fem-btn-outline" style={{ flex: 1, fontSize: '0.76rem' }}>Replace</button>
-                    <button type="button" onClick={() => updateFormWithHistory((p) => ({ ...p, featured_media_id: '', featured_image_url: '' }))} className="fem-btn fem-btn-outline" style={{ fontSize: '0.76rem', color: '#DC2626', borderColor: '#FECACA' }}>Remove</button>
+              {/* Featured image accordion */}
+              <div style={{ borderBottom: '1px solid #E5E7EB', padding: '12px 0' }}>
+                <button type="button" onClick={() => togglePanel('featured')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
+                  <span>Featured image</span>
+                  {openPanels.featured ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
+                </button>
+                {openPanels.featured && (
+                  <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
+                    {form.featured_image_url ? (
+                      <>
+                        <img src={resolvePhotoUrl(form.featured_image_url)} alt="" style={{ width: '100%', height: '136px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #E5E7EB' }} />
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button type="button" onClick={() => setMediaPickerTarget('featured')} className="fem-btn fem-btn-outline" style={{ flex: 1, fontSize: '0.75rem', borderRadius: '999px' }}>Replace</button>
+                          <button type="button" onClick={() => updateFormWithHistory((p) => ({ ...p, featured_media_id: '', featured_image_url: '' }))} className="fem-btn fem-btn-outline" style={{ fontSize: '0.75rem', borderRadius: '999px', color: '#DC2626', borderColor: '#FECACA' }}>Remove</button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setMediaPickerTarget('featured')}
+                        style={{
+                          width: '100%',
+                          padding: '18px 12px',
+                          borderRadius: '12px',
+                          border: '1.5px dashed #D1D5DB',
+                          background: '#F9FAFB',
+                          color: '#4B5563',
+                          fontSize: '0.82rem',
+                          fontWeight: 600,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '8px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ImageIcon size={16} color="#6B7280" />
+                        <span>Set Featured Image</span>
+                      </button>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem' }}>
+                      <label style={{ color: '#6A1B9A', fontWeight: 600, cursor: 'pointer' }}>
+                        Upload file
+                        <input type="file" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const m = await handleUploadMedia(f); if (m) updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url })); } }} />
+                      </label>
+                      <button type="button" onClick={() => setMediaPickerTarget('gallery')} style={{ border: 'none', background: 'transparent', color: '#6A1B9A', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
+                        Post Gallery ({form.gallery.length})
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setMediaPickerTarget('featured')}
-                  style={{
-                    width: '100%',
-                    padding: '22px 12px',
-                    borderRadius: '12px',
-                    border: '1.5px dashed #D1D5DB',
-                    background: '#F9FAFB',
-                    color: '#4B5563',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <ImageIcon size={16} color="#6B7280" />
-                  <span>Set Featured Image</span>
+                )}
+              </div>
+
+              {/* Excerpt accordion */}
+              <div style={{ borderBottom: '1px solid #E5E7EB', padding: '12px 0' }}>
+                <button type="button" onClick={() => togglePanel('excerpt')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
+                  <span>Excerpt</span>
+                  {openPanels.excerpt ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
                 </button>
-              )}
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <label className="fem-btn fem-btn-outline" style={{ flex: 1, fontSize: '0.75rem', textAlign: 'center', cursor: 'pointer', borderRadius: '999px' }}>
-                  Upload Image
-                  <input type="file" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const m = await handleUploadMedia(f); if (m) updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url })); } }} />
-                </label>
-                <button type="button" onClick={() => setMediaPickerTarget('gallery')} className="fem-btn fem-btn-outline" style={{ flex: 1, fontSize: '0.75rem', borderRadius: '999px' }}>Gallery ({form.gallery.length})</button>
+                {openPanels.excerpt && (
+                  <div style={{ marginTop: '10px' }}>
+                    <textarea rows={3} value={form.excerpt} onChange={(e) => updateFormWithHistory((p) => ({ ...p, excerpt: e.target.value }))} placeholder="Write a short excerpt..." style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                  </div>
+                )}
               </div>
 
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Excerpt</label>
-              <textarea rows={2} value={form.excerpt} onChange={(e) => updateFormWithHistory((p) => ({ ...p, excerpt: e.target.value }))} placeholder="Short summary..." style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>URL Slug</label>
-              <input type="text" value={form.slug} onChange={(e) => updateFormWithHistory((p) => ({ ...p, slug: e.target.value }))} placeholder="auto-generated-slug" style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.8rem' }} />
-              <div style={{ fontSize: '0.72rem', color: '#6A1B9A', wordBreak: 'break-all' }}>https://fempreneur.club/posts/{form.slug || '...'}</div>
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Status &amp; Schedule (IST)</label>
-              <select value={form.status} onChange={(e) => updateFormWithHistory((p) => ({ ...p, status: e.target.value }))} style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
-                <option value="draft">Draft</option>
-                <option value="pending_review">Pending Review</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="published">Published</option>
-              </select>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                <input type="date" value={form.publish_date} onChange={(e) => updateFormWithHistory((p) => ({ ...p, publish_date: e.target.value }))} style={{ padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                <input type="time" value={form.publish_time} onChange={(e) => updateFormWithHistory((p) => ({ ...p, publish_time: e.target.value }))} style={{ padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-              </div>
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Visibility &amp; Format</label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                <select value={form.visibility} onChange={(e) => updateFormWithHistory((p) => ({ ...p, visibility: e.target.value }))} style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
-                  <option value="public">Public</option>
-                  <option value="members">Members Only</option>
-                </select>
-                <select value={form.format} onChange={(e) => updateFormWithHistory((p) => ({ ...p, format: e.target.value }))} style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
-                  <option value="standard">Standard</option>
-                  <option value="video">Video</option>
-                  <option value="audio">Audio</option>
-                </select>
-              </div>
-              {form.format !== 'standard' && (
-                <input type="url" value={form.media_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, media_url: e.target.value }))} placeholder={`${form.format} URL`} style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-              )}
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Author</label>
-              <select value={form.author_id} onChange={(e) => updateFormWithHistory((p) => ({ ...p, author_id: e.target.value }))} style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
-                <option value="">Current Admin</option>
-                {authors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Categories</label>
-              <input value={catSearch} onChange={(e) => setCatSearch(e.target.value)} placeholder="Filter categories..." style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '0.78rem' }} />
-              <select value={form.primary_category_id} onChange={(e) => updateFormWithHistory((p) => ({ ...p, primary_category_id: e.target.value }))} style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
-                <option value="">Primary Category</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <div style={{ maxHeight: '110px', overflowY: 'auto', display: 'grid', gap: '4px' }}>
-                {categories.filter((c) => !catSearch || c.name.toLowerCase().includes(catSearch.toLowerCase())).map((c) => (
-                  <label key={c.id} style={{ display: 'flex', gap: '6px', fontSize: '0.8rem' }}>
-                    <input type="checkbox" checked={form.category_ids.includes(c.id)} onChange={() => updateFormWithHistory((p) => ({ ...p, category_ids: p.category_ids.includes(c.id) ? p.category_ids.filter((x) => x !== c.id) : [...p.category_ids, c.id] }))} />
-                    <span>{c.name}</span>
-                  </label>
-                ))}
-              </div>
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <input value={quickNewCat} onChange={(e) => setQuickNewCat(e.target.value)} placeholder="Add new category..." style={{ flex: 1, padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '0.78rem' }} />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!quickNewCat.trim()) return;
-                    const r = await fetch(`${apiPrefix}/api/admin/categories`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ name: quickNewCat.trim() }) });
-                    const j = await r.json();
-                    if (j.success) { setQuickNewCat(''); fetchSupporting(); }
-                  }}
-                  className="fem-btn fem-btn-outline"
-                  style={{ padding: '5px 10px', fontSize: '0.74rem' }}
-                >
-                  Add
+              {/* Status & schedule accordion */}
+              <div style={{ borderBottom: '1px solid #E5E7EB', padding: '12px 0' }}>
+                <button type="button" onClick={() => togglePanel('status')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
+                  <span>Status &amp; schedule</span>
+                  {openPanels.status ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
                 </button>
+                {openPanels.status && (
+                  <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Status</label>
+                    <select value={form.status} onChange={(e) => updateFormWithHistory((p) => ({ ...p, status: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
+                      <option value="draft">Draft</option>
+                      <option value="pending_review">Pending Review</option>
+                      <option value="scheduled">Scheduled</option>
+                      <option value="published">Published</option>
+                    </select>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Schedule (IST)</label>
+                    <input
+                      type="datetime-local"
+                      value={form.publish_date ? `${form.publish_date}T${form.publish_time || '09:00'}` : ''}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (!v) return updateFormWithHistory((p) => ({ ...p, publish_date: '', publish_time: '' }));
+                        const [dPart, tPart] = v.split('T');
+                        updateFormWithHistory((p) => ({ ...p, publish_date: dPart || '', publish_time: (tPart || '09:00').slice(0, 5) }));
+                      }}
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem', background: '#FFFFFF' }}
+                    />
+                  </div>
+                )}
               </div>
 
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Tags</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                {tags.map((t) => {
-                  const sel = form.tag_ids.includes(t.id);
-                  return (
-                    <button key={t.id} type="button" onClick={() => updateFormWithHistory((p) => ({ ...p, tag_ids: sel ? p.tag_ids.filter((x) => x !== t.id) : [...p.tag_ids, t.id] }))} style={{ padding: '3px 9px', borderRadius: '999px', fontSize: '0.74rem', border: sel ? 'none' : '1px solid #D1D5DB', background: sel ? '#6A1B9A' : '#FFFFFF', color: sel ? '#FFFFFF' : '#374151', cursor: 'pointer' }}>
-                      #{t.name}
-                    </button>
-                  );
-                })}
+              {/* Visibility & slug accordion */}
+              <div style={{ borderBottom: '1px solid #E5E7EB', padding: '12px 0' }}>
+                <button type="button" onClick={() => togglePanel('visibility')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
+                  <span>Visibility &amp; slug</span>
+                  {openPanels.visibility ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
+                </button>
+                {openPanels.visibility && (
+                  <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Visibility</label>
+                    <select value={form.visibility} onChange={(e) => updateFormWithHistory((p) => ({ ...p, visibility: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
+                      <option value="public">Public</option>
+                      <option value="members">Members Only</option>
+                    </select>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Format</label>
+                    <select value={form.format} onChange={(e) => updateFormWithHistory((p) => ({ ...p, format: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
+                      <option value="standard">Standard</option>
+                      <option value="video">Video</option>
+                      <option value="audio">Audio</option>
+                    </select>
+                    {form.format !== 'standard' && (
+                      <input type="url" value={form.media_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, media_url: e.target.value }))} placeholder={`${form.format} URL`} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    )}
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>URL Slug</label>
+                    <input type="text" value={form.slug} onChange={(e) => updateFormWithHistory((p) => ({ ...p, slug: e.target.value }))} placeholder="auto-generated-slug" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    <div style={{ fontSize: '0.72rem', color: '#6A1B9A', wordBreak: 'break-all' }}>https://fempreneur.club/posts/{form.slug || '...'}</div>
+                  </div>
+                )}
+              </div>
+
+              {/* Author, categories & tags accordion */}
+              <div style={{ padding: '12px 0' }}>
+                <button type="button" onClick={() => togglePanel('taxonomy')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
+                  <span>Author, categories &amp; tags</span>
+                  {openPanels.taxonomy ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
+                </button>
+                {openPanels.taxonomy && (
+                  <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Author</label>
+                    <select value={form.author_id} onChange={(e) => updateFormWithHistory((p) => ({ ...p, author_id: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}>
+                      <option value="">Current Admin</option>
+                      {authors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Categories</label>
+                    <input value={catSearch} onChange={(e) => setCatSearch(e.target.value)} placeholder="Filter categories..." style={{ padding: '7px 9px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.78rem' }} />
+                    <select value={form.primary_category_id} onChange={(e) => updateFormWithHistory((p) => ({ ...p, primary_category_id: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}>
+                      <option value="">Primary Category</option>
+                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                    <div style={{ maxHeight: '110px', overflowY: 'auto', display: 'grid', gap: '4px' }}>
+                      {categories.filter((c) => !catSearch || c.name.toLowerCase().includes(catSearch.toLowerCase())).map((c) => (
+                        <label key={c.id} style={{ display: 'flex', gap: '6px', fontSize: '0.8rem' }}>
+                          <input type="checkbox" checked={form.category_ids.includes(c.id)} onChange={() => updateFormWithHistory((p) => ({ ...p, category_ids: p.category_ids.includes(c.id) ? p.category_ids.filter((x) => x !== c.id) : [...p.category_ids, c.id] }))} />
+                          <span>{c.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <input value={quickNewCat} onChange={(e) => setQuickNewCat(e.target.value)} placeholder="Add new category..." style={{ flex: 1, padding: '6px 8px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.78rem' }} />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!quickNewCat.trim()) return;
+                          const r = await fetch(`${apiPrefix}/api/admin/categories`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ name: quickNewCat.trim() }) });
+                          const j = await r.json();
+                          if (j.success) { setQuickNewCat(''); fetchSupporting(); }
+                        }}
+                        className="fem-btn fem-btn-outline"
+                        style={{ padding: '5px 10px', fontSize: '0.74rem' }}
+                      >
+                        Add
+                      </button>
+                    </div>
+
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Tags</label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                      {tags.map((t) => {
+                        const sel = form.tag_ids.includes(t.id);
+                        return (
+                          <button key={t.id} type="button" onClick={() => updateFormWithHistory((p) => ({ ...p, tag_ids: sel ? p.tag_ids.filter((x) => x !== t.id) : [...p.tag_ids, t.id] }))} style={{ padding: '3px 9px', borderRadius: '999px', fontSize: '0.74rem', border: sel ? 'none' : '1px solid #D1D5DB', background: sel ? '#6A1B9A' : '#FFFFFF', color: sel ? '#FFFFFF' : '#374151', cursor: 'pointer' }}>
+                            #{t.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}
