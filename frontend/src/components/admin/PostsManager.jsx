@@ -1307,37 +1307,42 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                 )}
               </div>
 
-              {form.id && (
-                <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '12px' }}>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (!window.confirm('Move this post to Trash?')) return;
-                      const r = await fetch(`${apiPrefix}/api/admin/posts/${form.id}`, { method: 'DELETE', headers: authHeaders(true) });
-                      const j = await r.json();
-                      if (j.success) { showSuccess('Moved to Trash'); fetchPosts(); fetchCounts(); changeSection('all'); }
-                      else showError(j.message || 'Failed to move to trash');
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '9px 14px',
-                      borderRadius: '999px',
-                      border: '1.5px solid #FCA5A5',
-                      background: '#FFFFFF',
-                      color: '#DC2626',
-                      fontWeight: 700,
-                      fontSize: '0.82rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Trash2 size={14} /> <span>Move to Trash</span>
-                  </button>
-                </div>
-              )}
+              <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '12px' }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!window.confirm(form.id ? 'Move this post to Trash?' : 'Discard this unsaved draft?')) return;
+                    if (!form.id) {
+                      localStorage.removeItem('fem_post_autosave_new');
+                      setForm(emptyPostForm());
+                      setIsDirty(false);
+                      changeSection('all');
+                      return;
+                    }
+                    const r = await fetch(`${apiPrefix}/api/admin/posts/${form.id}`, { method: 'DELETE', headers: authHeaders(true) });
+                    const j = await r.json();
+                    if (j.success) { showSuccess('Moved to Trash'); fetchPosts(); fetchCounts(); changeSection('all'); }
+                    else showError(j.message || 'Failed to move to trash');
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '9px 14px',
+                    borderRadius: '999px',
+                    border: '1.5px solid #FCA5A5',
+                    background: '#FFFFFF',
+                    color: '#DC2626',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Trash2 size={14} /> <span>Move to Trash</span>
+                </button>
+              </div>
             </>
           )}
 
@@ -1453,16 +1458,6 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
         {/* Top Reference-Style Sticky Header Bar */}
         <div className="fem-editor-sticky-bar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => {
-                if (isDirty && !window.confirm('You have unsaved changes. Leave editor anyway?')) return;
-                changeSection('all');
-              }}
-              style={{ padding: '7px 14px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#111827', fontWeight: 600, fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
-            >
-              <ArrowLeft size={14} /> <span>Back</span>
-            </button>
             <span style={{ fontSize: '0.8rem', fontWeight: 700, whiteSpace: 'nowrap', color: saveIndicator === 'Saved' ? '#059669' : saveIndicator === 'Saving...' ? '#6A1B9A' : '#D97706' }}>
               {saveIndicator}
             </span>
@@ -2141,7 +2136,6 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
           { id: 'categories', label: 'Categories', icon: <FolderOpen size={14} /> },
           { id: 'tags', label: 'Tags', icon: <Tag size={14} /> },
           { id: 'media', label: 'Media', icon: <ImageIcon size={14} /> },
-          { id: 'revisions', label: 'Revisions', icon: <History size={14} /> },
         ].map((t) => {
           const isActive = section === t.id || (t.id === 'all' && (section === 'scheduled' || section === 'trash'));
           return (
@@ -2460,21 +2454,88 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
 
       {/* TAGS */}
       {section === 'tags' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px' }}>
-          <form onSubmit={async (e) => { e.preventDefault(); const r = await fetch(`${apiPrefix}/api/admin/tags`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(newTag) }); const j = await r.json(); if (j.success) { setNewTag({ name: '', slug: '' }); showSuccess('Tag created'); fetchSupporting(); } else showError(j.message); }} style={{ background: '#FFFFFF', padding: '18px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '10px', alignSelf: 'start' }}>
-            <h4 style={{ margin: 0 }}>Add Tag</h4>
-            <input required value={newTag.name} onChange={(e) => setNewTag({ ...newTag, name: e.target.value })} placeholder="Tag Name *" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-            <input value={newTag.slug} onChange={(e) => setNewTag({ ...newTag, slug: e.target.value })} placeholder="Slug (optional)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-            <button type="submit" className="fem-btn fem-btn-gold">Create Tag</button>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: '20px', alignItems: 'start' }}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const r = await fetch(`${apiPrefix}/api/admin/tags`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(newTag) });
+              const j = await r.json();
+              if (j.success) {
+                setNewTag({ name: '', slug: '' });
+                showSuccess('Tag created');
+                fetchSupporting();
+              } else {
+                showError(j.message || 'Failed to create tag');
+              }
+            }}
+            style={{ background: '#FFFFFF', padding: '22px', borderRadius: '16px', border: '1px solid #E5E7EB', display: 'grid', gap: '12px', alignSelf: 'start' }}
+          >
+            <h3 style={{ margin: '0 0 2px', fontSize: '1.08rem', fontWeight: 800, color: '#111827' }}>Add New Tag</h3>
+
+            <div style={{ display: 'grid', gap: '5px' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Name</label>
+              <input required value={newTag.name} onChange={(e) => setNewTag({ ...newTag, name: e.target.value })} placeholder="e.g. Networking" style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem' }} />
+            </div>
+
+            <div style={{ display: 'grid', gap: '5px' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Slug (optional)</label>
+              <input value={newTag.slug} onChange={(e) => setNewTag({ ...newTag, slug: e.target.value })} placeholder="e.g. networking" style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem' }} />
+            </div>
+
+            <button
+              type="submit"
+              style={{
+                marginTop: '4px',
+                padding: '10px 18px',
+                borderRadius: '999px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                boxShadow: '0 4px 12px rgba(106,27,154,0.22)',
+              }}
+            >
+              <PlusCircle size={15} /> <span>Add Tag</span>
+            </button>
           </form>
-          <div className="fem-table-container">
-            <table className="fem-clean-table">
-              <thead><tr><th>NAME</th><th>SLUG</th><th>POSTS</th><th style={{ textAlign: 'right' }}>ACTION</th></tr></thead>
+
+          <div className="fem-table-container" style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E5E7EB', overflowX: 'auto', alignSelf: 'start' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Tag size={17} color="#6A1B9A" />
+              <span style={{ fontWeight: 800, fontSize: '1.02rem', color: '#111827' }}>Tags ({tags.length})</span>
+            </div>
+            <table className="fem-clean-table" style={{ width: '100%' }}>
+              <thead>
+                <tr style={{ background: '#F8FAFC' }}>
+                  <th>NAME</th>
+                  <th>SLUG</th>
+                  <th>POSTS</th>
+                  <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                </tr>
+              </thead>
               <tbody>
-                {tags.map((t) => (
+                {tags.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} style={{ padding: '36px 16px', textAlign: 'center', color: '#6B7280', fontSize: '0.88rem' }}>
+                      No tags yet.
+                    </td>
+                  </tr>
+                ) : tags.map((t) => (
                   <tr key={t.id}>
-                    <td><strong>#{t.name}</strong></td><td>{t.slug}</td><td>{t.post_count || 0}</td>
-                    <td style={{ textAlign: 'right' }}><button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/tags/${t.id}`, { method: 'DELETE', headers: authHeaders(false) }); fetchSupporting(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }}><Trash2 size={13} /></button></td>
+                    <td><strong>#{t.name}</strong></td>
+                    <td style={{ color: '#6B7280' }}>{t.slug}</td>
+                    <td>{t.post_count || 0}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/tags/${t.id}`, { method: 'DELETE', headers: authHeaders(false) }); fetchSupporting(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }}>
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
