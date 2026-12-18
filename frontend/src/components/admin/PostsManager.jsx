@@ -250,7 +250,7 @@ function ContentEditableField({ id, html, syncKey, placeholder, style, onBlurHtm
       onKeyDown={onKeyDown}
       onPaste={onPaste}
       onMouseUp={onMouseUp}
-      style={style}
+      style={{ maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word', ...style }}
     />
   );
 }
@@ -836,6 +836,13 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
           nextBlocks.splice(targetIdx, 0, { id, type, data: blockData });
         }
       }
+      if (type !== 'paragraph' && nextBlocks[targetIdx + 1]?.type !== 'paragraph') {
+        nextBlocks.splice(targetIdx + 1, 0, {
+          id: `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-p`,
+          type: 'paragraph',
+          data: { html: '', align: 'left', color: '#111827' },
+        });
+      }
       return { ...prev, blocks: nextBlocks };
     });
 
@@ -843,6 +850,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     setSlashMenuIdx(null);
     setSlashQuery('');
     scrollAndSelectBlock(id, targetIdx, type === 'image' || type === 'image_text');
+    if (type === 'image_text') {
+      setTimeout(() => {
+        document.getElementById(`fem-block-rt-${targetIdx + 1}`)?.focus();
+      }, 90);
+    }
     if (type === 'image') {
       setMediaPickerTarget({ insertOrReplaceIdx: targetIdx });
     }
@@ -902,9 +914,26 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
           next.splice(resolvedIdx, 0, newImgBlock);
         }
       }
+      if (next[resolvedIdx + 1]?.type !== 'paragraph') {
+        next.splice(resolvedIdx + 1, 0, {
+          id: `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-p`,
+          type: 'paragraph',
+          data: { html: '', align: 'left', color: '#111827' },
+        });
+      }
       return { ...prev, blocks: next };
     });
     scrollAndSelectBlock(id, resolvedIdx, true);
+    if (targetIdx === null) {
+      setTimeout(() => {
+        const belowEl = document.getElementById(`fem-block-rt-${resolvedIdx + 1}`);
+        if (belowEl) {
+          belowEl.focus();
+          lastCursorBlockRef.current = resolvedIdx + 1;
+          setSelectedBlockIdx(resolvedIdx + 1);
+        }
+      }, 100);
+    }
   };
 
   const convertSelectionToHeading = (idx, level) => {
@@ -1617,7 +1646,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
               </div>
             )}
 
-            <div style={{ background: '#FFFFFF', padding: '24px 24px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '14px' }}>
+            <div style={{ background: '#FFFFFF', padding: '24px 24px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '14px', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
               <div>
                 <textarea
                   ref={titleTextareaRef}
@@ -1643,7 +1672,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
               />
 
               {/* Unified Reference-Style Formatting & Quick-Insert Toolbar */}
-              <div style={{ padding: '10px 12px', borderRadius: '14px', border: '1px solid #E5E7EB', background: '#FFFFFF', boxShadow: '0 2px 8px rgba(17,24,39,0.03)', display: 'grid', gap: '8px', position: 'relative' }}>
+              <div style={{ padding: '10px 12px', borderRadius: '14px', border: '1px solid #E5E7EB', background: '#FFFFFF', boxShadow: '0 2px 8px rgba(17,24,39,0.03)', display: 'grid', gap: '8px', position: 'relative', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '5px' }}>
                   <select
                     value={activeBlock?.type === 'heading' ? `h${activeBlock.data?.level || 2}` : (activeBlock?.type || 'paragraph')}
@@ -1809,13 +1838,15 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                         }
                       }}
                       style={{
-                        padding: block.type === 'paragraph' && form.blocks.length === 1 ? '4px 0' : '8px 10px',
+                        padding: (block.type === 'paragraph' && form.blocks.length === 1) || block.type === 'image' || block.type === 'image_text' ? '4px 0' : '8px 10px',
                         borderRadius: '10px',
-                        border: block.type === 'paragraph' && !isSel ? '1px solid transparent' : (isSel && block.type !== 'paragraph' ? '1.5px solid #6A1B9A' : '1px solid transparent'),
-                        background: block.type !== 'paragraph' && isSel ? '#FAF5FF' : 'transparent',
+                        border: block.type === 'paragraph' || block.type === 'image' || block.type === 'image_text' || !isSel ? '1px solid transparent' : '1.5px solid #6A1B9A',
+                        background: block.type !== 'paragraph' && block.type !== 'image' && block.type !== 'image_text' && isSel ? '#FAF5FF' : 'transparent',
                         display: 'grid',
                         gap: '6px',
                         position: 'relative',
+                        minWidth: 0,
+                        maxWidth: '100%',
                       }}
                     >
                       {(block.type !== 'paragraph' || form.blocks.length > 1) && (
@@ -1834,7 +1865,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                       )}
 
                       {block.type === 'paragraph' && (
-                        <div style={{ position: 'relative' }}>
+                        <div style={{ position: 'relative', minWidth: 0, maxWidth: '100%' }}>
                           <ContentEditableField
                             id={`fem-block-rt-${idx}`}
                             html={block.data.html || ''}
@@ -2243,6 +2274,31 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                         </div>
                       );
                   })}
+                    <div
+                      onClick={() => {
+                        const lastIdx = form.blocks.length - 1;
+                        if (lastIdx >= 0 && form.blocks[lastIdx]?.type === 'paragraph') {
+                          lastCursorBlockRef.current = lastIdx;
+                          setSelectedBlockIdx(lastIdx);
+                          setImageToolbarOpenIdx(null);
+                          document.getElementById(`fem-block-rt-${lastIdx}`)?.focus();
+                        } else {
+                          const pId = `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-p`;
+                          const newIdx = form.blocks.length;
+                          updateFormWithHistory((prev) => ({
+                            ...prev,
+                            blocks: [...prev.blocks, { id: pId, type: 'paragraph', data: { html: '', align: 'left', color: '#111827' } }],
+                          }));
+                          setTimeout(() => {
+                            lastCursorBlockRef.current = newIdx;
+                            setSelectedBlockIdx(newIdx);
+                            setImageToolbarOpenIdx(null);
+                            document.getElementById(`fem-block-rt-${newIdx}`)?.focus();
+                          }, 40);
+                        }
+                      }}
+                      style={{ minHeight: '90px', cursor: 'text' }}
+                    />
                     </div>
               </div>
             </div>
