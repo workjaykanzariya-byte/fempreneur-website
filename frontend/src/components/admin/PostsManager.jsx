@@ -7,7 +7,7 @@ import {
   Bold, Italic, Underline, Strikethrough, Link as LinkIcon,
   AlignLeft, AlignCenter, AlignRight, RotateCcw, ExternalLink,
   Loader2, FolderOpen, X, AlertTriangle, ChevronDown, ChevronRight,
-  List, ListOrdered, Quote, Palette, Send
+  List, ListOrdered, Quote, Palette, Columns2, Table2, MousePointerClick
 } from 'lucide-react';
 
 const BRAND_COLORS = [
@@ -309,6 +309,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   const [previewMode, setPreviewMode] = useState(null); // null | 'desktop' | 'tablet' | 'mobile'
   const [showPublishChecklist, setShowPublishChecklist] = useState(false);
   const [mediaPickerTarget, setMediaPickerTarget] = useState(null);
+  const [selectedMediaPreview, setSelectedMediaPreview] = useState(null);
   const [imageToolbarOpenIdx, setImageToolbarOpenIdx] = useState(null);
   const [selectionToolbar, setSelectionToolbar] = useState(null); // { idx, top, left }
   const [externalSyncNonce, setExternalSyncNonce] = useState(0);
@@ -845,7 +846,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     }
   };
 
-  const insertOrUpdateImageBlock = (targetIdx, mediaItem) => {
+  const insertOrUpdateImageBlock = (targetIdx, mediaItem, overrides = {}) => {
     const id = form.blocks[targetIdx]?.id || `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     updateFormWithHistory((prev) => {
       const next = [...prev.blocks];
@@ -853,12 +854,25 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
       if (existing && existing.type === 'image') {
         next[targetIdx] = {
           ...existing,
-          data: { ...existing.data, mediaId: mediaItem.id, url: mediaItem.url, alt: mediaItem.alt_text || existing.data.alt || '' },
+          data: {
+            ...existing.data,
+            mediaId: mediaItem.id,
+            url: mediaItem.url,
+            alt: overrides.alt !== undefined ? overrides.alt : (mediaItem.alt_text || existing.data.alt || ''),
+            caption: overrides.caption !== undefined ? overrides.caption : (mediaItem.caption || existing.data.caption || ''),
+            align: overrides.align || existing.data.align || 'center',
+          },
         };
       } else if (existing && existing.type === 'image_text') {
         next[targetIdx] = {
           ...existing,
-          data: { ...existing.data, mediaId: mediaItem.id, imageUrl: mediaItem.url, alt: mediaItem.alt_text || existing.data.alt || '' },
+          data: {
+            ...existing.data,
+            mediaId: mediaItem.id,
+            imageUrl: mediaItem.url,
+            alt: overrides.alt !== undefined ? overrides.alt : (mediaItem.alt_text || existing.data.alt || ''),
+            caption: overrides.caption !== undefined ? overrides.caption : (mediaItem.caption || existing.data.caption || ''),
+          },
         };
       } else {
         const cursorIdx = Math.min(Math.max(0, lastCursorBlockRef.current), next.length - 1);
@@ -866,7 +880,15 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
         next.splice(insertAt, 0, {
           id,
           type: 'image',
-          data: { mediaId: mediaItem.id, url: mediaItem.url, alt: mediaItem.alt_text || '', caption: mediaItem.caption || '', linkUrl: '', align: 'center', width: 100 },
+          data: {
+            mediaId: mediaItem.id,
+            url: mediaItem.url,
+            alt: overrides.alt ?? mediaItem.alt_text ?? '',
+            caption: overrides.caption ?? mediaItem.caption ?? '',
+            linkUrl: '',
+            align: overrides.align || 'center',
+            width: 100,
+          },
         });
         targetIdx = insertAt;
       }
@@ -1612,120 +1634,110 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
 
               {/* Unified Reference-Style Formatting & Quick-Insert Toolbar */}
               <div style={{ padding: '10px 12px', borderRadius: '14px', border: '1px solid #E5E7EB', background: '#FFFFFF', boxShadow: '0 2px 8px rgba(17,24,39,0.03)', display: 'grid', gap: '8px', position: 'relative' }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '5px' }}>
-                    <select
-                      value={activeBlock?.type === 'heading' ? `h${activeBlock.data?.level || 2}` : (activeBlock?.type || 'paragraph')}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val.startsWith('h')) {
-                          convertSelectionToHeading(selectedBlockIdx, Number(val.slice(1)));
-                        } else {
-                          addBlock(val);
-                        }
-                      }}
-                      style={{ padding: '6px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600, color: '#111827' }}
-                    >
-                      <option value="paragraph">Paragraph</option>
-                      <option value="h2">Heading 2</option>
-                      <option value="h3">Heading 3</option>
-                      <option value="h4">Heading 4</option>
-                      <option value="list">Bulleted List</option>
-                      <option value="ordered_list">Numbered List</option>
-                      <option value="quote">Quote</option>
-                      <option value="code">Code</option>
-                    </select>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'bold')} style={{ padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Bold"><Bold size={14} /></button>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'italic')} style={{ padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Italic"><Italic size={14} /></button>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'underline')} style={{ padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Underline"><Underline size={14} /></button>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'strikeThrough')} style={{ padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Strike"><Strikethrough size={14} /></button>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { const u = window.prompt('Enter link URL:'); if (u) execInlineFormat(selectedBlockIdx, 'createLink', u); }} style={{ padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Link"><LinkIcon size={14} /></button>
-                    <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'left' })} style={{ padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Left"><AlignLeft size={14} /></button>
-                    <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'center' })} style={{ padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Center"><AlignCenter size={14} /></button>
-                    <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'right' })} style={{ padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Right"><AlignRight size={14} /></button>
-                    <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '6px 10px', border: '1px solid #E5E7EB', borderRadius: '8px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
-                      <ListTree size={14} /> <span>Outline</span>
-                    </button>
-                    <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'bold')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Bold"><Bold size={14} /></button>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'italic')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Italic"><Italic size={14} /></button>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'underline')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Underline"><Underline size={14} /></button>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'strikeThrough')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Strike"><Strikethrough size={14} /></button>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { const u = window.prompt('Enter link URL:'); if (u) execInlineFormat(selectedBlockIdx, 'createLink', u); }} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Link"><LinkIcon size={14} /></button>
-                    <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
-                    <button type="button" onClick={() => addBlock('list')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Bulleted List"><List size={14} /></button>
-                    <button type="button" onClick={() => addBlock('ordered_list')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Numbered List"><ListOrdered size={14} /></button>
-                    <button type="button" onClick={() => addBlock('quote')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Quote"><Quote size={14} /></button>
-                    <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
-                    <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'left' })} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Left"><AlignLeft size={14} /></button>
-                    <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'center' })} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Center"><AlignCenter size={14} /></button>
-                    <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'right' })} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Right"><AlignRight size={14} /></button>
-                    <div style={{ position: 'relative' }}>
-                      <button type="button" onClick={() => setShowColorPopover((v) => !v)} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Text Color"><Palette size={14} /></button>
-                      {showColorPopover && (
-                        <div style={{ position: 'absolute', top: '38px', right: 0, background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '10px', boxShadow: '0 10px 24px rgba(0,0,0,0.12)', padding: '8px', display: 'flex', gap: '6px', zIndex: 55 }}>
-                          {BRAND_COLORS.map((bc) => (
-                            <button
-                              key={bc.value}
-                              type="button"
-                              onClick={() => { updateBlock(selectedBlockIdx, { color: bc.value }); setShowColorPopover(false); }}
-                              title={bc.label}
-                              style={{ width: '22px', height: '22px', borderRadius: '50%', background: bc.value, border: activeBlock?.data?.color === bc.value ? '2px solid #6A1B9A' : '1px solid #D1D5DB', cursor: 'pointer' }}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-                    <button type="button" onClick={() => addBlock('image')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
-                      <ImageIcon size={13} /> <span>Add media</span>
-                    </button>
-                    <button type="button" onClick={() => addBlock('image_text')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}>
-                      Image with text
-                    </button>
-                    <button type="button" onClick={() => addBlock('table')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}>
-                      Table
-                    </button>
-                    <button type="button" onClick={() => addBlock('button')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}>
-                      Button
-                    </button>
-                    <button type="button" onClick={() => addBlock('separator')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}>
-                      — Separator
-                    </button>
-                    <div style={{ position: 'relative' }}>
-                      <button type="button" onClick={() => setShowInserter((v) => !v)} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #DDD6FE', background: '#FAF5FF', color: '#6A1B9A', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                        <PlusCircle size={13} /> <span>All blocks</span>
-                      </button>
-                      {showInserter && (
-                        <div style={{ position: 'absolute', top: '36px', left: 0, width: '320px', maxHeight: '380px', overflowY: 'auto', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', boxShadow: '0 16px 36px rgba(0,0,0,0.14)', padding: '12px', zIndex: 55 }}>
-                          {['Text', 'Media', 'Layout'].map((grp) => (
-                            <div key={grp} style={{ marginBottom: '10px' }}>
-                              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6A1B9A', textTransform: 'uppercase', marginBottom: '6px' }}>{grp} Blocks</div>
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                                {BLOCK_CATALOG.filter((b) => b.group === grp).map((b) => (
-                                  <button
-                                    key={b.type}
-                                    type="button"
-                                    onClick={() => addBlock(b.type)}
-                                    style={{ textAlign: 'left', padding: '7px 9px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FAFAFC', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
-                                  >
-                                    {b.label}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '5px 10px', border: '1px solid #E5E7EB', borderRadius: '999px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.76rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
-                      <ListTree size={13} /> <span>Outline</span>
-                    </button>
-                    <button type="button" disabled={!undoStack.length} onClick={handleUndo} style={{ padding: '5px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Undo (Ctrl+Z)"><Undo2 size={13} /></button>
-                    <button type="button" disabled={!redoStack.length} onClick={handleRedo} style={{ padding: '5px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Redo (Ctrl+Y)"><Redo2 size={13} /></button>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '5px' }}>
+                  <select
+                    value={activeBlock?.type === 'heading' ? `h${activeBlock.data?.level || 2}` : (activeBlock?.type || 'paragraph')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val.startsWith('h')) {
+                        convertSelectionToHeading(selectedBlockIdx, Number(val.slice(1)));
+                      } else {
+                        addBlock(val);
+                      }
+                    }}
+                    style={{ padding: '6px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600, color: '#111827' }}
+                  >
+                    <option value="paragraph">Paragraph</option>
+                    <option value="h2">Heading 2</option>
+                    <option value="h3">Heading 3</option>
+                    <option value="h4">Heading 4</option>
+                    <option value="list">Bulleted List</option>
+                    <option value="ordered_list">Numbered List</option>
+                    <option value="quote">Quote</option>
+                    <option value="code">Code</option>
+                  </select>
+                  <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'bold')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Bold"><Bold size={14} /></button>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'italic')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Italic"><Italic size={14} /></button>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'underline')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Underline"><Underline size={14} /></button>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'strikeThrough')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Strikethrough"><Strikethrough size={14} /></button>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { const u = window.prompt('Enter link URL:'); if (u) execInlineFormat(selectedBlockIdx, 'createLink', u); }} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Insert Link"><LinkIcon size={14} /></button>
+                  <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
+                  <button type="button" onClick={() => addBlock('list')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Bullet List"><List size={14} /></button>
+                  <button type="button" onClick={() => addBlock('ordered_list')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Numbered List"><ListOrdered size={14} /></button>
+                  <button type="button" onClick={() => addBlock('quote')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Blockquote"><Quote size={14} /></button>
+                  <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
+                  <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'left' })} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Left"><AlignLeft size={14} /></button>
+                  <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'center' })} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Center"><AlignCenter size={14} /></button>
+                  <button type="button" onClick={() => updateBlock(selectedBlockIdx, { align: 'right' })} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Align Right"><AlignRight size={14} /></button>
+                  <div style={{ position: 'relative' }}>
+                    <button type="button" onClick={() => setShowColorPopover((v) => !v)} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Text Color"><Palette size={14} /></button>
+                    {showColorPopover && (
+                      <div style={{ position: 'absolute', top: '38px', right: 0, background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '10px', boxShadow: '0 10px 24px rgba(0,0,0,0.12)', padding: '8px', display: 'flex', gap: '6px', zIndex: 55 }}>
+                        {BRAND_COLORS.map((bc) => (
+                          <button
+                            key={bc.value}
+                            type="button"
+                            onClick={() => { updateBlock(selectedBlockIdx, { color: bc.value }); setShowColorPopover(false); }}
+                            title={bc.label}
+                            style={{ width: '22px', height: '22px', borderRadius: '50%', background: bc.value, border: activeBlock?.data?.color === bc.value ? '2px solid #6A1B9A' : '1px solid #D1D5DB', cursor: 'pointer' }}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                  <button type="button" onClick={() => addBlock('image')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                    <ImageIcon size={13} /> <span>Add media</span>
+                  </button>
+                  <button type="button" onClick={() => addBlock('image_text')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                    <Columns2 size={13} /> <span>Image with text</span>
+                  </button>
+                  <button type="button" onClick={() => addBlock('table')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                    <Table2 size={13} /> <span>Table</span>
+                  </button>
+                  <button type="button" onClick={() => addBlock('button')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                    <MousePointerClick size={13} /> <span>Button</span>
+                  </button>
+                  <button type="button" onClick={() => addBlock('separator')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}>
+                    — Separator
+                  </button>
+                  <div style={{ position: 'relative' }}>
+                    <button type="button" onClick={() => setShowInserter((v) => !v)} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #DDD6FE', background: '#FAF5FF', color: '#6A1B9A', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                      <PlusCircle size={13} /> <span>All blocks</span>
+                    </button>
+                    {showInserter && (
+                      <div style={{ position: 'absolute', top: '36px', left: 0, width: '320px', maxHeight: '380px', overflowY: 'auto', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', boxShadow: '0 16px 36px rgba(0,0,0,0.14)', padding: '12px', zIndex: 55 }}>
+                        {['Text', 'Media', 'Layout'].map((grp) => (
+                          <div key={grp} style={{ marginBottom: '10px' }}>
+                            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6A1B9A', textTransform: 'uppercase', marginBottom: '6px' }}>{grp} Blocks</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                              {BLOCK_CATALOG.filter((b) => b.group === grp).map((b) => (
+                                <button
+                                  key={b.type}
+                                  type="button"
+                                  onClick={() => addBlock(b.type)}
+                                  style={{ textAlign: 'left', padding: '7px 9px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FAFAFC', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                  {b.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '5px 10px', border: '1px solid #E5E7EB', borderRadius: '999px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.76rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
+                    <ListTree size={13} /> <span>Outline</span>
+                  </button>
+                  <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
+                  <button type="button" disabled={!undoStack.length} onClick={handleUndo} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Undo (Ctrl+Z)"><Undo2 size={13} /></button>
+                  <button type="button" disabled={!redoStack.length} onClick={handleRedo} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Redo (Ctrl+Y)"><Redo2 size={13} /></button>
+                </div>
+              </div>
 
                 {/* Blocks Canvas */}
                 <div style={{ display: 'grid', gap: '12px', marginTop: '8px' }}>
@@ -2143,55 +2155,122 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
             </div>
           )}
 
-          {/* Media Picker Modal */}
+          {/* Media Picker Modal with Upload Progress & Preview Before Insertion */}
           {mediaPickerTarget !== null && (
-            <div className="fem-modal-backdrop" onClick={() => setMediaPickerTarget(null)}>
-              <div className="fem-modal-box" style={{ maxWidth: '680px', width: '92%', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="fem-modal-backdrop" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }}>
+              <div className="fem-modal-box" style={{ maxWidth: '760px', width: '94%', padding: '22px' }} onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <h3 style={{ margin: 0 }}>Select Media</h3>
-                  <button type="button" onClick={() => setMediaPickerTarget(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
+                  <h3 style={{ margin: 0, fontWeight: 800 }}>Select or Upload Media</h3>
+                  <button type="button" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
                 </div>
-                <label className="fem-btn fem-btn-gold" style={{ cursor: 'pointer', display: 'inline-flex', gap: '6px', marginBottom: '12px' }}>
-                  <Upload size={14} /> <span>Upload New</span>
-                  <input
-                    type="file"
-                    hidden
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const m = await handleUploadMedia(f);
-                      if (m && typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
-                        const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
-                        insertOrUpdateImageBlock(idxToUse, m);
-                        setMediaPickerTarget(null);
-                      }
-                    }}
-                  />
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '10px', maxHeight: '340px', overflowY: 'auto' }}>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                  <label className="fem-btn fem-btn-gold" style={{ cursor: uploadingMedia ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploadingMedia ? 0.7 : 1 }}>
+                    {uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                    <span>{uploadingMedia ? 'Uploading image...' : 'Upload from Computer'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingMedia}
+                      hidden
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const m = await handleUploadMedia(f);
+                        if (m) {
+                          setSelectedMediaPreview({ media: m, alt: m.alt_text || '', caption: m.caption || '', align: 'center' });
+                        }
+                      }}
+                    />
+                  </label>
+                  <span style={{ fontSize: '0.78rem', color: '#6B7280' }}>
+                    Select any image below or upload a new one to preview before inserting.
+                  </span>
+                </div>
+
+                {selectedMediaPreview ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 1fr) 1fr', gap: '16px', padding: '14px', borderRadius: '12px', border: '1px solid #DDD6FE', background: '#FAF5FF', marginBottom: '14px', alignItems: 'start' }}>
+                    <img
+                      src={resolvePhotoUrl(selectedMediaPreview.media.url)}
+                      alt={selectedMediaPreview.alt || ''}
+                      style={{ width: '100%', maxHeight: '210px', objectFit: 'contain', borderRadius: '10px', background: '#FFFFFF' }}
+                    />
+                    <div style={{ display: 'grid', gap: '8px' }}>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A' }}>Image Preview &amp; Properties</div>
+                      <input
+                        type="text"
+                        value={selectedMediaPreview.alt}
+                        onChange={(e) => setSelectedMediaPreview((p) => ({ ...p, alt: e.target.value }))}
+                        placeholder="Alt text (for accessibility & SEO)"
+                        style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.8rem', background: '#FFFFFF' }}
+                      />
+                      <input
+                        type="text"
+                        value={selectedMediaPreview.caption}
+                        onChange={(e) => setSelectedMediaPreview((p) => ({ ...p, caption: e.target.value }))}
+                        placeholder="Caption (optional)"
+                        style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.8rem', background: '#FFFFFF' }}
+                      />
+                      {typeof mediaPickerTarget === 'object' && (
+                        <select
+                          value={selectedMediaPreview.align}
+                          onChange={(e) => setSelectedMediaPreview((p) => ({ ...p, align: e.target.value }))}
+                          style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.8rem', background: '#FFFFFF' }}
+                        >
+                          <option value="center">Align: Centre</option>
+                          <option value="left">Align: Left</option>
+                          <option value="right">Align: Right</option>
+                          <option value="full">Align: Full Width</option>
+                        </select>
+                      )}
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const { media: m, alt, caption, align } = selectedMediaPreview;
+                            if (mediaPickerTarget === 'featured') {
+                              updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url, featured_image_alt: alt }));
+                            } else if (mediaPickerTarget === 'social') {
+                              updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: m.id, social_image_url: m.url } }));
+                            } else if (mediaPickerTarget === 'gallery') {
+                              updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption: caption || m.caption || '' }] }));
+                            } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
+                              const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
+                              insertOrUpdateImageBlock(idxToUse, m, { alt, caption, align });
+                            } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.blockGalleryIdx !== undefined) {
+                              const gi = mediaPickerTarget.blockGalleryIdx;
+                              const curr = form.blocks[gi]?.data?.images || [];
+                              updateBlock(gi, { images: [...curr, { mediaId: m.id, url: m.url, alt }] });
+                            }
+                            setSelectedMediaPreview(null);
+                            setMediaPickerTarget(null);
+                          }}
+                          className="fem-btn fem-btn-gold"
+                          style={{ flex: 1, fontSize: '0.82rem' }}
+                        >
+                          Insert Image
+                        </button>
+                        <button type="button" onClick={() => setSelectedMediaPreview(null)} className="fem-btn fem-btn-outline" style={{ fontSize: '0.8rem' }}>
+                          Back
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '10px', maxHeight: '280px', overflowY: 'auto' }}>
                   {mediaList.filter((m) => m.media_type === 'image').map((m) => (
                     <div
                       key={m.id}
-                      onClick={() => {
-                        if (mediaPickerTarget === 'featured') {
-                          updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url }));
-                        } else if (mediaPickerTarget === 'social') {
-                          updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: m.id, social_image_url: m.url } }));
-                        } else if (mediaPickerTarget === 'gallery') {
-                          updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption: m.caption || '' }] }));
-                        } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
-                          const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
-                          insertOrUpdateImageBlock(idxToUse, m);
-                        } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.blockGalleryIdx !== undefined) {
-                          const gi = mediaPickerTarget.blockGalleryIdx;
-                          const curr = form.blocks[gi]?.data?.images || [];
-                          updateBlock(gi, { images: [...curr, { mediaId: m.id, url: m.url, alt: m.alt_text || '' }] });
-                        }
-                        setMediaPickerTarget(null);
+                      onClick={() => setSelectedMediaPreview({ media: m, alt: m.alt_text || '', caption: m.caption || '', align: 'center' })}
+                      style={{
+                        cursor: 'pointer',
+                        border: selectedMediaPreview?.media?.id === m.id ? '2px solid #6A1B9A' : '1px solid #E5E7EB',
+                        borderRadius: '8px',
+                        overflow: 'hidden',
                       }}
-                      style={{ cursor: 'pointer', border: '1px solid #E5E7EB', borderRadius: '8px', overflow: 'hidden' }}
                     >
-                      <img src={resolvePhotoUrl(m.thumbnail_url || m.url)} alt="" style={{ width: '100%', height: '90px', objectFit: 'cover' }} />
+                      <img src={resolvePhotoUrl(m.thumbnail_url || m.url)} alt={m.alt_text || ''} style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
                     </div>
                   ))}
                 </div>
