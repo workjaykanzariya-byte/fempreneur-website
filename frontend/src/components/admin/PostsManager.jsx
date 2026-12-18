@@ -350,6 +350,18 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   const showSuccess = (msg) => { setErrorMsg(''); setNotice(msg); };
   const showError = (msg) => { setNotice(''); setErrorMsg(msg); };
 
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(''), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!errorMsg) return undefined;
+    const t = setTimeout(() => setErrorMsg(''), 6000);
+    return () => clearTimeout(t);
+  }, [errorMsg]);
+
   const updateFormWithHistory = useCallback((updater) => {
     setForm((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
@@ -536,6 +548,16 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   }, [section, form, apiPrefix, authHeaders]);
 
   const handleSavePost = useCallback(async (mode = 'draft') => {
+    if (!form.title.trim()) {
+      showError('Post Title is required.');
+      titleTextareaRef.current?.focus();
+      return;
+    }
+    if (!form.subtitle.trim()) {
+      showError('Post Subtitle is required.');
+      document.getElementById('fem-post-subtitle-input')?.focus();
+      return;
+    }
     setSaving(true);
     setSaveIndicator('Saving...');
     try {
@@ -1552,17 +1574,20 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
               <textarea
                 ref={titleTextareaRef}
                 rows={1}
+                required
                 value={form.title}
                 onChange={(e) => updateFormWithHistory((p) => ({ ...p, title: e.target.value }))}
-                placeholder="Add Post Title..."
-                style={{ width: '100%', border: 'none', borderBottom: '1px solid #F3F4F6', padding: '8px 0', fontSize: 'clamp(1.35rem, 2.6vw, 1.85rem)', lineHeight: 1.28, fontWeight: 800, color: '#111827', outline: 'none', resize: 'none', overflow: 'hidden', background: 'transparent' }}
+                placeholder="Add Post Title... *"
+                style={{ width: '100%', border: 'none', borderBottom: !form.title.trim() && errorMsg ? '1.5px solid #DC2626' : '1px solid #F3F4F6', padding: '8px 0', fontSize: 'clamp(1.35rem, 2.6vw, 1.85rem)', lineHeight: 1.28, fontWeight: 800, color: '#111827', outline: 'none', resize: 'none', overflow: 'hidden', background: 'transparent' }}
               />
               <input
+                id="fem-post-subtitle-input"
                 type="text"
+                required
                 value={form.subtitle}
                 onChange={(e) => updateFormWithHistory((p) => ({ ...p, subtitle: e.target.value }))}
-                placeholder="Add a subtitle"
-                style={{ width: '100%', border: 'none', borderBottom: '1px solid #F3F4F6', padding: '4px 0 12px', fontSize: '1.05rem', fontWeight: 500, color: '#6B7280', outline: 'none' }}
+                placeholder="Add a subtitle *"
+                style={{ width: '100%', border: 'none', borderBottom: !form.subtitle.trim() && errorMsg ? '1.5px solid #DC2626' : '1px solid #F3F4F6', padding: '4px 0 12px', fontSize: '1.05rem', fontWeight: 500, color: '#6B7280', outline: 'none' }}
               />
 
               {/* Unified Reference-Style Formatting & Quick-Insert Toolbar */}
@@ -2046,7 +2071,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
             <div className="fem-modal-box" style={{ maxWidth: '460px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
               <h3 style={{ margin: '0 0 10px' }}>Publish Checklist</h3>
               <div style={{ display: 'grid', gap: '6px', marginBottom: '14px' }}>
-                {!form.title.trim() && <div style={{ color: '#DC2626', fontSize: '0.84rem', fontWeight: 700 }}><AlertTriangle size={14} /> Title is required before publishing.</div>}
+                {!form.title.trim() && <div style={{ color: '#DC2626', fontSize: '0.84rem', fontWeight: 700 }}><AlertTriangle size={14} /> Title is required.</div>}
+                {!form.subtitle.trim() && <div style={{ color: '#DC2626', fontSize: '0.84rem', fontWeight: 700 }}><AlertTriangle size={14} /> Subtitle is required.</div>}
                 {words === 0 && <div style={{ color: '#DC2626', fontSize: '0.84rem', fontWeight: 700 }}><AlertTriangle size={14} /> Content is required before publishing.</div>}
                 {seoChecks.filter((c) => !c.ok).map((c, i) => (
                   <div key={i} style={{ color: '#D97706', fontSize: '0.8rem' }}>Warning: {c.label}</div>
@@ -2055,9 +2081,9 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                 <button type="button" onClick={() => setShowPublishChecklist(false)} className="fem-btn fem-btn-outline">Cancel</button>
                 {form.publish_date && (
-                  <button type="button" disabled={!form.title.trim() || words === 0} onClick={() => handleSavePost('scheduled')} className="fem-btn fem-btn-outline">Schedule</button>
+                  <button type="button" disabled={!form.title.trim() || !form.subtitle.trim() || words === 0} onClick={() => handleSavePost('scheduled')} className="fem-btn fem-btn-outline">Schedule</button>
                 )}
-                <button type="button" disabled={!form.title.trim() || words === 0} onClick={() => handleSavePost(form.status === 'published' ? 'update_published' : 'publish')} className="fem-btn fem-btn-gold">
+                <button type="button" disabled={!form.title.trim() || !form.subtitle.trim() || words === 0} onClick={() => handleSavePost(form.status === 'published' ? 'update_published' : 'publish')} className="fem-btn fem-btn-gold">
                   {form.status === 'published' ? 'Confirm Update' : 'Confirm Publish'}
                 </button>
               </div>
