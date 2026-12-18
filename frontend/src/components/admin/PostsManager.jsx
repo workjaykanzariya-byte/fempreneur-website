@@ -1710,418 +1710,515 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                   >
                     <ImageIcon size={13} /> <span>Add media</span>
                   </button>
-                  <button type="button" onClick={() => addBlock('image_text')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                    <Columns2 size={13} /> <span>Image with text</span>
-                  </button>
-                  <button type="button" onClick={() => addBlock('table')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                    <Table2 size={13} /> <span>Table</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const label = window.prompt('Button label:', 'Learn More');
-                      if (label === null) return;
-                      const url = window.prompt('Button URL:', 'https://fempreneur.club');
-                      if (url === null) return;
-                      addBlock('button', null, {
-                        text: label.trim() || 'Learn More',
-                        url: url.trim() || 'https://fempreneur.club',
-                      });
-                    }}
-                    style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                  >
-                    <MousePointerClick size={13} /> <span>Button</span>
-                  </button>
-                  <button type="button" onClick={() => addBlock('separator')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
-                    — Separator
-                  </button>
-                  <div style={{ position: 'relative' }}>
-                    <button type="button" onClick={() => setShowInserter((v) => !v)} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #DDD6FE', background: '#FAF5FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                      <PlusCircle size={13} /> <span>All blocks</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMediaPasteUrl('');
+                        setSelectedMediaPreview(null);
+                        setMediaPickerTarget({ insertImageTextAtCursor: true });
+                      }}
+                      style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                    >
+                      <Columns2 size={13} /> <span>Image with text</span>
                     </button>
-                    {showInserter && (
-                      <div style={{ position: 'absolute', top: '36px', left: 0, width: '320px', maxHeight: '380px', overflowY: 'auto', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', boxShadow: '0 16px 36px rgba(0,0,0,0.14)', padding: '12px', zIndex: 55 }}>
-                        {['Text', 'Media', 'Layout'].map((grp) => (
-                          <div key={grp} style={{ marginBottom: '10px' }}>
-                            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6A1B9A', textTransform: 'uppercase', marginBottom: '6px' }}>{grp} Blocks</div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                              {BLOCK_CATALOG.filter((b) => b.group === grp).map((b) => (
-                                <button
-                                  key={b.type}
-                                  type="button"
-                                  onClick={() => addBlock(b.type)}
-                                  style={{ textAlign: 'left', padding: '7px 9px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FAFAFC', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
-                                >
-                                  {b.label}
-                                </button>
-                              ))}
+                    <button type="button" onClick={() => addBlock('table')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                      <Table2 size={13} /> <span>Table</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const label = window.prompt('Button label:', 'Learn More');
+                        if (label === null) return;
+                        const url = window.prompt('Button URL:', 'https://fempreneur.club');
+                        if (url === null) return;
+                        addBlock('button', null, {
+                          text: label.trim() || 'Learn More',
+                          url: url.trim() || 'https://fempreneur.club',
+                        });
+                      }}
+                      style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                    >
+                      <MousePointerClick size={13} /> <span>Button</span>
+                    </button>
+                    <button type="button" onClick={() => addBlock('separator')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
+                      — Separator
+                    </button>
+                    <div style={{ position: 'relative' }}>
+                      <button type="button" onClick={() => setShowInserter((v) => !v)} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #DDD6FE', background: '#FAF5FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                        <PlusCircle size={13} /> <span>All blocks</span>
+                      </button>
+                      {showInserter && (
+                        <div style={{ position: 'absolute', top: '36px', left: 0, width: '320px', maxHeight: '380px', overflowY: 'auto', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', boxShadow: '0 16px 36px rgba(0,0,0,0.14)', padding: '12px', zIndex: 55 }}>
+                          {['Text', 'Media', 'Layout'].map((grp) => (
+                            <div key={grp} style={{ marginBottom: '10px' }}>
+                              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6A1B9A', textTransform: 'uppercase', marginBottom: '6px' }}>{grp} Blocks</div>
+                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                                {BLOCK_CATALOG.filter((b) => b.group === grp).map((b) => (
+                                  <button
+                                    key={b.type}
+                                    type="button"
+                                    onClick={() => addBlock(b.type)}
+                                    style={{ textAlign: 'left', padding: '7px 9px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FAFAFC', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
+                                  >
+                                    {b.label}
+                                  </button>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '4px 10px', border: '1px solid #E5E7EB', borderRadius: '999px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
-                    <ListTree size={13} /> <span>Outline</span>
-                  </button>
-                  <span style={{ width: '1px', height: '18px', background: '#E5E7EB', margin: '0 1px' }} />
-                  <button type="button" disabled={!undoStack.length} onClick={handleUndo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Undo (Ctrl+Z)"><Undo2 size={13} /></button>
-                  <button type="button" disabled={!redoStack.length} onClick={handleRedo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Redo (Ctrl+Y)"><Redo2 size={13} /></button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '4px 10px', border: '1px solid #E5E7EB', borderRadius: '999px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
+                      <ListTree size={13} /> <span>Outline</span>
+                    </button>
+                    <span style={{ width: '1px', height: '18px', background: '#E5E7EB', margin: '0 1px' }} />
+                    <button type="button" disabled={!undoStack.length} onClick={handleUndo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Undo (Ctrl+Z)"><Undo2 size={13} /></button>
+                    <button type="button" disabled={!redoStack.length} onClick={handleRedo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Redo (Ctrl+Y)"><Redo2 size={13} /></button>
                 </div>
               </div>
 
-                {/* Blocks Canvas */}
-                <div style={{ display: 'grid', gap: '12px', marginTop: '8px' }}>
-                  {form.blocks.map((block, idx) => {
-                    const isSel = selectedBlockIdx === idx;
-                    const slashFiltered = BLOCK_CATALOG.filter((bc) => !slashQuery || bc.label.toLowerCase().includes(slashQuery.toLowerCase()) || bc.type.toLowerCase().includes(slashQuery.toLowerCase()));
-                    return (
-                      <div
-                        key={block.id}
-                        ref={(el) => { blockRefs.current[block.id] = el; }}
-                        draggable
-                        onDragStart={() => { dragIdxRef.current = idx; }}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={() => {
-                          const from = dragIdxRef.current;
-                          if (from === null || from === idx) return;
-                          updateFormWithHistory((prev) => {
-                            const next = [...prev.blocks];
-                            const [moved] = next.splice(from, 1);
-                            next.splice(idx, 0, moved);
-                            return { ...prev, blocks: next };
-                          });
-                          dragIdxRef.current = null;
-                        }}
-                        onClick={() => {
-                          setSelectedBlockIdx(idx);
-                          lastCursorBlockRef.current = idx;
-                          if (block.type === 'image' || block.type === 'image_text') {
-                            setImageToolbarOpenIdx(idx);
-                          }
-                        }}
-                        style={{
-                          padding: block.type === 'paragraph' && form.blocks.length === 1 ? '4px 0' : '8px 10px',
-                          borderRadius: '10px',
-                          border: block.type === 'paragraph' && !isSel ? '1px solid transparent' : (isSel && block.type !== 'paragraph' ? '1.5px solid #6A1B9A' : '1px solid transparent'),
-                          background: block.type !== 'paragraph' && isSel ? '#FAF5FF' : 'transparent',
-                          display: 'grid',
-                          gap: '6px',
-                          position: 'relative',
-                        }}
-                      >
-                        {(block.type !== 'paragraph' || form.blocks.length > 1) && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', opacity: isSel ? 1 : 0.45 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: '#9CA3AF' }}>
-                              <GripVertical size={12} style={{ cursor: 'grab' }} />
-                              {block.type.replace('_', ' ')}
-                            </span>
-                            <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                              <button type="button" onClick={() => moveBlock(idx, -1)} style={{ padding: '2px 5px', border: '1px solid #E5E7EB', borderRadius: '5px', background: '#FFF' }} title="Move up"><ArrowUp size={11} /></button>
-                              <button type="button" onClick={() => moveBlock(idx, 1)} style={{ padding: '2px 5px', border: '1px solid #E5E7EB', borderRadius: '5px', background: '#FFF' }} title="Move down"><ArrowDown size={11} /></button>
-                              <button type="button" onClick={() => duplicateBlock(idx)} style={{ padding: '2px 5px', border: '1px solid #E5E7EB', borderRadius: '5px', background: '#FFF' }} title="Duplicate"><Copy size={11} /></button>
-                              <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '2px 5px', border: '1px solid #FECACA', borderRadius: '5px', background: '#FEF2F2', color: '#DC2626' }} title="Delete"><Trash2 size={11} /></button>
-                            </div>
+              {/* Blocks Canvas */}
+              <div style={{ display: 'grid', gap: '12px', marginTop: '8px' }}>
+                {form.blocks.map((block, idx) => {
+                  const isSel = selectedBlockIdx === idx;
+                  const slashFiltered = BLOCK_CATALOG.filter((bc) => !slashQuery || bc.label.toLowerCase().includes(slashQuery.toLowerCase()) || bc.type.toLowerCase().includes(slashQuery.toLowerCase()));
+                  return (
+                    <div
+                      key={block.id}
+                      ref={(el) => { blockRefs.current[block.id] = el; }}
+                      draggable
+                      onDragStart={() => { dragIdxRef.current = idx; }}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        const from = dragIdxRef.current;
+                        if (from === null || from === idx) return;
+                        updateFormWithHistory((prev) => {
+                          const next = [...prev.blocks];
+                          const [moved] = next.splice(from, 1);
+                          next.splice(idx, 0, moved);
+                          return { ...prev, blocks: next };
+                        });
+                        dragIdxRef.current = null;
+                      }}
+                      onClick={() => {
+                        setSelectedBlockIdx(idx);
+                        lastCursorBlockRef.current = idx;
+                        if (block.type === 'image' || block.type === 'image_text') {
+                          setImageToolbarOpenIdx(idx);
+                        }
+                      }}
+                      style={{
+                        padding: block.type === 'paragraph' && form.blocks.length === 1 ? '4px 0' : '8px 10px',
+                        borderRadius: '10px',
+                        border: block.type === 'paragraph' && !isSel ? '1px solid transparent' : (isSel && block.type !== 'paragraph' ? '1.5px solid #6A1B9A' : '1px solid transparent'),
+                        background: block.type !== 'paragraph' && isSel ? '#FAF5FF' : 'transparent',
+                        display: 'grid',
+                        gap: '6px',
+                        position: 'relative',
+                      }}
+                    >
+                      {(block.type !== 'paragraph' || form.blocks.length > 1) && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', opacity: isSel ? 1 : 0.45 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: '#9CA3AF' }}>
+                            <GripVertical size={12} style={{ cursor: 'grab' }} />
+                            {block.type.replace('_', ' ')}
+                          </span>
+                          <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                            <button type="button" onClick={() => moveBlock(idx, -1)} style={{ padding: '2px 5px', border: '1px solid #E5E7EB', borderRadius: '5px', background: '#FFF' }} title="Move up"><ArrowUp size={11} /></button>
+                            <button type="button" onClick={() => moveBlock(idx, 1)} style={{ padding: '2px 5px', border: '1px solid #E5E7EB', borderRadius: '5px', background: '#FFF' }} title="Move down"><ArrowDown size={11} /></button>
+                            <button type="button" onClick={() => duplicateBlock(idx)} style={{ padding: '2px 5px', border: '1px solid #E5E7EB', borderRadius: '5px', background: '#FFF' }} title="Duplicate"><Copy size={11} /></button>
+                            <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '2px 5px', border: '1px solid #FECACA', borderRadius: '5px', background: '#FEF2F2', color: '#DC2626' }} title="Delete"><Trash2 size={11} /></button>
                           </div>
-                        )}
+                        </div>
+                      )}
 
-                        {block.type === 'paragraph' && (
-                          <div style={{ position: 'relative' }}>
-                            <ContentEditableField
-                              id={`fem-block-rt-${idx}`}
-                              html={block.data.html || ''}
-                              syncKey={`${block.id}-${externalSyncNonce}`}
-                              placeholder="Write text, or type / to insert a block..."
-                              onFocus={() => { lastCursorBlockRef.current = idx; setSelectedBlockIdx(idx); }}
-                              onPaste={(e) => handleSmartPaste(idx, e)}
-                              onBlurHtml={(htmlVal) => {
-                                updateBlock(idx, { html: htmlVal });
-                                setTimeout(() => setSlashMenuIdx((curr) => (curr === idx ? null : curr)), 150);
-                              }}
-                              onMouseUp={() => handleTextSelectionCheck(idx)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Escape') {
-                                  setSlashMenuIdx(null);
-                                  setSlashQuery('');
-                                }
-                              }}
-                              onKeyUp={(e) => {
-                                handleTextSelectionCheck(idx);
-                                const txt = (e.currentTarget.innerText || '').trim();
-                                const match = txt.match(/(?:^|\s)\/([a-z0-9_-]*)$/i);
-                                if (txt.startsWith('/') || match) {
-                                  setSlashMenuIdx(idx);
-                                  setSlashQuery(txt.startsWith('/') ? txt.slice(1) : (match?.[1] || ''));
-                                } else {
-                                  setSlashMenuIdx(null);
-                                  setSlashQuery('');
-                                }
-                              }}
-                              style={{ minHeight: form.blocks.length === 1 ? '220px' : '42px', padding: '6px 4px', border: 'none', background: 'transparent', textAlign: block.data.align || 'left', color: block.data.color || '#111827', outline: 'none', lineHeight: 1.7, fontSize: '1rem' }}
-                            />
-                            {slashMenuIdx === idx && (
-                              <div style={{ position: 'absolute', top: '48px', left: 0, width: '270px', maxHeight: '260px', overflowY: 'auto', background: '#FFFFFF', border: '1px solid #DDD6FE', borderRadius: '10px', boxShadow: '0 12px 24px rgba(0,0,0,0.14)', padding: '8px', zIndex: 60 }}>
-                                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6A1B9A', marginBottom: '4px' }}>Insert Block {slashQuery ? `(/${slashQuery})` : '(/)'}:</div>
-                                {slashFiltered.length === 0 ? (
-                                  <div style={{ fontSize: '0.76rem', color: '#6B7280', padding: '4px 8px' }}>No matching blocks</div>
-                                ) : slashFiltered.map((bc) => (
-                                  <button
-                                    key={bc.type}
-                                    type="button"
-                                    onMouseDown={(e) => {
-                                      e.preventDefault();
-                                      addBlock(bc.type, idx);
-                                    }}
-                                    style={{ display: 'flex', justifyContent: 'space-between', width: '100%', textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: '6px', background: 'transparent', fontSize: '0.8rem', cursor: 'pointer' }}
-                                  >
-                                    <span>{bc.label}</span>
-                                    <span style={{ fontSize: '0.68rem', color: '#9CA3AF' }}>{bc.group}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {block.type === 'heading' && (
-                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                            <select value={block.data.level || 2} onChange={(e) => updateBlock(idx, { level: Number(e.target.value) })} style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB', fontWeight: 700 }}>
-                              <option value={2}>H2</option>
-                              <option value={3}>H3</option>
-                              <option value={4}>H4</option>
-                            </select>
-                            <ContentEditableField
-                              id={`fem-block-hd-${idx}`}
-                              html={block.data.html || escapeHtml(block.data.text || '')}
-                              syncKey={`${block.id}-${externalSyncNonce}`}
-                              placeholder="Heading..."
-                              onFocus={() => { lastCursorBlockRef.current = idx; setSelectedBlockIdx(idx); }}
-                              onMouseUp={() => handleTextSelectionCheck(idx)}
-                              onBlurHtml={(htmlVal) => {
-                                const tmp = document.createElement('div');
-                                tmp.innerHTML = htmlVal;
-                                updateBlock(idx, { html: htmlVal, text: tmp.innerText || '' });
-                              }}
-                              style={{
-                                flex: 1,
-                                padding: '8px 10px',
-                                borderRadius: '6px',
-                                border: '1px solid #D1D5DB',
-                                background: '#FFFFFF',
-                                fontWeight: 800,
-                                fontSize: block.data.level === 4 ? '1.05rem' : block.data.level === 3 ? '1.22rem' : '1.45rem',
-                                textAlign: block.data.align || 'left',
-                                color: block.data.color || '#111827',
-                                outline: 'none',
-                              }}
-                            />
-                          </div>
-                        )}
-
-                        {(block.type === 'list' || block.type === 'ordered_list') && (
-                          <textarea rows={3} value={block.data.itemsText || ''} onChange={(e) => updateBlock(idx, { itemsText: e.target.value })} placeholder="One list item per line..." style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                        )}
-
-                        {(block.type === 'quote' || block.type === 'pullquote') && (
-                          <div style={{ display: 'grid', gap: '6px' }}>
-                            <textarea rows={2} value={block.data.text || ''} onChange={(e) => updateBlock(idx, { text: e.target.value })} placeholder="Quote text..." style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                            <input type="text" value={block.data.attribution || ''} onChange={(e) => updateBlock(idx, { attribution: e.target.value })} placeholder="Attribution / Author" style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                          </div>
-                        )}
-
-                        {block.type === 'code' && (
-                          <textarea rows={4} value={block.data.code || ''} onChange={(e) => updateBlock(idx, { code: e.target.value })} placeholder="Paste code snippet..." style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB', fontFamily: 'monospace' }} />
-                        )}
-
-                        {block.type === 'table' && (() => {
-                          const rows = block.data.rows || [['Column 1', 'Column 2'], ['Value 1', 'Value 2']];
-                          const colCount = rows[0]?.length || 2;
-                          return (
-                            <div style={{ display: 'grid', gap: '6px', overflowX: 'auto' }}>
-                              {rows.map((row, rIdx) => (
-                                <div key={rIdx} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                                  {row.map((cell, cIdx) => (
-                                    <input
-                                      key={cIdx}
-                                      value={cell}
-                                      onChange={(e) => {
-                                        const nextRows = rows.map((r, ri) => ri === rIdx ? r.map((c, ci) => ci === cIdx ? e.target.value : c) : r);
-                                        updateBlock(idx, { rows: nextRows });
-                                      }}
-                                      style={{ flex: 1, minWidth: '90px', padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB', fontWeight: rIdx === 0 ? 700 : 400 }}
-                                    />
-                                  ))}
-                                  {rows.length > 1 && (
-                                    <button type="button" onClick={() => updateBlock(idx, { rows: rows.filter((_, ri) => ri !== rIdx) })} title="Remove Row" style={{ padding: '4px 7px', border: '1px solid #FECACA', borderRadius: '6px', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', fontSize: '0.72rem' }}>×</button>
-                                  )}
-                                </div>
+                      {block.type === 'paragraph' && (
+                        <div style={{ position: 'relative' }}>
+                          <ContentEditableField
+                            id={`fem-block-rt-${idx}`}
+                            html={block.data.html || ''}
+                            syncKey={`${block.id}-${externalSyncNonce}`}
+                            placeholder="Write text, or type / to insert a block..."
+                            onFocus={() => { lastCursorBlockRef.current = idx; setSelectedBlockIdx(idx); }}
+                            onPaste={(e) => handleSmartPaste(idx, e)}
+                            onBlurHtml={(htmlVal) => {
+                              updateBlock(idx, { html: htmlVal });
+                              setTimeout(() => setSlashMenuIdx((curr) => (curr === idx ? null : curr)), 150);
+                            }}
+                            onMouseUp={() => handleTextSelectionCheck(idx)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                setSlashMenuIdx(null);
+                                setSlashQuery('');
+                              }
+                            }}
+                            onKeyUp={(e) => {
+                              handleTextSelectionCheck(idx);
+                              const txt = (e.currentTarget.innerText || '').trim();
+                              const match = txt.match(/(?:^|\s)\/([a-z0-9_-]*)$/i);
+                              if (txt.startsWith('/') || match) {
+                                setSlashMenuIdx(idx);
+                                setSlashQuery(txt.startsWith('/') ? txt.slice(1) : (match?.[1] || ''));
+                              } else {
+                                setSlashMenuIdx(null);
+                                setSlashQuery('');
+                              }
+                            }}
+                            style={{ minHeight: form.blocks.length === 1 ? '220px' : '42px', padding: '6px 4px', border: 'none', background: 'transparent', textAlign: block.data.align || 'left', color: block.data.color || '#111827', outline: 'none', lineHeight: 1.7, fontSize: '1rem' }}
+                          />
+                          {slashMenuIdx === idx && (
+                            <div style={{ position: 'absolute', top: '48px', left: 0, width: '270px', maxHeight: '260px', overflowY: 'auto', background: '#FFFFFF', border: '1px solid #DDD6FE', borderRadius: '10px', boxShadow: '0 12px 24px rgba(0,0,0,0.14)', padding: '8px', zIndex: 60 }}>
+                              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6A1B9A', marginBottom: '4px' }}>Insert Block {slashQuery ? `(/${slashQuery})` : '(/)'}:</div>
+                              {slashFiltered.length === 0 ? (
+                                <div style={{ fontSize: '0.76rem', color: '#6B7280', padding: '4px 8px' }}>No matching blocks</div>
+                              ) : slashFiltered.map((bc) => (
+                                <button
+                                  key={bc.type}
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    addBlock(bc.type, idx);
+                                  }}
+                                  style={{ display: 'flex', justifyContent: 'space-between', width: '100%', textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: '6px', background: 'transparent', fontSize: '0.8rem', cursor: 'pointer' }}
+                                >
+                                  <span>{bc.label}</span>
+                                  <span style={{ fontSize: '0.68rem', color: '#9CA3AF' }}>{bc.group}</span>
+                                </button>
                               ))}
-                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                                <button type="button" onClick={() => updateBlock(idx, { rows: [...rows, new Array(colCount).fill('')] })} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }}>+ Row</button>
-                                <button type="button" disabled={rows.length <= 1} onClick={() => updateBlock(idx, { rows: rows.slice(0, -1) })} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }}>- Row</button>
-                                <button type="button" onClick={() => updateBlock(idx, { rows: rows.map((r) => [...r, '']) })} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }}>+ Column</button>
-                                <button type="button" disabled={colCount <= 1} onClick={() => updateBlock(idx, { rows: rows.map((r) => r.slice(0, -1)) })} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }}>- Column</button>
-                              </div>
                             </div>
-                          );
-                        })()}
+                          )}
+                        </div>
+                      )}
 
-                        {block.type === 'image' && (
-                          <div style={{ display: 'grid', gap: '8px' }}>
-                            {(isSel || imageToolbarOpenIdx === idx) && (
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center', padding: '6px 8px', borderRadius: '10px', background: '#111827', color: '#FFFFFF', fontSize: '0.72rem' }}>
+                      {block.type === 'heading' && (
+                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                          <select value={block.data.level || 2} onChange={(e) => updateBlock(idx, { level: Number(e.target.value) })} style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB', fontWeight: 700 }}>
+                            <option value={2}>H2</option>
+                            <option value={3}>H3</option>
+                            <option value={4}>H4</option>
+                          </select>
+                          <ContentEditableField
+                            id={`fem-block-hd-${idx}`}
+                            html={block.data.html || escapeHtml(block.data.text || '')}
+                            syncKey={`${block.id}-${externalSyncNonce}`}
+                            placeholder="Heading..."
+                            onFocus={() => { lastCursorBlockRef.current = idx; setSelectedBlockIdx(idx); }}
+                            onMouseUp={() => handleTextSelectionCheck(idx)}
+                            onBlurHtml={(htmlVal) => {
+                              const tmp = document.createElement('div');
+                              tmp.innerHTML = htmlVal;
+                              updateBlock(idx, { html: htmlVal, text: tmp.innerText || '' });
+                            }}
+                            style={{
+                              flex: 1,
+                              padding: '8px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid #D1D5DB',
+                              background: '#FFFFFF',
+                              fontWeight: 800,
+                              fontSize: block.data.level === 4 ? '1.05rem' : block.data.level === 3 ? '1.22rem' : '1.45rem',
+                              textAlign: block.data.align || 'left',
+                              color: block.data.color || '#111827',
+                              outline: 'none',
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      {(block.type === 'list' || block.type === 'ordered_list') && (
+                        <textarea rows={3} value={block.data.itemsText || ''} onChange={(e) => updateBlock(idx, { itemsText: e.target.value })} placeholder="One list item per line..." style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                      )}
+
+                      {(block.type === 'quote' || block.type === 'pullquote') && (
+                        <div style={{ display: 'grid', gap: '6px' }}>
+                          <textarea rows={2} value={block.data.text || ''} onChange={(e) => updateBlock(idx, { text: e.target.value })} placeholder="Quote text..." style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                          <input type="text" value={block.data.attribution || ''} onChange={(e) => updateBlock(idx, { attribution: e.target.value })} placeholder="Attribution / Author" style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                        </div>
+                      )}
+
+                      {block.type === 'code' && (
+                        <textarea rows={4} value={block.data.code || ''} onChange={(e) => updateBlock(idx, { code: e.target.value })} placeholder="Paste code snippet..." style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB', fontFamily: 'monospace' }} />
+                      )}
+
+                      {block.type === 'table' && (() => {
+                        const rows = block.data.rows || [['Column 1', 'Column 2'], ['Value 1', 'Value 2']];
+                        const colCount = rows[0]?.length || 2;
+                        return (
+                          <div style={{ display: 'grid', gap: '6px', overflowX: 'auto' }}>
+                            {rows.map((row, rIdx) => (
+                              <div key={rIdx} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                                {row.map((cell, cIdx) => (
+                                  <input
+                                    key={cIdx}
+                                    value={cell}
+                                    onChange={(e) => {
+                                      const nextRows = rows.map((r, ri) => ri === rIdx ? r.map((c, ci) => ci === cIdx ? e.target.value : c) : r);
+                                      updateBlock(idx, { rows: nextRows });
+                                    }}
+                                    style={{ flex: 1, minWidth: '90px', padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB', fontWeight: rIdx === 0 ? 700 : 400 }}
+                                  />
+                                ))}
+                                {rows.length > 1 && (
+                                  <button type="button" onClick={() => updateBlock(idx, { rows: rows.filter((_, ri) => ri !== rIdx) })} title="Remove Row" style={{ padding: '4px 7px', border: '1px solid #FECACA', borderRadius: '6px', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', fontSize: '0.72rem' }}>×</button>
+                                )}
+                              </div>
+                            ))}
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                              <button type="button" onClick={() => updateBlock(idx, { rows: [...rows, new Array(colCount).fill('')] })} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }}>+ Row</button>
+                              <button type="button" disabled={rows.length <= 1} onClick={() => updateBlock(idx, { rows: rows.slice(0, -1) })} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }}>- Row</button>
+                              <button type="button" onClick={() => updateBlock(idx, { rows: rows.map((r) => [...r, '']) })} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }}>+ Column</button>
+                              <button type="button" disabled={colCount <= 1} onClick={() => updateBlock(idx, { rows: rows.map((r) => r.slice(0, -1)) })} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }}>- Column</button>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {block.type === 'image' && (
+                        <div style={{ display: 'grid', gap: '8px', position: 'relative' }}>
+                          {(isSel || imageToolbarOpenIdx === idx) && (
+                            <div style={{ display: 'grid', gap: '8px', padding: '10px 12px', borderRadius: '14px', background: '#FFFFFF', border: '1.5px solid #DDD6FE', boxShadow: '0 10px 26px rgba(15,23,42,0.12)', fontSize: '0.76rem' }}>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                                <span style={{ fontWeight: 700, color: '#6A1B9A', marginRight: '2px' }}>Image:</span>
                                 {[
                                   { label: 'Left', patch: { align: 'left' }, active: block.data.align === 'left' },
-                                  { label: 'Centre', patch: { align: 'center' }, active: !block.data.align || block.data.align === 'center' },
+                                  { label: 'Center', patch: { align: 'center' }, active: !block.data.align || block.data.align === 'center' },
                                   { label: 'Right', patch: { align: 'right' }, active: block.data.align === 'right' },
-                                  { label: 'Full Width', patch: { align: 'full', width: 100 }, active: block.data.align === 'full' },
+                                  { label: 'Full width', patch: { align: 'full', width: 100 }, active: block.data.align === 'full' },
                                 ].map((opt) => (
-                                  <button key={opt.label} type="button" onClick={() => updateBlock(idx, opt.patch)} style={{ padding: '3px 7px', borderRadius: '6px', border: 'none', background: opt.active ? '#8E24AA' : 'rgba(255,255,255,0.12)', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>
+                                  <button
+                                    key={opt.label}
+                                    type="button"
+                                    onClick={() => updateBlock(idx, opt.patch)}
+                                    style={{
+                                      padding: '4px 10px',
+                                      borderRadius: '999px',
+                                      border: opt.active ? '1px solid #6A1B9A' : '1px solid #E5E7EB',
+                                      background: opt.active ? '#6A1B9A' : '#FFFFFF',
+                                      color: opt.active ? '#FFFFFF' : '#374151',
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
                                     {opt.label}
                                   </button>
                                 ))}
-                                <span style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.2)', margin: '0 2px' }} />
-                                {[25, 50, 75, 100].map((w) => (
-                                  <button key={w} type="button" onClick={() => updateBlock(idx, { width: w })} style={{ padding: '3px 7px', borderRadius: '6px', border: 'none', background: Number(block.data.width || 100) === w ? '#8E24AA' : 'rgba(255,255,255,0.12)', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>
-                                    {w}%
-                                  </button>
-                                ))}
-                                <span style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.2)', margin: '0 2px' }} />
-                                <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} style={{ padding: '3px 8px', borderRadius: '6px', border: 'none', background: 'rgba(255,255,255,0.18)', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>Replace</button>
-                                <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '3px 8px', borderRadius: '6px', border: 'none', background: '#DC2626', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>Remove</button>
+                                {[25, 50, 75, 100].map((w) => {
+                                  const activeW = Number(block.data.width || 100) === w;
+                                  return (
+                                    <button
+                                      key={w}
+                                      type="button"
+                                      onClick={() => updateBlock(idx, { width: w })}
+                                      style={{
+                                        padding: '4px 10px',
+                                        borderRadius: '999px',
+                                        border: activeW ? '1px solid #111827' : '1px solid #E5E7EB',
+                                        background: activeW ? '#111827' : '#FFFFFF',
+                                        color: activeW ? '#FFFFFF' : '#374151',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      {w}%
+                                    </button>
+                                  );
+                                })}
+                                <button
+                                  type="button"
+                                  onClick={() => setMediaPickerTarget({ blockIdx: idx })}
+                                  style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #E5E7EB', background: '#FFFFFF', color: '#111827', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                  ↻ Replace
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeBlock(idx)}
+                                  style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #FCA5A5', background: '#FFFFFF', color: '#DC2626', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                  🗑 Remove
+                                </button>
                               </div>
-                            )}
-                            {block.data.url && (
-                              <div style={{ textAlign: block.data.align === 'right' ? 'right' : block.data.align === 'left' ? 'left' : 'center' }}>
-                                <img
-                                  src={resolvePhotoUrl(block.data.url)}
-                                  alt={block.data.alt || ''}
-                                  onClick={() => { setSelectedBlockIdx(idx); setImageToolbarOpenIdx(idx); }}
-                                  style={{ width: `${block.data.align === 'full' ? 100 : (block.data.width || 100)}%`, maxHeight: '280px', objectFit: 'contain', borderRadius: '8px', cursor: 'pointer' }}
-                                />
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '6px' }}>
+                                <input type="text" value={block.data.alt || ''} onChange={(e) => updateBlock(idx, { alt: e.target.value })} placeholder="Alt text..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
+                                <input type="text" value={block.data.caption || ''} onChange={(e) => updateBlock(idx, { caption: e.target.value })} placeholder="Caption..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
+                                <input type="url" value={block.data.linkUrl || ''} onChange={(e) => updateBlock(idx, { linkUrl: e.target.value })} placeholder="Link URL (https://...)" style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
                               </div>
-                            )}
-                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                              <input type="text" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder="Image URL" style={{ flex: '1 1 200px', padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                              <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} className="fem-btn fem-btn-outline" style={{ padding: '6px 10px', fontSize: '0.76rem' }}>Media Library</button>
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '6px' }}>
-                              <input type="text" value={block.data.alt || ''} onChange={(e) => updateBlock(idx, { alt: e.target.value })} placeholder="Alt text" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                              <input type="text" value={block.data.caption || ''} onChange={(e) => updateBlock(idx, { caption: e.target.value })} placeholder="Caption" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                              <input type="url" value={block.data.linkUrl || ''} onChange={(e) => updateBlock(idx, { linkUrl: e.target.value })} placeholder="Link URL (optional)" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                          )}
+                          {block.data.url ? (
+                            <div style={{ textAlign: block.data.align === 'right' ? 'right' : block.data.align === 'left' ? 'left' : 'center' }}>
+                              <img
+                                src={resolvePhotoUrl(block.data.url)}
+                                alt={block.data.alt || ''}
+                                onClick={() => { setSelectedBlockIdx(idx); setImageToolbarOpenIdx(idx); }}
+                                style={{ width: `${block.data.align === 'full' ? 100 : (block.data.width || 100)}%`, maxHeight: '340px', objectFit: 'contain', borderRadius: '10px', cursor: 'pointer' }}
+                              />
+                              {block.data.caption && (
+                                <div style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '4px' }}>{block.data.caption}</div>
+                              )}
                             </div>
-                          </div>
-                        )}
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setMediaPickerTarget({ blockIdx: idx })}
+                              style={{ padding: '24px', borderRadius: '10px', border: '1.5px dashed #CBD5E1', background: '#F8FAFC', color: '#6B7280', fontWeight: 600, cursor: 'pointer' }}
+                            >
+                              Click to Upload / Select Image
+                            </button>
+                          )}
+                        </div>
+                      )}
 
-                        {block.type === 'image_text' && (
-                          <div style={{ display: 'grid', gap: '8px' }}>
-                            {(isSel || imageToolbarOpenIdx === idx) && (
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center', padding: '6px 8px', borderRadius: '10px', background: '#111827', color: '#FFFFFF', fontSize: '0.72rem' }}>
-                                <button type="button" onClick={() => updateBlock(idx, { imagePosition: 'left' })} style={{ padding: '3px 7px', borderRadius: '6px', border: 'none', background: (block.data.imagePosition || 'left') === 'left' ? '#8E24AA' : 'rgba(255,255,255,0.12)', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>Img Left</button>
-                                <button type="button" onClick={() => updateBlock(idx, { imagePosition: 'right' })} style={{ padding: '3px 7px', borderRadius: '6px', border: 'none', background: block.data.imagePosition === 'right' ? '#8E24AA' : 'rgba(255,255,255,0.12)', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>Img Right</button>
-                                <span style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.2)', margin: '0 2px' }} />
-                                {[25, 40, 50, 60, 75].map((w) => (
-                                  <button key={w} type="button" onClick={() => updateBlock(idx, { imageWidth: w })} style={{ padding: '3px 7px', borderRadius: '6px', border: 'none', background: Number(block.data.imageWidth || 50) === w ? '#8E24AA' : 'rgba(255,255,255,0.12)', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>
-                                    {w}%
-                                  </button>
-                                ))}
-                                <span style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.2)', margin: '0 2px' }} />
-                                {['top', 'center', 'bottom'].map((va) => (
-                                  <button key={va} type="button" onClick={() => updateBlock(idx, { verticalAlign: va })} style={{ padding: '3px 7px', borderRadius: '6px', border: 'none', textTransform: 'capitalize', background: (block.data.verticalAlign || 'center') === va ? '#8E24AA' : 'rgba(255,255,255,0.12)', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>
-                                    {va}
-                                  </button>
-                                ))}
-                                <span style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.2)', margin: '0 2px' }} />
-                                <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} style={{ padding: '3px 8px', borderRadius: '6px', border: 'none', background: 'rgba(255,255,255,0.18)', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>Replace</button>
-                                <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '3px 8px', borderRadius: '6px', border: 'none', background: '#DC2626', color: '#FFF', fontWeight: 700, cursor: 'pointer' }}>Remove</button>
-                              </div>
-                            )}
-                            <div className="fem-image-text-edit-grid" style={{ display: 'grid', gridTemplateColumns: block.data.imagePosition === 'right' ? `1fr ${block.data.imageWidth || 50}%` : `${block.data.imageWidth || 50}% 1fr`, gap: '12px', alignItems: block.data.verticalAlign === 'top' ? 'start' : block.data.verticalAlign === 'bottom' ? 'end' : 'center' }}>
-                              <div style={{ order: block.data.imagePosition === 'right' ? 2 : 1, display: 'grid', gap: '6px' }}>
-                                {block.data.imageUrl ? (
-                                  <img src={resolvePhotoUrl(block.data.imageUrl)} alt={block.data.alt || ''} style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', borderRadius: '8px' }} />
-                                ) : (
-                                  <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} className="fem-btn fem-btn-outline" style={{ padding: '24px 12px', fontSize: '0.8rem' }}>+ Select Image</button>
-                                )}
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
-                                  <input type="text" value={block.data.alt || ''} onChange={(e) => updateBlock(idx, { alt: e.target.value })} placeholder="Alt text" style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '0.76rem' }} />
-                                  <input type="text" value={block.data.caption || ''} onChange={(e) => updateBlock(idx, { caption: e.target.value })} placeholder="Caption" style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '0.76rem' }} />
+                      {block.type === 'image_text' && (
+                        <div style={{ display: 'grid', gap: '8px' }}>
+                          {(isSel || imageToolbarOpenIdx === idx) && (
+                              <div style={{ display: 'grid', gap: '8px', padding: '10px 12px', borderRadius: '14px', background: '#FFFFFF', border: '1.5px solid #DDD6FE', boxShadow: '0 10px 26px rgba(15,23,42,0.12)', fontSize: '0.76rem' }}>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                                  <span style={{ fontWeight: 700, color: '#6A1B9A', marginRight: '2px' }}>Image + Text:</span>
+                                  {[
+                                    { label: 'Img Left', val: 'left' },
+                                    { label: 'Img Right', val: 'right' },
+                                  ].map((pos) => {
+                                    const active = (block.data.imagePosition || 'left') === pos.val;
+                                    return (
+                                      <button
+                                        key={pos.val}
+                                        type="button"
+                                        onClick={() => updateBlock(idx, { imagePosition: pos.val })}
+                                        style={{ padding: '4px 10px', borderRadius: '999px', border: active ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: active ? '#6A1B9A' : '#FFFFFF', color: active ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
+                                      >
+                                        {pos.label}
+                                      </button>
+                                    );
+                                  })}
+                                  {[25, 40, 50, 60, 75].map((w) => {
+                                    const activeW = Number(block.data.imageWidth || 50) === w;
+                                    return (
+                                      <button
+                                        key={w}
+                                        type="button"
+                                        onClick={() => updateBlock(idx, { imageWidth: w })}
+                                        style={{ padding: '4px 10px', borderRadius: '999px', border: activeW ? '1px solid #111827' : '1px solid #E5E7EB', background: activeW ? '#111827' : '#FFFFFF', color: activeW ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
+                                      >
+                                        {w}%
+                                      </button>
+                                    );
+                                  })}
+                                  {['top', 'center', 'bottom'].map((va) => {
+                                    const activeVa = (block.data.verticalAlign || 'center') === va;
+                                    return (
+                                      <button
+                                        key={va}
+                                        type="button"
+                                        onClick={() => updateBlock(idx, { verticalAlign: va })}
+                                        style={{ padding: '4px 10px', borderRadius: '999px', border: activeVa ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: activeVa ? '#6A1B9A' : '#FFFFFF', color: activeVa ? '#FFFFFF' : '#374151', fontWeight: 600, textTransform: 'capitalize', cursor: 'pointer' }}
+                                      >
+                                        {va}
+                                      </button>
+                                    );
+                                  })}
+                                  <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #E5E7EB', background: '#FFFFFF', color: '#111827', fontWeight: 600, cursor: 'pointer' }}>↻ Replace</button>
+                                  <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #FCA5A5', background: '#FFFFFF', color: '#DC2626', fontWeight: 600, cursor: 'pointer' }}>🗑 Remove</button>
                                 </div>
-                                <input type="url" value={block.data.linkUrl || ''} onChange={(e) => updateBlock(idx, { linkUrl: e.target.value })} placeholder="Link URL (optional)" style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '0.76rem' }} />
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '6px' }}>
+                                  <input type="text" value={block.data.alt || ''} onChange={(e) => updateBlock(idx, { alt: e.target.value })} placeholder="Alt text..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
+                                  <input type="text" value={block.data.caption || ''} onChange={(e) => updateBlock(idx, { caption: e.target.value })} placeholder="Caption..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
+                                  <input type="url" value={block.data.linkUrl || ''} onChange={(e) => updateBlock(idx, { linkUrl: e.target.value })} placeholder="Link URL (https://...)" style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
+                                </div>
                               </div>
-                              <div style={{ order: block.data.imagePosition === 'right' ? 1 : 2 }}>
-                                <ContentEditableField
-                                  id={`fem-block-it-${idx}`}
-                                  html={block.data.html || ''}
-                                  syncKey={`${block.id}-${externalSyncNonce}`}
-                                  placeholder="Write accompanying text..."
-                                  onFocus={() => { lastCursorBlockRef.current = idx; setSelectedBlockIdx(idx); }}
-                                  onMouseUp={() => handleTextSelectionCheck(idx)}
-                                  onBlurHtml={(htmlVal) => updateBlock(idx, { html: htmlVal })}
-                                  style={{ minHeight: '110px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FFFFFF', outline: 'none', lineHeight: 1.65 }}
-                                />
+                            )}
+                              <div className="fem-image-text-edit-grid" style={{ display: 'grid', gridTemplateColumns: block.data.imagePosition === 'right' ? `1fr ${block.data.imageWidth || 50}%` : `${block.data.imageWidth || 50}% 1fr`, gap: '12px', alignItems: block.data.verticalAlign === 'top' ? 'start' : block.data.verticalAlign === 'bottom' ? 'end' : 'center' }}>
+                                <div style={{ order: block.data.imagePosition === 'right' ? 2 : 1, display: 'grid', gap: '6px' }}>
+                                  {block.data.imageUrl ? (
+                                  <div style={{ textAlign: 'center' }}>
+                                    <img
+                                      src={resolvePhotoUrl(block.data.imageUrl)}
+                                      alt={block.data.alt || ''}
+                                      onClick={() => { setSelectedBlockIdx(idx); setImageToolbarOpenIdx(idx); }}
+                                      style={{ width: '100%', maxHeight: '240px', objectFit: 'cover', borderRadius: '10px', cursor: 'pointer' }}
+                                    />
+                                    {block.data.caption && (
+                                      <div style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '4px' }}>{block.data.caption}</div>
+                                    )}
+                                  </div>
+                                  ) : (
+                                    <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} className="fem-btn fem-btn-outline" style={{ padding: '24px 12px', fontSize: '0.8rem' }}>+ Select Image</button>
+                                  )}
+                                </div>
+                                <div style={{ order: block.data.imagePosition === 'right' ? 1 : 2 }}>
+                                  <ContentEditableField
+                                    id={`fem-block-it-${idx}`}
+                                    html={block.data.html || ''}
+                                    syncKey={`${block.id}-${externalSyncNonce}`}
+                                    placeholder="Write accompanying text..."
+                                    onFocus={() => { lastCursorBlockRef.current = idx; setSelectedBlockIdx(idx); }}
+                                    onMouseUp={() => handleTextSelectionCheck(idx)}
+                                    onBlurHtml={(htmlVal) => updateBlock(idx, { html: htmlVal })}
+                                    style={{ minHeight: '110px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FFFFFF', outline: 'none', lineHeight: 1.65 }}
+                                  />
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
-                        {block.type === 'gallery' && (
-                          <div style={{ display: 'grid', gap: '8px' }}>
-                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                              {(block.data.images || []).map((im, gi) => (
-                                <img key={gi} src={resolvePhotoUrl(im.url)} alt="" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px' }} />
+                          {block.type === 'gallery' && (
+                            <div style={{ display: 'grid', gap: '8px' }}>
+                              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                {(block.data.images || []).map((im, gi) => (
+                                  <img key={gi} src={resolvePhotoUrl(im.url)} alt="" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px' }} />
+                                ))}
+                              </div>
+                              <button type="button" onClick={() => setMediaPickerTarget({ blockGalleryIdx: idx })} className="fem-btn fem-btn-outline" style={{ width: 'fit-content', padding: '6px 12px', fontSize: '0.78rem' }}>+ Add Gallery Image</button>
+                            </div>
+                          )}
+
+                          {['video', 'audio', 'file', 'youtube', 'vimeo', 'embed'].includes(block.type) && (
+                            <div style={{ display: 'grid', gap: '6px' }}>
+                              <input type="url" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder={`Enter ${block.type} URL...`} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                              {block.type === 'file' && (
+                                <input type="text" value={block.data.label || ''} onChange={(e) => updateBlock(idx, { label: e.target.value })} placeholder="Button label (e.g. Download PDF)" style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                              )}
+                            </div>
+                          )}
+
+                          {block.type === 'button' && (
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                              <input type="text" value={block.data.text || ''} onChange={(e) => updateBlock(idx, { text: e.target.value })} placeholder="Button Text" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                              <input type="url" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder="Button URL" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                            </div>
+                          )}
+
+                          {(block.type === 'columns2' || block.type === 'columns3') && (
+                            <div className="fem-columns-edit-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${block.type === 'columns3' ? 3 : 2}, minmax(0, 1fr))`, gap: '8px' }}>
+                              {(block.data.cols || []).slice(0, block.type === 'columns3' ? 3 : 2).map((colVal, ci) => (
+                                <textarea
+                                  key={ci}
+                                  rows={3}
+                                  value={colVal}
+                                  onChange={(e) => {
+                                    const next = [...(block.data.cols || [])];
+                                    next[ci] = e.target.value;
+                                    updateBlock(idx, { cols: next });
+                                  }}
+                                  placeholder={`Column ${ci + 1}`}
+                                  style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }}
+                                />
                               ))}
                             </div>
-                            <button type="button" onClick={() => setMediaPickerTarget({ blockGalleryIdx: idx })} className="fem-btn fem-btn-outline" style={{ width: 'fit-content', padding: '6px 12px', fontSize: '0.78rem' }}>+ Add Gallery Image</button>
-                          </div>
-                        )}
+                          )}
 
-                        {['video', 'audio', 'file', 'youtube', 'vimeo', 'embed'].includes(block.type) && (
-                          <div style={{ display: 'grid', gap: '6px' }}>
-                            <input type="url" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder={`Enter ${block.type} URL...`} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                            {block.type === 'file' && (
-                              <input type="text" value={block.data.label || ''} onChange={(e) => updateBlock(idx, { label: e.target.value })} placeholder="Button label (e.g. Download PDF)" style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                            )}
-                          </div>
-                        )}
-
-                        {block.type === 'button' && (
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                            <input type="text" value={block.data.text || ''} onChange={(e) => updateBlock(idx, { text: e.target.value })} placeholder="Button Text" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                            <input type="url" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder="Button URL" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                          </div>
-                        )}
-
-                        {(block.type === 'columns2' || block.type === 'columns3') && (
-                          <div className="fem-columns-edit-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${block.type === 'columns3' ? 3 : 2}, minmax(0, 1fr))`, gap: '8px' }}>
-                            {(block.data.cols || []).slice(0, block.type === 'columns3' ? 3 : 2).map((colVal, ci) => (
-                              <textarea
-                                key={ci}
-                                rows={3}
-                                value={colVal}
-                                onChange={(e) => {
-                                  const next = [...(block.data.cols || [])];
-                                  next[ci] = e.target.value;
-                                  updateBlock(idx, { cols: next });
-                                }}
-                                placeholder={`Column ${ci + 1}`}
-                                style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }}
-                              />
-                            ))}
-                          </div>
-                        )}
-
-                        {block.type === 'separator' && <hr style={{ margin: '6px 0', borderColor: '#D1D5DB' }} />}
-                        {block.type === 'spacer' && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ fontSize: '0.8rem' }}>Height (px):</span>
-                            <input type="number" min={8} max={200} value={block.data.height || 32} onChange={(e) => updateBlock(idx, { height: Number(e.target.value) })} style={{ width: '90px', padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                          </div>
-                        )}
-                      </div>
-                    );
+                          {block.type === 'separator' && <hr style={{ margin: '6px 0', borderColor: '#D1D5DB' }} />}
+                          {block.type === 'spacer' && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <span style={{ fontSize: '0.8rem' }}>Height (px):</span>
+                              <input type="number" min={8} max={200} value={block.data.height || 32} onChange={(e) => updateBlock(idx, { height: Number(e.target.value) })} style={{ width: '90px', padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                            </div>
+                          )}
+                        </div>
+                      );
                   })}
-                </div>
+                    </div>
               </div>
             </div>
 
@@ -2186,164 +2283,123 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
             </div>
           )}
 
-          {/* Media Picker Modal with Upload Progress & Preview Before Insertion */}
-          {mediaPickerTarget !== null && (
-            <div className="fem-modal-backdrop" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }}>
-              <div className="fem-modal-box" style={{ maxWidth: '760px', width: '94%', padding: '22px' }} onClick={(e) => e.stopPropagation()}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <h3 style={{ margin: 0, fontWeight: 800 }}>Upload / Select Media</h3>
-                  <button type="button" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }} className="fem-btn fem-btn-outline" style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.8rem' }}>Close</button>
-                </div>
-
-                <div
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={async (e) => {
-                    e.preventDefault();
-                    const f = e.dataTransfer?.files?.[0];
-                    if (!f) return;
-                    const m = await handleUploadMedia(f);
-                    if (m) {
-                      setSelectedMediaPreview({ media: m, alt: m.alt_text || '', caption: m.caption || '', align: 'center' });
-                    }
-                  }}
-                  style={{ border: '1.5px dashed #CBD5E1', borderRadius: '14px', background: '#F8FAFC', padding: '16px', marginBottom: '14px', textAlign: 'center' }}
-                >
-                  <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: '12px' }}>
-                    Drag &amp; drop an image or media file here, or use the buttons below
+          {/* Media Picker Modal — Immediate Insert with Floating Image Toolbar */}
+          {mediaPickerTarget !== null && (() => {
+            const applySelectedMedia = (m) => {
+              const alt = m.alt_text || '';
+              const caption = m.caption || '';
+              if (mediaPickerTarget === 'featured') {
+                updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url, featured_image_alt: alt }));
+              } else if (mediaPickerTarget === 'social') {
+                updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: m.id, social_image_url: m.url } }));
+              } else if (mediaPickerTarget === 'gallery') {
+                updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption }] }));
+              } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertAtCursor) {
+                insertOrUpdateImageBlock(null, m, { alt, caption, align: 'center' });
+              } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertImageTextAtCursor) {
+                addBlock('image_text', null, {
+                  mediaId: m.id || '',
+                  imageUrl: m.url,
+                  alt,
+                  caption,
+                });
+              } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
+                const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
+                insertOrUpdateImageBlock(idxToUse, m, { alt, caption, align: 'center' });
+              } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.blockGalleryIdx !== undefined) {
+                const gi = mediaPickerTarget.blockGalleryIdx;
+                const curr = form.blocks[gi]?.data?.images || [];
+                updateBlock(gi, { images: [...curr, { mediaId: m.id, url: m.url, alt }] });
+              }
+              setSelectedMediaPreview(null);
+              setMediaPickerTarget(null);
+            };
+            const imageMedia = mediaList.filter((m) => m.media_type === 'image');
+            return (
+              <div className="fem-modal-backdrop" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }}>
+                <div className="fem-modal-box" style={{ maxWidth: '760px', width: '94%', padding: '22px' }} onClick={(e) => e.stopPropagation()}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <h3 style={{ margin: 0, fontWeight: 800 }}>Upload / Select Media</h3>
+                    <button type="button" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }} className="fem-btn fem-btn-outline" style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.8rem' }}>Close</button>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                    <label className="fem-btn fem-btn-gold" style={{ cursor: uploadingMedia ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploadingMedia ? 0.7 : 1, borderRadius: '999px' }}>
-                      {uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                      <span>{uploadingMedia ? 'Uploading image...' : 'Upload Media'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        disabled={uploadingMedia}
-                        hidden
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const m = await handleUploadMedia(f);
-                          if (m) {
-                            setSelectedMediaPreview({ media: m, alt: m.alt_text || '', caption: m.caption || '', align: 'center' });
-                          }
-                        }}
-                      />
-                    </label>
-                    <input
-                      type="url"
-                      value={mediaPasteUrl}
-                      onChange={(e) => setMediaPasteUrl(e.target.value)}
-                      placeholder="Or paste image URL (https://...)"
-                      style={{ flex: 1, minWidth: '220px', padding: '8px 12px', borderRadius: '999px', border: '1px solid #CBD5E1', fontSize: '0.82rem', background: '#FFFFFF' }}
-                    />
-                    <button
-                      type="button"
-                      disabled={!mediaPasteUrl.trim()}
-                      onClick={() => {
-                        const url = mediaPasteUrl.trim();
-                        if (!url) return;
-                        setSelectedMediaPreview({ media: { id: '', url, alt_text: '', caption: '' }, alt: '', caption: '', align: 'center' });
-                      }}
-                      className="fem-btn fem-btn-outline"
-                      style={{ borderRadius: '999px', fontSize: '0.8rem', padding: '8px 14px', opacity: mediaPasteUrl.trim() ? 1 : 0.6 }}
-                    >
-                      Use URL
-                    </button>
-                  </div>
-                </div>
 
-                {selectedMediaPreview ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 1fr) 1fr', gap: '16px', padding: '14px', borderRadius: '12px', border: '1px solid #DDD6FE', background: '#FAF5FF', marginBottom: '14px', alignItems: 'start' }}>
-                    <img
-                      src={resolvePhotoUrl(selectedMediaPreview.media.url)}
-                      alt={selectedMediaPreview.alt || ''}
-                      style={{ width: '100%', maxHeight: '210px', objectFit: 'contain', borderRadius: '10px', background: '#FFFFFF' }}
-                    />
-                    <div style={{ display: 'grid', gap: '8px' }}>
-                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A' }}>Image Preview &amp; Properties</div>
-                      <input
-                        type="text"
-                        value={selectedMediaPreview.alt}
-                        onChange={(e) => setSelectedMediaPreview((p) => ({ ...p, alt: e.target.value }))}
-                        placeholder="Alt text (for accessibility & SEO)"
-                        style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.8rem', background: '#FFFFFF' }}
-                      />
-                      <input
-                        type="text"
-                        value={selectedMediaPreview.caption}
-                        onChange={(e) => setSelectedMediaPreview((p) => ({ ...p, caption: e.target.value }))}
-                        placeholder="Caption (optional)"
-                        style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.8rem', background: '#FFFFFF' }}
-                      />
-                      {typeof mediaPickerTarget === 'object' && (
-                        <select
-                          value={selectedMediaPreview.align}
-                          onChange={(e) => setSelectedMediaPreview((p) => ({ ...p, align: e.target.value }))}
-                          style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.8rem', background: '#FFFFFF' }}
-                        >
-                          <option value="center">Align: Centre</option>
-                          <option value="left">Align: Left</option>
-                          <option value="right">Align: Right</option>
-                          <option value="full">Align: Full Width</option>
-                        </select>
-                      )}
-                      <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const { media: m, alt, caption, align } = selectedMediaPreview;
-                            if (mediaPickerTarget === 'featured') {
-                              updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url, featured_image_alt: alt }));
-                            } else if (mediaPickerTarget === 'social') {
-                              updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: m.id, social_image_url: m.url } }));
-                            } else if (mediaPickerTarget === 'gallery') {
-                              updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption: caption || m.caption || '' }] }));
-                            } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertAtCursor) {
-                              insertOrUpdateImageBlock(null, m, { alt, caption, align });
-                            } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
-                              const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
-                              insertOrUpdateImageBlock(idxToUse, m, { alt, caption, align });
-                            } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.blockGalleryIdx !== undefined) {
-                              const gi = mediaPickerTarget.blockGalleryIdx;
-                              const curr = form.blocks[gi]?.data?.images || [];
-                              updateBlock(gi, { images: [...curr, { mediaId: m.id, url: m.url, alt }] });
-                            }
-                            setSelectedMediaPreview(null);
-                            setMediaPickerTarget(null);
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={async (e) => {
+                      e.preventDefault();
+                      const f = e.dataTransfer?.files?.[0];
+                      if (!f) return;
+                      const m = await handleUploadMedia(f);
+                      if (m) applySelectedMedia(m);
+                    }}
+                    style={{ border: '1.5px dashed #CBD5E1', borderRadius: '14px', background: '#F8FAFC', padding: '16px', marginBottom: '14px', textAlign: 'center' }}
+                  >
+                    <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: '12px' }}>
+                      Drag &amp; drop an image or media file here, or use the buttons below
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                      <label className="fem-btn fem-btn-gold" style={{ cursor: uploadingMedia ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploadingMedia ? 0.7 : 1, borderRadius: '999px' }}>
+                        {uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                        <span>{uploadingMedia ? 'Uploading image...' : 'Upload Media'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingMedia}
+                          hidden
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const m = await handleUploadMedia(f);
+                            if (m) applySelectedMedia(m);
                           }}
-                          className="fem-btn fem-btn-gold"
-                          style={{ flex: 1, fontSize: '0.82rem' }}
-                        >
-                          Insert Image
-                        </button>
-                        <button type="button" onClick={() => setSelectedMediaPreview(null)} className="fem-btn fem-btn-outline" style={{ fontSize: '0.8rem' }}>
-                          Back
-                        </button>
-                      </div>
+                        />
+                      </label>
+                      <input
+                        type="url"
+                        value={mediaPasteUrl}
+                        onChange={(e) => setMediaPasteUrl(e.target.value)}
+                        placeholder="Or paste image URL (https://...)"
+                        style={{ flex: 1, minWidth: '220px', padding: '8px 12px', borderRadius: '999px', border: '1px solid #CBD5E1', fontSize: '0.82rem', background: '#FFFFFF' }}
+                      />
+                      <button
+                        type="button"
+                        disabled={!mediaPasteUrl.trim()}
+                        onClick={() => {
+                          const url = mediaPasteUrl.trim();
+                          if (!url) return;
+                          applySelectedMedia({ id: '', url, alt_text: '', caption: '' });
+                        }}
+                        className="fem-btn fem-btn-outline"
+                        style={{ borderRadius: '999px', fontSize: '0.8rem', padding: '8px 14px', opacity: mediaPasteUrl.trim() ? 1 : 0.6 }}
+                      >
+                        Use URL
+                      </button>
                     </div>
                   </div>
-                ) : null}
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '10px', maxHeight: '280px', overflowY: 'auto' }}>
-                  {mediaList.filter((m) => m.media_type === 'image').map((m) => (
-                    <div
-                      key={m.id}
-                      onClick={() => setSelectedMediaPreview({ media: m, alt: m.alt_text || '', caption: m.caption || '', align: 'center' })}
-                      style={{
-                        cursor: 'pointer',
-                        border: selectedMediaPreview?.media?.id === m.id ? '2px solid #6A1B9A' : '1px solid #E5E7EB',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <img src={resolvePhotoUrl(m.thumbnail_url || m.url)} alt={m.alt_text || ''} style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
-                    </div>
-                  ))}
+                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}>
+                    MEDIA LIBRARY ({imageMedia.length})
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '10px', maxHeight: '280px', overflowY: 'auto' }}>
+                    {imageMedia.map((m) => (
+                      <div
+                        key={m.id}
+                        onClick={() => applySelectedMedia(m)}
+                        style={{
+                          cursor: 'pointer',
+                          border: '1px solid #E5E7EB',
+                          borderRadius: '8px',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <img src={resolvePhotoUrl(m.thumbnail_url || m.url)} alt={m.alt_text || ''} style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
         );
   }
