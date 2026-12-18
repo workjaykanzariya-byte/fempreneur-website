@@ -890,9 +890,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
           },
         };
       } else {
-        const cursorIdx = Math.min(Math.max(0, lastCursorBlockRef.current), next.length - 1);
+        const rawCursor = overrides.cursorIdx !== undefined ? overrides.cursorIdx : lastCursorBlockRef.current;
+        const cursorIdx = Math.min(Math.max(0, rawCursor), next.length - 1);
         const curBlock = next[cursorIdx];
-        const curPlain = (curBlock?.data?.html || '').replace(/<[^>]+>/g, '').trim();
+        const liveEl = typeof document !== 'undefined' ? document.getElementById(`fem-block-rt-${cursorIdx}`) : null;
+        const curPlain = (liveEl ? liveEl.innerText : (curBlock?.data?.html || '').replace(/<[^>]+>/g, '')).trim();
         const newImgBlock = {
           id,
           type: 'image',
@@ -909,6 +911,9 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
         if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
           next.splice(cursorIdx, 1, newImgBlock);
           resolvedIdx = cursorIdx;
+        } else if (overrides.insertBefore) {
+          resolvedIdx = cursorIdx;
+          next.splice(resolvedIdx, 0, newImgBlock);
         } else {
           resolvedIdx = cursorIdx + 1;
           next.splice(resolvedIdx, 0, newImgBlock);
@@ -1035,12 +1040,24 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     if (imageFile) {
       e.preventDefault();
       lastCursorBlockRef.current = idx;
+      const sel = window.getSelection();
+      const targetEl = document.getElementById(`fem-block-rt-${idx}`);
+      const atStart = Boolean(
+        sel &&
+        sel.rangeCount > 0 &&
+        targetEl &&
+        targetEl.contains(sel.anchorNode) &&
+        sel.getRangeAt(0).startOffset === 0 &&
+        (sel.anchorNode === targetEl || sel.anchorNode === targetEl.firstChild)
+      );
       const uploaded = await handleUploadMedia(imageFile);
       if (uploaded) {
         insertOrUpdateImageBlock(null, uploaded, {
           alt: uploaded.alt_text || '',
           caption: uploaded.caption || '',
           align: 'center',
+          cursorIdx: idx,
+          insertBefore: atStart,
         });
       }
       return;
@@ -1063,7 +1080,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
         insertOrUpdateImageBlock(
           null,
           { id: '', url: src, alt_text: imgs[0].getAttribute('alt') || '', caption: '' },
-          { alt: imgs[0].getAttribute('alt') || '', caption: '', align: 'center' }
+          { alt: imgs[0].getAttribute('alt') || '', caption: '', align: 'center', cursorIdx: idx }
         );
         return;
       }
@@ -1780,10 +1797,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '5px' }}>
                   <button
                     type="button"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       setMediaPasteUrl('');
                       setSelectedMediaPreview(null);
-                      setMediaPickerTarget({ insertAtCursor: true });
+                      setMediaPickerTarget({ insertAtCursor: true, cursorIdx: lastCursorBlockRef.current });
                     }}
                     style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
                   >
@@ -1791,10 +1809,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                   </button>
                   <button
                     type="button"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       setMediaPasteUrl('');
                       setSelectedMediaPreview(null);
-                      setMediaPickerTarget({ insertImageTextAtCursor: true });
+                      setMediaPickerTarget({ insertImageTextAtCursor: true, cursorIdx: lastCursorBlockRef.current });
                     }}
                     style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
                   >
@@ -2426,8 +2445,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
             } else if (mediaPickerTarget === 'gallery') {
               updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption }] }));
             } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertAtCursor) {
-              insertOrUpdateImageBlock(null, m, { alt, caption, align: 'center' });
+              insertOrUpdateImageBlock(null, m, { alt, caption, align: 'center', cursorIdx: mediaPickerTarget.cursorIdx });
             } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertImageTextAtCursor) {
+              if (mediaPickerTarget.cursorIdx !== undefined) {
+                lastCursorBlockRef.current = mediaPickerTarget.cursorIdx;
+              }
               addBlock('image_text', null, {
                 mediaId: m.id || '',
                 imageUrl: m.url,
