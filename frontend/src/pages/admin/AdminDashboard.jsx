@@ -1086,8 +1086,8 @@ export default function AdminDashboard() {
 
       {/* Main Content Area */}
       <main className="fem-admin-main">
-        {/* White Page Header with Breadcrumb: Dashboard > Award Nominations */}
-        {!isAppLoginFullscreen && (
+        {/* White Page Header with Breadcrumb (shown only on Web Admin Panel) */}
+        {!isAppLoginFullscreen && adminModule === 'web' && (
           <header className="fem-admin-topbar">
             <div className="fem-admin-breadcrumb">
               <button
@@ -1155,7 +1155,7 @@ export default function AdminDashboard() {
         )}
 
         {adminModule === 'app' ? (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: isAppLoginFullscreen ? '100vh' : 'calc(100vh - 70px)', background: isAppLoginFullscreen ? '#0f071a' : '#F8F9FA' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '100vh', background: isAppLoginFullscreen ? '#0f071a' : '#F8F9FA' }}>
             {(() => {
               const currentAppItem = findAppItemById(activeAppTab);
               const externalUrl = `${APP_ADMIN_ORIGIN}${currentAppItem.extPath || '/admin/dashboard'}`;
