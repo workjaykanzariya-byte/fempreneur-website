@@ -1097,16 +1097,18 @@ export default function AdminDashboard() {
               >
                 <Menu size={20} />
               </button>
-              <button
-                type="button"
-                onClick={handleGoBack}
-                className="fem-btn fem-btn-outline"
-                style={{ padding: '5px 10px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '4px', borderRadius: '8px' }}
-                title="Back to previous page"
-              >
-                <ArrowLeft size={14} />
-                <span>Back</span>
-              </button>
+              {!(adminModule === 'web' && activeTab === 'posts' && postsSection === 'editor') && (
+                <button
+                  type="button"
+                  onClick={handleGoBack}
+                  className="fem-btn fem-btn-outline"
+                  style={{ padding: '5px 10px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '4px', borderRadius: '8px' }}
+                  title="Back to previous page"
+                >
+                  <ArrowLeft size={14} />
+                  <span>Back</span>
+                </button>
+              )}
               <span className="bc-parent">Dashboard</span>
               <span className="bc-sep">›</span>
               <span className="bc-active">

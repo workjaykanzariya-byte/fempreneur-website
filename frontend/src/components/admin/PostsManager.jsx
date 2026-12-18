@@ -1458,6 +1458,16 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
         {/* Top Reference-Style Sticky Header Bar */}
         <div className="fem-editor-sticky-bar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (isDirty && !window.confirm('You have unsaved changes. Leave editor anyway?')) return;
+                changeSection('all');
+              }}
+              style={{ padding: '7px 14px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#111827', fontWeight: 600, fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+            >
+              <ArrowLeft size={14} /> <span>Back</span>
+            </button>
             <span style={{ fontSize: '0.8rem', fontWeight: 700, whiteSpace: 'nowrap', color: saveIndicator === 'Saved' ? '#059669' : saveIndicator === 'Saving...' ? '#6A1B9A' : '#D97706' }}>
               {saveIndicator}
             </span>
