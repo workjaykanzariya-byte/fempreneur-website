@@ -310,6 +310,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   const [showPublishChecklist, setShowPublishChecklist] = useState(false);
   const [mediaPickerTarget, setMediaPickerTarget] = useState(null);
   const [selectedMediaPreview, setSelectedMediaPreview] = useState(null);
+  const [mediaPasteUrl, setMediaPasteUrl] = useState('');
   const [imageToolbarOpenIdx, setImageToolbarOpenIdx] = useState(null);
   const [selectionToolbar, setSelectionToolbar] = useState(null); // { idx, top, left }
   const [externalSyncNonce, setExternalSyncNonce] = useState(0);
@@ -780,7 +781,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     }, 60);
   }, []);
 
-  const addBlock = (type, replaceIdx = null) => {
+  const addBlock = (type, replaceIdx = null, customData = null) => {
     const id = `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const defaults = {
       paragraph: { html: '', align: 'left', color: '#111827' },
@@ -815,23 +816,24 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
       separator: {},
       spacer: { height: 32 },
     };
+    const blockData = { ...(defaults[type] || {}), ...(customData || {}) };
 
     let targetIdx = 0;
     updateFormWithHistory((prev) => {
       const nextBlocks = [...prev.blocks];
       if (replaceIdx !== null && replaceIdx >= 0 && replaceIdx < nextBlocks.length) {
-        nextBlocks.splice(replaceIdx, 1, { id, type, data: defaults[type] || {} });
+        nextBlocks.splice(replaceIdx, 1, { id, type, data: blockData });
         targetIdx = replaceIdx;
       } else {
         const cursorIdx = Math.min(Math.max(0, lastCursorBlockRef.current), nextBlocks.length - 1);
         const curBlock = nextBlocks[cursorIdx];
         const curPlain = (curBlock?.data?.html || '').replace(/<[^>]+>/g, '').trim();
         if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
-          nextBlocks.splice(cursorIdx, 1, { id, type, data: defaults[type] || {} });
+          nextBlocks.splice(cursorIdx, 1, { id, type, data: blockData });
           targetIdx = cursorIdx;
         } else {
           targetIdx = cursorIdx + 1;
-          nextBlocks.splice(targetIdx, 0, { id, type, data: defaults[type] || {} });
+          nextBlocks.splice(targetIdx, 0, { id, type, data: blockData });
         }
       }
       return { ...prev, blocks: nextBlocks };
@@ -847,10 +849,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   };
 
   const insertOrUpdateImageBlock = (targetIdx, mediaItem, overrides = {}) => {
-    const id = form.blocks[targetIdx]?.id || `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const id = (targetIdx !== null && form.blocks[targetIdx]?.id) || `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let resolvedIdx = targetIdx ?? 0;
     updateFormWithHistory((prev) => {
       const next = [...prev.blocks];
-      const existing = next[targetIdx];
+      const existing = targetIdx !== null ? next[targetIdx] : null;
       if (existing && existing.type === 'image') {
         next[targetIdx] = {
           ...existing,
@@ -876,12 +879,13 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
         };
       } else {
         const cursorIdx = Math.min(Math.max(0, lastCursorBlockRef.current), next.length - 1);
-        const insertAt = cursorIdx + 1;
-        next.splice(insertAt, 0, {
+        const curBlock = next[cursorIdx];
+        const curPlain = (curBlock?.data?.html || '').replace(/<[^>]+>/g, '').trim();
+        const newImgBlock = {
           id,
           type: 'image',
           data: {
-            mediaId: mediaItem.id,
+            mediaId: mediaItem.id || '',
             url: mediaItem.url,
             alt: overrides.alt ?? mediaItem.alt_text ?? '',
             caption: overrides.caption ?? mediaItem.caption ?? '',
@@ -889,12 +893,18 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
             align: overrides.align || 'center',
             width: 100,
           },
-        });
-        targetIdx = insertAt;
+        };
+        if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
+          next.splice(cursorIdx, 1, newImgBlock);
+          resolvedIdx = cursorIdx;
+        } else {
+          resolvedIdx = cursorIdx + 1;
+          next.splice(resolvedIdx, 0, newImgBlock);
+        }
       }
       return { ...prev, blocks: next };
     });
-    scrollAndSelectBlock(id, targetIdx, true);
+    scrollAndSelectBlock(id, resolvedIdx, true);
   };
 
   const convertSelectionToHeading = (idx, level) => {
@@ -1641,6 +1651,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                       const val = e.target.value;
                       if (val.startsWith('h')) {
                         convertSelectionToHeading(selectedBlockIdx, Number(val.slice(1)));
+                      } else if (val === 'tagline') {
+                        addBlock('paragraph', null, { html: '<em>Tag line...</em>', color: '#6B7280' });
                       } else {
                         addBlock(val);
                       }
@@ -1648,13 +1660,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                     style={{ padding: '6px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600, color: '#111827' }}
                   >
                     <option value="paragraph">Paragraph</option>
-                    <option value="h2">Heading 2</option>
-                    <option value="h3">Heading 3</option>
-                    <option value="h4">Heading 4</option>
-                    <option value="list">Bulleted List</option>
-                    <option value="ordered_list">Numbered List</option>
+                    <option value="h2">Title (H2)</option>
+                    <option value="h3">Header (H3)</option>
+                    <option value="h4">Sub-header (H4)</option>
+                    <option value="tagline">Tag line</option>
                     <option value="quote">Quote</option>
-                    <option value="code">Code</option>
                   </select>
                   <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
                   <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execInlineFormat(selectedBlockIdx, 'bold')} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Bold"><Bold size={14} /></button>
@@ -1688,24 +1698,45 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-                  <button type="button" onClick={() => addBlock('image')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '5px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMediaPasteUrl('');
+                      setSelectedMediaPreview(null);
+                      setMediaPickerTarget({ insertAtCursor: true });
+                    }}
+                    style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                  >
                     <ImageIcon size={13} /> <span>Add media</span>
                   </button>
-                  <button type="button" onClick={() => addBlock('image_text')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => addBlock('image_text')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
                     <Columns2 size={13} /> <span>Image with text</span>
                   </button>
-                  <button type="button" onClick={() => addBlock('table')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => addBlock('table')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
                     <Table2 size={13} /> <span>Table</span>
                   </button>
-                  <button type="button" onClick={() => addBlock('button')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const label = window.prompt('Button label:', 'Learn More');
+                      if (label === null) return;
+                      const url = window.prompt('Button URL:', 'https://fempreneur.club');
+                      if (url === null) return;
+                      addBlock('button', null, {
+                        text: label.trim() || 'Learn More',
+                        url: url.trim() || 'https://fempreneur.club',
+                      });
+                    }}
+                    style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                  >
                     <MousePointerClick size={13} /> <span>Button</span>
                   </button>
-                  <button type="button" onClick={() => addBlock('separator')} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => addBlock('separator')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
                     — Separator
                   </button>
                   <div style={{ position: 'relative' }}>
-                    <button type="button" onClick={() => setShowInserter((v) => !v)} style={{ padding: '5px 12px', borderRadius: '999px', border: '1px solid #DDD6FE', background: '#FAF5FF', color: '#6A1B9A', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                    <button type="button" onClick={() => setShowInserter((v) => !v)} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #DDD6FE', background: '#FAF5FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
                       <PlusCircle size={13} /> <span>All blocks</span>
                     </button>
                     {showInserter && (
@@ -1730,12 +1761,12 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                       </div>
                     )}
                   </div>
-                  <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '5px 10px', border: '1px solid #E5E7EB', borderRadius: '999px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.76rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
+                  <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '4px 10px', border: '1px solid #E5E7EB', borderRadius: '999px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
                     <ListTree size={13} /> <span>Outline</span>
                   </button>
-                  <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 2px' }} />
-                  <button type="button" disabled={!undoStack.length} onClick={handleUndo} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Undo (Ctrl+Z)"><Undo2 size={13} /></button>
-                  <button type="button" disabled={!redoStack.length} onClick={handleRedo} style={{ padding: '6px 8px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Redo (Ctrl+Y)"><Redo2 size={13} /></button>
+                  <span style={{ width: '1px', height: '18px', background: '#E5E7EB', margin: '0 1px' }} />
+                  <button type="button" disabled={!undoStack.length} onClick={handleUndo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Undo (Ctrl+Z)"><Undo2 size={13} /></button>
+                  <button type="button" disabled={!redoStack.length} onClick={handleRedo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Redo (Ctrl+Y)"><Redo2 size={13} /></button>
                 </div>
               </div>
 
@@ -2160,32 +2191,66 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
             <div className="fem-modal-backdrop" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }}>
               <div className="fem-modal-box" style={{ maxWidth: '760px', width: '94%', padding: '22px' }} onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <h3 style={{ margin: 0, fontWeight: 800 }}>Select or Upload Media</h3>
-                  <button type="button" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
+                  <h3 style={{ margin: 0, fontWeight: 800 }}>Upload / Select Media</h3>
+                  <button type="button" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }} className="fem-btn fem-btn-outline" style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.8rem' }}>Close</button>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
-                  <label className="fem-btn fem-btn-gold" style={{ cursor: uploadingMedia ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploadingMedia ? 0.7 : 1 }}>
-                    {uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                    <span>{uploadingMedia ? 'Uploading image...' : 'Upload from Computer'}</span>
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    const f = e.dataTransfer?.files?.[0];
+                    if (!f) return;
+                    const m = await handleUploadMedia(f);
+                    if (m) {
+                      setSelectedMediaPreview({ media: m, alt: m.alt_text || '', caption: m.caption || '', align: 'center' });
+                    }
+                  }}
+                  style={{ border: '1.5px dashed #CBD5E1', borderRadius: '14px', background: '#F8FAFC', padding: '16px', marginBottom: '14px', textAlign: 'center' }}
+                >
+                  <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: '12px' }}>
+                    Drag &amp; drop an image or media file here, or use the buttons below
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <label className="fem-btn fem-btn-gold" style={{ cursor: uploadingMedia ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploadingMedia ? 0.7 : 1, borderRadius: '999px' }}>
+                      {uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                      <span>{uploadingMedia ? 'Uploading image...' : 'Upload Media'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingMedia}
+                        hidden
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const m = await handleUploadMedia(f);
+                          if (m) {
+                            setSelectedMediaPreview({ media: m, alt: m.alt_text || '', caption: m.caption || '', align: 'center' });
+                          }
+                        }}
+                      />
+                    </label>
                     <input
-                      type="file"
-                      accept="image/*"
-                      disabled={uploadingMedia}
-                      hidden
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        const m = await handleUploadMedia(f);
-                        if (m) {
-                          setSelectedMediaPreview({ media: m, alt: m.alt_text || '', caption: m.caption || '', align: 'center' });
-                        }
-                      }}
+                      type="url"
+                      value={mediaPasteUrl}
+                      onChange={(e) => setMediaPasteUrl(e.target.value)}
+                      placeholder="Or paste image URL (https://...)"
+                      style={{ flex: 1, minWidth: '220px', padding: '8px 12px', borderRadius: '999px', border: '1px solid #CBD5E1', fontSize: '0.82rem', background: '#FFFFFF' }}
                     />
-                  </label>
-                  <span style={{ fontSize: '0.78rem', color: '#6B7280' }}>
-                    Select any image below or upload a new one to preview before inserting.
-                  </span>
+                    <button
+                      type="button"
+                      disabled={!mediaPasteUrl.trim()}
+                      onClick={() => {
+                        const url = mediaPasteUrl.trim();
+                        if (!url) return;
+                        setSelectedMediaPreview({ media: { id: '', url, alt_text: '', caption: '' }, alt: '', caption: '', align: 'center' });
+                      }}
+                      className="fem-btn fem-btn-outline"
+                      style={{ borderRadius: '999px', fontSize: '0.8rem', padding: '8px 14px', opacity: mediaPasteUrl.trim() ? 1 : 0.6 }}
+                    >
+                      Use URL
+                    </button>
+                  </div>
                 </div>
 
                 {selectedMediaPreview ? (
@@ -2234,6 +2299,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                               updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: m.id, social_image_url: m.url } }));
                             } else if (mediaPickerTarget === 'gallery') {
                               updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption: caption || m.caption || '' }] }));
+                            } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertAtCursor) {
+                              insertOrUpdateImageBlock(null, m, { alt, caption, align });
                             } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
                               const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
                               insertOrUpdateImageBlock(idxToUse, m, { alt, caption, align });
