@@ -1019,18 +1019,68 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     }));
   };
 
-  // Smart Word/Google Docs paste handler preserving headings, lists & links
-  const handleSmartPaste = (idx, e) => {
-    const html = e.clipboardData?.getData('text/html');
+  // Smart paste handler: uploads pasted images as image blocks & preserves clean Word/Docs formatting
+  const handleSmartPaste = async (idx, e) => {
+    const clipboard = e.clipboardData;
+    if (!clipboard) return;
+
+    // 1. Check for pasted image file (e.g. screenshot, Copy Image, local file)
+    const files = Array.from(clipboard.files || []);
+    const itemFiles = Array.from(clipboard.items || [])
+      .filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
+      .map((it) => it.getAsFile())
+      .filter(Boolean);
+    const imageFile = files.find((f) => f.type?.startsWith('image/')) || itemFiles[0];
+
+    if (imageFile) {
+      e.preventDefault();
+      lastCursorBlockRef.current = idx;
+      const uploaded = await handleUploadMedia(imageFile);
+      if (uploaded) {
+        insertOrUpdateImageBlock(null, uploaded, {
+          alt: uploaded.alt_text || '',
+          caption: uploaded.caption || '',
+          align: 'center',
+        });
+      }
+      return;
+    }
+
+    // 2. Check HTML paste for copied <img src="https://..."> or rich text
+    const html = clipboard.getData('text/html');
     if (!html) return;
-    e.preventDefault();
+
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
+    const imgs = Array.from(doc.body.querySelectorAll('img'));
+    const textWithoutImgs = (doc.body.textContent || '').trim();
+
+    if (imgs.length === 1 && !textWithoutImgs) {
+      const src = imgs[0].getAttribute('src') || '';
+      if (/^https?:\/\//i.test(src) || src.startsWith('/uploads/')) {
+        e.preventDefault();
+        lastCursorBlockRef.current = idx;
+        insertOrUpdateImageBlock(
+          null,
+          { id: '', url: src, alt_text: imgs[0].getAttribute('alt') || '', caption: '' },
+          { alt: imgs[0].getAttribute('alt') || '', caption: '', align: 'center' }
+        );
+        return;
+      }
+    }
+
+    e.preventDefault();
     const cleanText = doc.body.innerHTML
       .replace(/<(?!\/?(h2|h3|h4|ul|ol|li|strong|b|em|i|u|s|a|p|br)\b)[^>]+>/gi, '')
       .replace(/\s(class|style|id|data-[a-z-]+)="[^"]*"/gi, '');
-    updateBlock(idx, { html: (form.blocks[idx]?.data?.html || '') + cleanText });
-    setExternalSyncNonce((n) => n + 1);
+    const inserted = document.execCommand('insertHTML', false, cleanText);
+    const el = document.getElementById(`fem-block-rt-${idx}`);
+    if (inserted && el) {
+      updateBlock(idx, { html: el.innerHTML });
+    } else {
+      updateBlock(idx, { html: (form.blocks[idx]?.data?.html || '') + cleanText });
+      setExternalSyncNonce((n) => n + 1);
+    }
   };
 
   const execInlineFormat = (idx, cmd, val = null) => {
@@ -1739,76 +1789,76 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                   >
                     <ImageIcon size={13} /> <span>Add media</span>
                   </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMediaPasteUrl('');
-                        setSelectedMediaPreview(null);
-                        setMediaPickerTarget({ insertImageTextAtCursor: true });
-                      }}
-                      style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                    >
-                      <Columns2 size={13} /> <span>Image with text</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMediaPasteUrl('');
+                      setSelectedMediaPreview(null);
+                      setMediaPickerTarget({ insertImageTextAtCursor: true });
+                    }}
+                    style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                  >
+                    <Columns2 size={13} /> <span>Image with text</span>
+                  </button>
+                  <button type="button" onClick={() => addBlock('table')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                    <Table2 size={13} /> <span>Table</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const label = window.prompt('Button label:', 'Learn More');
+                      if (label === null) return;
+                      const url = window.prompt('Button URL:', 'https://fempreneur.club');
+                      if (url === null) return;
+                      addBlock('button', null, {
+                        text: label.trim() || 'Learn More',
+                        url: url.trim() || 'https://fempreneur.club',
+                      });
+                    }}
+                    style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                  >
+                    <MousePointerClick size={13} /> <span>Button</span>
+                  </button>
+                  <button type="button" onClick={() => addBlock('separator')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
+                    — Separator
+                  </button>
+                  <div style={{ position: 'relative' }}>
+                    <button type="button" onClick={() => setShowInserter((v) => !v)} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #DDD6FE', background: '#FAF5FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                      <PlusCircle size={13} /> <span>All blocks</span>
                     </button>
-                    <button type="button" onClick={() => addBlock('table')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                      <Table2 size={13} /> <span>Table</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const label = window.prompt('Button label:', 'Learn More');
-                        if (label === null) return;
-                        const url = window.prompt('Button URL:', 'https://fempreneur.club');
-                        if (url === null) return;
-                        addBlock('button', null, {
-                          text: label.trim() || 'Learn More',
-                          url: url.trim() || 'https://fempreneur.club',
-                        });
-                      }}
-                      style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                    >
-                      <MousePointerClick size={13} /> <span>Button</span>
-                    </button>
-                    <button type="button" onClick={() => addBlock('separator')} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
-                      — Separator
-                    </button>
-                    <div style={{ position: 'relative' }}>
-                      <button type="button" onClick={() => setShowInserter((v) => !v)} style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #DDD6FE', background: '#FAF5FF', color: '#6A1B9A', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                        <PlusCircle size={13} /> <span>All blocks</span>
-                      </button>
-                      {showInserter && (
-                        <div style={{ position: 'absolute', top: '36px', left: 0, width: '320px', maxHeight: '380px', overflowY: 'auto', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', boxShadow: '0 16px 36px rgba(0,0,0,0.14)', padding: '12px', zIndex: 55 }}>
-                          {['Text', 'Media', 'Layout'].map((grp) => (
-                            <div key={grp} style={{ marginBottom: '10px' }}>
-                              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6A1B9A', textTransform: 'uppercase', marginBottom: '6px' }}>{grp} Blocks</div>
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                                {BLOCK_CATALOG.filter((b) => b.group === grp).map((b) => (
-                                  <button
-                                    key={b.type}
-                                    type="button"
-                                    onClick={() => addBlock(b.type)}
-                                    style={{ textAlign: 'left', padding: '7px 9px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FAFAFC', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
-                                  >
-                                    {b.label}
-                                  </button>
-                                ))}
-                              </div>
+                    {showInserter && (
+                      <div style={{ position: 'absolute', top: '36px', left: 0, width: '320px', maxHeight: '380px', overflowY: 'auto', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', boxShadow: '0 16px 36px rgba(0,0,0,0.14)', padding: '12px', zIndex: 55 }}>
+                        {['Text', 'Media', 'Layout'].map((grp) => (
+                          <div key={grp} style={{ marginBottom: '10px' }}>
+                            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6A1B9A', textTransform: 'uppercase', marginBottom: '6px' }}>{grp} Blocks</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                              {BLOCK_CATALOG.filter((b) => b.group === grp).map((b) => (
+                                <button
+                                  key={b.type}
+                                  type="button"
+                                  onClick={() => addBlock(b.type)}
+                                  style={{ textAlign: 'left', padding: '7px 9px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FAFAFC', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                  {b.label}
+                                </button>
+                              ))}
                             </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '4px 10px', border: '1px solid #E5E7EB', borderRadius: '999px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
-                      <ListTree size={13} /> <span>Outline</span>
-                    </button>
-                    <span style={{ width: '1px', height: '18px', background: '#E5E7EB', margin: '0 1px' }} />
-                    <button type="button" disabled={!undoStack.length} onClick={handleUndo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Undo (Ctrl+Z)"><Undo2 size={13} /></button>
-                    <button type="button" disabled={!redoStack.length} onClick={handleRedo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Redo (Ctrl+Y)"><Redo2 size={13} /></button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button type="button" onClick={() => setShowOutline((v) => !v)} style={{ padding: '4px 10px', border: '1px solid #E5E7EB', borderRadius: '999px', background: showOutline ? '#FAF5FF' : '#FFF', color: showOutline ? '#6A1B9A' : '#374151', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }} title="Document Outline">
+                    <ListTree size={13} /> <span>Outline</span>
+                  </button>
+                  <span style={{ width: '1px', height: '18px', background: '#E5E7EB', margin: '0 1px' }} />
+                  <button type="button" disabled={!undoStack.length} onClick={handleUndo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Undo (Ctrl+Z)"><Undo2 size={13} /></button>
+                  <button type="button" disabled={!redoStack.length} onClick={handleRedo} style={{ padding: '5px 7px', border: '1px solid #E5E7EB', borderRadius: '8px', background: '#FFF', cursor: 'pointer' }} title="Redo (Ctrl+Y)"><Redo2 size={13} /></button>
                 </div>
               </div>
 
               {/* Blocks Canvas */}
-              <div style={{ display: 'grid', gap: '12px', marginTop: '8px' }}>
+              <div style={{ display: 'grid', gap: '12px', marginTop: '8px', minWidth: 0, maxWidth: '100%' }}>
                 {form.blocks.map((block, idx) => {
                   const isSel = selectedBlockIdx === idx;
                   const slashFiltered = BLOCK_CATALOG.filter((bc) => !slashQuery || bc.label.toLowerCase().includes(slashQuery.toLowerCase()) || bc.type.toLowerCase().includes(slashQuery.toLowerCase()));
@@ -2129,360 +2179,360 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                       {block.type === 'image_text' && (
                         <div style={{ display: 'grid', gap: '8px' }}>
                           {(isSel || imageToolbarOpenIdx === idx) && (
-                              <div style={{ display: 'grid', gap: '8px', padding: '10px 12px', borderRadius: '14px', background: '#FFFFFF', border: '1.5px solid #DDD6FE', boxShadow: '0 10px 26px rgba(15,23,42,0.12)', fontSize: '0.73rem' }}>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' }}>
-                                  <span style={{ fontWeight: 700, color: '#6A1B9A', marginRight: '2px' }}>Image + Text:</span>
-                                  {[
-                                    { label: 'Img Left', val: 'left' },
-                                    { label: 'Img Right', val: 'right' },
-                                  ].map((pos) => {
-                                    const active = (block.data.imagePosition || 'left') === pos.val;
-                                    return (
-                                      <button
-                                        key={pos.val}
-                                        type="button"
-                                        onClick={() => updateBlock(idx, { imagePosition: pos.val })}
-                                        style={{ padding: '3px 8px', borderRadius: '999px', border: active ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: active ? '#6A1B9A' : '#FFFFFF', color: active ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
-                                      >
-                                        {pos.label}
-                                      </button>
-                                    );
-                                  })}
-                                  {[25, 40, 50, 60, 75].map((w) => {
-                                    const activeW = Number(block.data.imageWidth || 50) === w;
-                                    return (
-                                      <button
-                                        key={w}
-                                        type="button"
-                                        onClick={() => updateBlock(idx, { imageWidth: w })}
-                                        style={{ padding: '3px 8px', borderRadius: '999px', border: activeW ? '1px solid #111827' : '1px solid #E5E7EB', background: activeW ? '#111827' : '#FFFFFF', color: activeW ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
-                                      >
-                                        {w}%
-                                      </button>
-                                    );
-                                  })}
-                                  {['top', 'center', 'bottom'].map((va) => {
-                                    const activeVa = (block.data.verticalAlign || 'center') === va;
-                                    return (
-                                      <button
-                                        key={va}
-                                        type="button"
-                                        onClick={() => updateBlock(idx, { verticalAlign: va })}
-                                        style={{ padding: '3px 8px', borderRadius: '999px', border: activeVa ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: activeVa ? '#6A1B9A' : '#FFFFFF', color: activeVa ? '#FFFFFF' : '#374151', fontWeight: 600, textTransform: 'capitalize', cursor: 'pointer' }}
-                                      >
-                                        {va}
-                                      </button>
-                                    );
-                                  })}
-                                  <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} style={{ padding: '3px 8px', borderRadius: '999px', border: '1px solid #E5E7EB', background: '#FFFFFF', color: '#111827', fontWeight: 600, cursor: 'pointer' }}>↻ Replace</button>
-                                  <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '3px 8px', borderRadius: '999px', border: '1px solid #FCA5A5', background: '#FFFFFF', color: '#DC2626', fontWeight: 600, cursor: 'pointer' }}>🗑 Remove</button>
-                                </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '6px' }}>
-                                  <input type="text" value={block.data.alt || ''} onChange={(e) => updateBlock(idx, { alt: e.target.value })} placeholder="Alt text..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
-                                  <input type="text" value={block.data.caption || ''} onChange={(e) => updateBlock(idx, { caption: e.target.value })} placeholder="Caption..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
-                                  <input type="url" value={block.data.linkUrl || ''} onChange={(e) => updateBlock(idx, { linkUrl: e.target.value })} placeholder="Link URL (https://...)" style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
-                                </div>
+                            <div style={{ display: 'grid', gap: '8px', padding: '10px 12px', borderRadius: '14px', background: '#FFFFFF', border: '1.5px solid #DDD6FE', boxShadow: '0 10px 26px rgba(15,23,42,0.12)', fontSize: '0.73rem' }}>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' }}>
+                                <span style={{ fontWeight: 700, color: '#6A1B9A', marginRight: '2px' }}>Image + Text:</span>
+                                {[
+                                  { label: 'Img Left', val: 'left' },
+                                  { label: 'Img Right', val: 'right' },
+                                ].map((pos) => {
+                                  const active = (block.data.imagePosition || 'left') === pos.val;
+                                  return (
+                                    <button
+                                      key={pos.val}
+                                      type="button"
+                                      onClick={() => updateBlock(idx, { imagePosition: pos.val })}
+                                      style={{ padding: '3px 8px', borderRadius: '999px', border: active ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: active ? '#6A1B9A' : '#FFFFFF', color: active ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
+                                    >
+                                      {pos.label}
+                                    </button>
+                                  );
+                                })}
+                                {[25, 40, 50, 60, 75].map((w) => {
+                                  const activeW = Number(block.data.imageWidth || 50) === w;
+                                  return (
+                                    <button
+                                      key={w}
+                                      type="button"
+                                      onClick={() => updateBlock(idx, { imageWidth: w })}
+                                      style={{ padding: '3px 8px', borderRadius: '999px', border: activeW ? '1px solid #111827' : '1px solid #E5E7EB', background: activeW ? '#111827' : '#FFFFFF', color: activeW ? '#FFFFFF' : '#374151', fontWeight: 600, cursor: 'pointer' }}
+                                    >
+                                      {w}%
+                                    </button>
+                                  );
+                                })}
+                                {['top', 'center', 'bottom'].map((va) => {
+                                  const activeVa = (block.data.verticalAlign || 'center') === va;
+                                  return (
+                                    <button
+                                      key={va}
+                                      type="button"
+                                      onClick={() => updateBlock(idx, { verticalAlign: va })}
+                                      style={{ padding: '3px 8px', borderRadius: '999px', border: activeVa ? '1px solid #6A1B9A' : '1px solid #E5E7EB', background: activeVa ? '#6A1B9A' : '#FFFFFF', color: activeVa ? '#FFFFFF' : '#374151', fontWeight: 600, textTransform: 'capitalize', cursor: 'pointer' }}
+                                    >
+                                      {va}
+                                    </button>
+                                  );
+                                })}
+                                <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} style={{ padding: '3px 8px', borderRadius: '999px', border: '1px solid #E5E7EB', background: '#FFFFFF', color: '#111827', fontWeight: 600, cursor: 'pointer' }}>↻ Replace</button>
+                                <button type="button" onClick={() => removeBlock(idx)} style={{ padding: '3px 8px', borderRadius: '999px', border: '1px solid #FCA5A5', background: '#FFFFFF', color: '#DC2626', fontWeight: 600, cursor: 'pointer' }}>🗑 Remove</button>
                               </div>
-                            )}
-                              <div className="fem-image-text-edit-grid" style={{ display: 'grid', gridTemplateColumns: block.data.imagePosition === 'right' ? `1fr ${block.data.imageWidth || 50}%` : `${block.data.imageWidth || 50}% 1fr`, gap: '12px', alignItems: block.data.verticalAlign === 'top' ? 'start' : block.data.verticalAlign === 'bottom' ? 'end' : 'center' }}>
-                                <div style={{ order: block.data.imagePosition === 'right' ? 2 : 1, display: 'grid', gap: '6px' }}>
-                                  {block.data.imageUrl ? (
-                                  <div style={{ textAlign: 'center' }}>
-                                    <img
-                                      src={resolvePhotoUrl(block.data.imageUrl)}
-                                      alt={block.data.alt || ''}
-                                      onClick={() => { setSelectedBlockIdx(idx); setImageToolbarOpenIdx(idx); }}
-                                      style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '10px', cursor: 'pointer' }}
-                                    />
-                                    {block.data.caption && (
-                                      <div style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '4px' }}>{block.data.caption}</div>
-                                    )}
-                                  </div>
-                                  ) : (
-                                    <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} className="fem-btn fem-btn-outline" style={{ padding: '24px 12px', fontSize: '0.8rem' }}>+ Select Image</button>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '6px' }}>
+                                <input type="text" value={block.data.alt || ''} onChange={(e) => updateBlock(idx, { alt: e.target.value })} placeholder="Alt text..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
+                                <input type="text" value={block.data.caption || ''} onChange={(e) => updateBlock(idx, { caption: e.target.value })} placeholder="Caption..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
+                                <input type="url" value={block.data.linkUrl || ''} onChange={(e) => updateBlock(idx, { linkUrl: e.target.value })} placeholder="Link URL (https://...)" style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '0.78rem' }} />
+                              </div>
+                            </div>
+                          )}
+                          <div className="fem-image-text-edit-grid" style={{ display: 'grid', gridTemplateColumns: block.data.imagePosition === 'right' ? `1fr ${block.data.imageWidth || 50}%` : `${block.data.imageWidth || 50}% 1fr`, gap: '12px', alignItems: block.data.verticalAlign === 'top' ? 'start' : block.data.verticalAlign === 'bottom' ? 'end' : 'center' }}>
+                            <div style={{ order: block.data.imagePosition === 'right' ? 2 : 1, display: 'grid', gap: '6px' }}>
+                              {block.data.imageUrl ? (
+                                <div style={{ textAlign: 'center' }}>
+                                  <img
+                                    src={resolvePhotoUrl(block.data.imageUrl)}
+                                    alt={block.data.alt || ''}
+                                    onClick={() => { setSelectedBlockIdx(idx); setImageToolbarOpenIdx(idx); }}
+                                    style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '10px', cursor: 'pointer' }}
+                                  />
+                                  {block.data.caption && (
+                                    <div style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '4px' }}>{block.data.caption}</div>
                                   )}
                                 </div>
-                                <div style={{ order: block.data.imagePosition === 'right' ? 1 : 2 }}>
-                                  <ContentEditableField
-                                    id={`fem-block-it-${idx}`}
-                                    html={block.data.html || ''}
-                                    syncKey={`${block.id}-${externalSyncNonce}`}
-                                    placeholder="Write accompanying text..."
-                                    onFocus={() => { lastCursorBlockRef.current = idx; setSelectedBlockIdx(idx); }}
-                                    onMouseUp={() => handleTextSelectionCheck(idx)}
-                                    onBlurHtml={(htmlVal) => updateBlock(idx, { html: htmlVal })}
-                                    style={{ minHeight: '110px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FFFFFF', outline: 'none', lineHeight: 1.65 }}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {block.type === 'gallery' && (
-                            <div style={{ display: 'grid', gap: '8px' }}>
-                              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                {(block.data.images || []).map((im, gi) => (
-                                  <img key={gi} src={resolvePhotoUrl(im.url)} alt="" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px' }} />
-                                ))}
-                              </div>
-                              <button type="button" onClick={() => setMediaPickerTarget({ blockGalleryIdx: idx })} className="fem-btn fem-btn-outline" style={{ width: 'fit-content', padding: '6px 12px', fontSize: '0.78rem' }}>+ Add Gallery Image</button>
-                            </div>
-                          )}
-
-                          {['video', 'audio', 'file', 'youtube', 'vimeo', 'embed'].includes(block.type) && (
-                            <div style={{ display: 'grid', gap: '6px' }}>
-                              <input type="url" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder={`Enter ${block.type} URL...`} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                              {block.type === 'file' && (
-                                <input type="text" value={block.data.label || ''} onChange={(e) => updateBlock(idx, { label: e.target.value })} placeholder="Button label (e.g. Download PDF)" style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                              ) : (
+                                <button type="button" onClick={() => setMediaPickerTarget({ blockIdx: idx })} className="fem-btn fem-btn-outline" style={{ padding: '24px 12px', fontSize: '0.8rem' }}>+ Select Image</button>
                               )}
                             </div>
-                          )}
-
-                          {block.type === 'button' && (
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                              <input type="text" value={block.data.text || ''} onChange={(e) => updateBlock(idx, { text: e.target.value })} placeholder="Button Text" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                              <input type="url" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder="Button URL" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                            <div style={{ order: block.data.imagePosition === 'right' ? 1 : 2 }}>
+                              <ContentEditableField
+                                id={`fem-block-it-${idx}`}
+                                html={block.data.html || ''}
+                                syncKey={`${block.id}-${externalSyncNonce}`}
+                                placeholder="Write accompanying text..."
+                                onFocus={() => { lastCursorBlockRef.current = idx; setSelectedBlockIdx(idx); }}
+                                onMouseUp={() => handleTextSelectionCheck(idx)}
+                                onBlurHtml={(htmlVal) => updateBlock(idx, { html: htmlVal })}
+                                style={{ minHeight: '110px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #E5E7EB', background: '#FFFFFF', outline: 'none', lineHeight: 1.65 }}
+                              />
                             </div>
-                          )}
+                          </div>
+                        </div>
+                      )}
 
-                          {(block.type === 'columns2' || block.type === 'columns3') && (
-                            <div className="fem-columns-edit-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${block.type === 'columns3' ? 3 : 2}, minmax(0, 1fr))`, gap: '8px' }}>
-                              {(block.data.cols || []).slice(0, block.type === 'columns3' ? 3 : 2).map((colVal, ci) => (
-                                <textarea
-                                  key={ci}
-                                  rows={3}
-                                  value={colVal}
-                                  onChange={(e) => {
-                                    const next = [...(block.data.cols || [])];
-                                    next[ci] = e.target.value;
-                                    updateBlock(idx, { cols: next });
-                                  }}
-                                  placeholder={`Column ${ci + 1}`}
-                                  style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }}
-                                />
-                              ))}
-                            </div>
-                          )}
+                      {block.type === 'gallery' && (
+                        <div style={{ display: 'grid', gap: '8px' }}>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            {(block.data.images || []).map((im, gi) => (
+                              <img key={gi} src={resolvePhotoUrl(im.url)} alt="" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px' }} />
+                            ))}
+                          </div>
+                          <button type="button" onClick={() => setMediaPickerTarget({ blockGalleryIdx: idx })} className="fem-btn fem-btn-outline" style={{ width: 'fit-content', padding: '6px 12px', fontSize: '0.78rem' }}>+ Add Gallery Image</button>
+                        </div>
+                      )}
 
-                          {block.type === 'separator' && <hr style={{ margin: '6px 0', borderColor: '#D1D5DB' }} />}
-                          {block.type === 'spacer' && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <span style={{ fontSize: '0.8rem' }}>Height (px):</span>
-                              <input type="number" min={8} max={200} value={block.data.height || 32} onChange={(e) => updateBlock(idx, { height: Number(e.target.value) })} style={{ width: '90px', padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                            </div>
+                      {['video', 'audio', 'file', 'youtube', 'vimeo', 'embed'].includes(block.type) && (
+                        <div style={{ display: 'grid', gap: '6px' }}>
+                          <input type="url" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder={`Enter ${block.type} URL...`} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                          {block.type === 'file' && (
+                            <input type="text" value={block.data.label || ''} onChange={(e) => updateBlock(idx, { label: e.target.value })} placeholder="Button label (e.g. Download PDF)" style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
                           )}
                         </div>
-                      );
-                  })}
-                    <div
-                      onClick={() => {
-                        const lastIdx = form.blocks.length - 1;
-                        if (lastIdx >= 0 && form.blocks[lastIdx]?.type === 'paragraph') {
-                          lastCursorBlockRef.current = lastIdx;
-                          setSelectedBlockIdx(lastIdx);
-                          setImageToolbarOpenIdx(null);
-                          document.getElementById(`fem-block-rt-${lastIdx}`)?.focus();
-                        } else {
-                          const pId = `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-p`;
-                          const newIdx = form.blocks.length;
-                          updateFormWithHistory((prev) => ({
-                            ...prev,
-                            blocks: [...prev.blocks, { id: pId, type: 'paragraph', data: { html: '', align: 'left', color: '#111827' } }],
-                          }));
-                          setTimeout(() => {
-                            lastCursorBlockRef.current = newIdx;
-                            setSelectedBlockIdx(newIdx);
-                            setImageToolbarOpenIdx(null);
-                            document.getElementById(`fem-block-rt-${newIdx}`)?.focus();
-                          }, 40);
-                        }
-                      }}
-                      style={{ minHeight: '90px', cursor: 'text' }}
-                    />
+                      )}
+
+                      {block.type === 'button' && (
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                          <input type="text" value={block.data.text || ''} onChange={(e) => updateBlock(idx, { text: e.target.value })} placeholder="Button Text" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                          <input type="url" value={block.data.url || ''} onChange={(e) => updateBlock(idx, { url: e.target.value })} placeholder="Button URL" style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                        </div>
+                      )}
+
+                      {(block.type === 'columns2' || block.type === 'columns3') && (
+                        <div className="fem-columns-edit-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${block.type === 'columns3' ? 3 : 2}, minmax(0, 1fr))`, gap: '8px' }}>
+                          {(block.data.cols || []).slice(0, block.type === 'columns3' ? 3 : 2).map((colVal, ci) => (
+                            <textarea
+                              key={ci}
+                              rows={3}
+                              value={colVal}
+                              onChange={(e) => {
+                                const next = [...(block.data.cols || [])];
+                                next[ci] = e.target.value;
+                                updateBlock(idx, { cols: next });
+                              }}
+                              placeholder={`Column ${ci + 1}`}
+                              style={{ padding: '7px', borderRadius: '6px', border: '1px solid #D1D5DB' }}
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {block.type === 'separator' && <hr style={{ margin: '6px 0', borderColor: '#D1D5DB' }} />}
+                      {block.type === 'spacer' && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span style={{ fontSize: '0.8rem' }}>Height (px):</span>
+                          <input type="number" min={8} max={200} value={block.data.height || 32} onChange={(e) => updateBlock(idx, { height: Number(e.target.value) })} style={{ width: '90px', padding: '6px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                        </div>
+                      )}
                     </div>
+                  );
+                })}
+                <div
+                  onClick={() => {
+                    const lastIdx = form.blocks.length - 1;
+                    if (lastIdx >= 0 && form.blocks[lastIdx]?.type === 'paragraph') {
+                      lastCursorBlockRef.current = lastIdx;
+                      setSelectedBlockIdx(lastIdx);
+                      setImageToolbarOpenIdx(null);
+                      document.getElementById(`fem-block-rt-${lastIdx}`)?.focus();
+                    } else {
+                      const pId = `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-p`;
+                      const newIdx = form.blocks.length;
+                      updateFormWithHistory((prev) => ({
+                        ...prev,
+                        blocks: [...prev.blocks, { id: pId, type: 'paragraph', data: { html: '', align: 'left', color: '#111827' } }],
+                      }));
+                      setTimeout(() => {
+                        lastCursorBlockRef.current = newIdx;
+                        setSelectedBlockIdx(newIdx);
+                        setImageToolbarOpenIdx(null);
+                        document.getElementById(`fem-block-rt-${newIdx}`)?.focus();
+                      }, 40);
+                    }
+                  }}
+                  style={{ minHeight: '90px', cursor: 'text' }}
+                />
               </div>
             </div>
-
-            {/* Right Settings Sidebar (Side-by-side on wide desktop, clean slide-over drawer on compact screens) */}
-            {showSidebarDrawer && !isCompactViewport && sidebarPanel}
-            {showSidebarDrawer && isCompactViewport && (
-              <div onClick={() => setShowSidebarDrawer(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(17,24,39,0.45)', zIndex: 90, display: 'flex', justifyContent: 'flex-end' }}>
-                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(360px, 92vw)', height: '100%', background: '#FFFFFF', boxShadow: '-8px 0 28px rgba(0,0,0,0.18)' }}>
-                  {sidebarPanel}
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Responsive Preview Modal (Desktop / Tablet / Mobile) */}
-          {previewMode && (
-            <div className="fem-modal-backdrop" onClick={() => setPreviewMode(null)}>
-              <div className="fem-modal-box" style={{ maxWidth: '1000px', width: '95%', padding: '18px' }} onClick={(e) => e.stopPropagation()}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button type="button" onClick={() => setPreviewMode('desktop')} className={previewMode === 'desktop' ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'} style={{ padding: '5px 10px' }}><Monitor size={14} /></button>
-                    <button type="button" onClick={() => setPreviewMode('tablet')} className={previewMode === 'tablet' ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'} style={{ padding: '5px 10px' }}><Tablet size={14} /></button>
-                    <button type="button" onClick={() => setPreviewMode('mobile')} className={previewMode === 'mobile' ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'} style={{ padding: '5px 10px' }}><Smartphone size={14} /></button>
-                  </div>
-                  <button type="button" onClick={() => setPreviewMode(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
-                </div>
-                <div
-                  className={`fem-preview-content ${previewMode === 'mobile' ? 'fem-preview-mobile' : ''}`}
-                  style={{ margin: '0 auto', width: previewMode === 'mobile' ? '375px' : previewMode === 'tablet' ? '768px' : '100%', maxHeight: '72vh', overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: '12px', padding: '24px', background: '#FFFFFF' }}
-                >
-                  <h1 style={{ overflowWrap: 'break-word' }}>{form.title || '(Untitled Post)'}</h1>
-                  {form.subtitle && <p style={{ color: '#6A1B9A', fontWeight: 600 }}>{form.subtitle}</p>}
-                  {form.featured_image_url && <img src={resolvePhotoUrl(form.featured_image_url)} alt="" style={{ width: '100%', maxHeight: '320px', objectFit: 'cover', borderRadius: '10px', marginBottom: '16px' }} />}
-                  <div dangerouslySetInnerHTML={{ __html: blocksToHtml(form.blocks) }} />
-                </div>
+          {/* Right Settings Sidebar (Side-by-side on wide desktop, clean slide-over drawer on compact screens) */}
+          {showSidebarDrawer && !isCompactViewport && sidebarPanel}
+          {showSidebarDrawer && isCompactViewport && (
+            <div onClick={() => setShowSidebarDrawer(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(17,24,39,0.45)', zIndex: 90, display: 'flex', justifyContent: 'flex-end' }}>
+              <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(360px, 92vw)', height: '100%', background: '#FFFFFF', boxShadow: '-8px 0 28px rgba(0,0,0,0.18)' }}>
+                {sidebarPanel}
               </div>
             </div>
           )}
+        </div>
 
-          {/* Publish Checklist Modal */}
-          {showPublishChecklist && (
-            <div className="fem-modal-backdrop" onClick={() => setShowPublishChecklist(false)}>
-              <div className="fem-modal-box" style={{ maxWidth: '460px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
-                <h3 style={{ margin: '0 0 10px' }}>Publish Checklist</h3>
-                <div style={{ display: 'grid', gap: '6px', marginBottom: '14px' }}>
-                  {!form.title.trim() && <div style={{ color: '#DC2626', fontSize: '0.84rem', fontWeight: 700 }}><AlertTriangle size={14} /> Title is required before publishing.</div>}
-                  {words === 0 && <div style={{ color: '#DC2626', fontSize: '0.84rem', fontWeight: 700 }}><AlertTriangle size={14} /> Content is required before publishing.</div>}
-                  {seoChecks.filter((c) => !c.ok).map((c, i) => (
-                    <div key={i} style={{ color: '#D97706', fontSize: '0.8rem' }}>Warning: {c.label}</div>
+        {/* Responsive Preview Modal (Desktop / Tablet / Mobile) */}
+        {previewMode && (
+          <div className="fem-modal-backdrop" onClick={() => setPreviewMode(null)}>
+            <div className="fem-modal-box" style={{ maxWidth: '1000px', width: '95%', padding: '18px' }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button type="button" onClick={() => setPreviewMode('desktop')} className={previewMode === 'desktop' ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'} style={{ padding: '5px 10px' }}><Monitor size={14} /></button>
+                  <button type="button" onClick={() => setPreviewMode('tablet')} className={previewMode === 'tablet' ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'} style={{ padding: '5px 10px' }}><Tablet size={14} /></button>
+                  <button type="button" onClick={() => setPreviewMode('mobile')} className={previewMode === 'mobile' ? 'fem-btn fem-btn-gold' : 'fem-btn fem-btn-outline'} style={{ padding: '5px 10px' }}><Smartphone size={14} /></button>
+                </div>
+                <button type="button" onClick={() => setPreviewMode(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
+              </div>
+              <div
+                className={`fem-preview-content ${previewMode === 'mobile' ? 'fem-preview-mobile' : ''}`}
+                style={{ margin: '0 auto', width: previewMode === 'mobile' ? '375px' : previewMode === 'tablet' ? '768px' : '100%', maxHeight: '72vh', overflowY: 'auto', border: '1px solid #E5E7EB', borderRadius: '12px', padding: '24px', background: '#FFFFFF' }}
+              >
+                <h1 style={{ overflowWrap: 'break-word' }}>{form.title || '(Untitled Post)'}</h1>
+                {form.subtitle && <p style={{ color: '#6A1B9A', fontWeight: 600 }}>{form.subtitle}</p>}
+                {form.featured_image_url && <img src={resolvePhotoUrl(form.featured_image_url)} alt="" style={{ width: '100%', maxHeight: '320px', objectFit: 'cover', borderRadius: '10px', marginBottom: '16px' }} />}
+                <div dangerouslySetInnerHTML={{ __html: blocksToHtml(form.blocks) }} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Publish Checklist Modal */}
+        {showPublishChecklist && (
+          <div className="fem-modal-backdrop" onClick={() => setShowPublishChecklist(false)}>
+            <div className="fem-modal-box" style={{ maxWidth: '460px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
+              <h3 style={{ margin: '0 0 10px' }}>Publish Checklist</h3>
+              <div style={{ display: 'grid', gap: '6px', marginBottom: '14px' }}>
+                {!form.title.trim() && <div style={{ color: '#DC2626', fontSize: '0.84rem', fontWeight: 700 }}><AlertTriangle size={14} /> Title is required before publishing.</div>}
+                {words === 0 && <div style={{ color: '#DC2626', fontSize: '0.84rem', fontWeight: 700 }}><AlertTriangle size={14} /> Content is required before publishing.</div>}
+                {seoChecks.filter((c) => !c.ok).map((c, i) => (
+                  <div key={i} style={{ color: '#D97706', fontSize: '0.8rem' }}>Warning: {c.label}</div>
+                ))}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" onClick={() => setShowPublishChecklist(false)} className="fem-btn fem-btn-outline">Cancel</button>
+                {form.publish_date && (
+                  <button type="button" disabled={!form.title.trim() || words === 0} onClick={() => handleSavePost('scheduled')} className="fem-btn fem-btn-outline">Schedule</button>
+                )}
+                <button type="button" disabled={!form.title.trim() || words === 0} onClick={() => handleSavePost(form.status === 'published' ? 'update_published' : 'publish')} className="fem-btn fem-btn-gold">
+                  {form.status === 'published' ? 'Confirm Update' : 'Confirm Publish'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Media Picker Modal — Immediate Insert with Floating Image Toolbar */}
+        {mediaPickerTarget !== null && (() => {
+          const applySelectedMedia = (m) => {
+            const alt = m.alt_text || '';
+            const caption = m.caption || '';
+            if (mediaPickerTarget === 'featured') {
+              updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url, featured_image_alt: alt }));
+            } else if (mediaPickerTarget === 'social') {
+              updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: m.id, social_image_url: m.url } }));
+            } else if (mediaPickerTarget === 'gallery') {
+              updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption }] }));
+            } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertAtCursor) {
+              insertOrUpdateImageBlock(null, m, { alt, caption, align: 'center' });
+            } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertImageTextAtCursor) {
+              addBlock('image_text', null, {
+                mediaId: m.id || '',
+                imageUrl: m.url,
+                alt,
+                caption,
+              });
+            } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
+              const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
+              insertOrUpdateImageBlock(idxToUse, m, { alt, caption, align: 'center' });
+            } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.blockGalleryIdx !== undefined) {
+              const gi = mediaPickerTarget.blockGalleryIdx;
+              const curr = form.blocks[gi]?.data?.images || [];
+              updateBlock(gi, { images: [...curr, { mediaId: m.id, url: m.url, alt }] });
+            }
+            setSelectedMediaPreview(null);
+            setMediaPickerTarget(null);
+          };
+          const imageMedia = mediaList.filter((m) => m.media_type === 'image');
+          return (
+            <div className="fem-modal-backdrop" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }}>
+              <div className="fem-modal-box" style={{ maxWidth: '760px', width: '94%', padding: '22px' }} onClick={(e) => e.stopPropagation()}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <h3 style={{ margin: 0, fontWeight: 800 }}>Upload / Select Media</h3>
+                  <button type="button" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }} className="fem-btn fem-btn-outline" style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.8rem' }}>Close</button>
+                </div>
+
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    const f = e.dataTransfer?.files?.[0];
+                    if (!f) return;
+                    const m = await handleUploadMedia(f);
+                    if (m) applySelectedMedia(m);
+                  }}
+                  style={{ border: '1.5px dashed #CBD5E1', borderRadius: '14px', background: '#F8FAFC', padding: '16px', marginBottom: '14px', textAlign: 'center' }}
+                >
+                  <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: '12px' }}>
+                    Drag &amp; drop an image or media file here, or use the buttons below
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <label className="fem-btn fem-btn-gold" style={{ cursor: uploadingMedia ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploadingMedia ? 0.7 : 1, borderRadius: '999px' }}>
+                      {uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                      <span>{uploadingMedia ? 'Uploading image...' : 'Upload Media'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingMedia}
+                        hidden
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const m = await handleUploadMedia(f);
+                          if (m) applySelectedMedia(m);
+                        }}
+                      />
+                    </label>
+                    <input
+                      type="url"
+                      value={mediaPasteUrl}
+                      onChange={(e) => setMediaPasteUrl(e.target.value)}
+                      placeholder="Or paste image URL (https://...)"
+                      style={{ flex: 1, minWidth: '220px', padding: '8px 12px', borderRadius: '999px', border: '1px solid #CBD5E1', fontSize: '0.82rem', background: '#FFFFFF' }}
+                    />
+                    <button
+                      type="button"
+                      disabled={!mediaPasteUrl.trim()}
+                      onClick={() => {
+                        const url = mediaPasteUrl.trim();
+                        if (!url) return;
+                        applySelectedMedia({ id: '', url, alt_text: '', caption: '' });
+                      }}
+                      className="fem-btn fem-btn-outline"
+                      style={{ borderRadius: '999px', fontSize: '0.8rem', padding: '8px 14px', opacity: mediaPasteUrl.trim() ? 1 : 0.6 }}
+                    >
+                      Use URL
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}>
+                  MEDIA LIBRARY ({imageMedia.length})
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '10px', maxHeight: '280px', overflowY: 'auto' }}>
+                  {imageMedia.map((m) => (
+                    <div
+                      key={m.id}
+                      onClick={() => applySelectedMedia(m)}
+                      style={{
+                        cursor: 'pointer',
+                        border: '1px solid #E5E7EB',
+                        borderRadius: '8px',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <img src={resolvePhotoUrl(m.thumbnail_url || m.url)} alt={m.alt_text || ''} style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
+                    </div>
                   ))}
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                  <button type="button" onClick={() => setShowPublishChecklist(false)} className="fem-btn fem-btn-outline">Cancel</button>
-                  {form.publish_date && (
-                    <button type="button" disabled={!form.title.trim() || words === 0} onClick={() => handleSavePost('scheduled')} className="fem-btn fem-btn-outline">Schedule</button>
-                  )}
-                  <button type="button" disabled={!form.title.trim() || words === 0} onClick={() => handleSavePost(form.status === 'published' ? 'update_published' : 'publish')} className="fem-btn fem-btn-gold">
-                    {form.status === 'published' ? 'Confirm Update' : 'Confirm Publish'}
-                  </button>
-                </div>
               </div>
             </div>
-          )}
-
-          {/* Media Picker Modal — Immediate Insert with Floating Image Toolbar */}
-          {mediaPickerTarget !== null && (() => {
-            const applySelectedMedia = (m) => {
-              const alt = m.alt_text || '';
-              const caption = m.caption || '';
-              if (mediaPickerTarget === 'featured') {
-                updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url, featured_image_alt: alt }));
-              } else if (mediaPickerTarget === 'social') {
-                updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: m.id, social_image_url: m.url } }));
-              } else if (mediaPickerTarget === 'gallery') {
-                updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption }] }));
-              } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertAtCursor) {
-                insertOrUpdateImageBlock(null, m, { alt, caption, align: 'center' });
-              } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertImageTextAtCursor) {
-                addBlock('image_text', null, {
-                  mediaId: m.id || '',
-                  imageUrl: m.url,
-                  alt,
-                  caption,
-                });
-              } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
-                const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
-                insertOrUpdateImageBlock(idxToUse, m, { alt, caption, align: 'center' });
-              } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.blockGalleryIdx !== undefined) {
-                const gi = mediaPickerTarget.blockGalleryIdx;
-                const curr = form.blocks[gi]?.data?.images || [];
-                updateBlock(gi, { images: [...curr, { mediaId: m.id, url: m.url, alt }] });
-              }
-              setSelectedMediaPreview(null);
-              setMediaPickerTarget(null);
-            };
-            const imageMedia = mediaList.filter((m) => m.media_type === 'image');
-            return (
-              <div className="fem-modal-backdrop" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }}>
-                <div className="fem-modal-box" style={{ maxWidth: '760px', width: '94%', padding: '22px' }} onClick={(e) => e.stopPropagation()}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h3 style={{ margin: 0, fontWeight: 800 }}>Upload / Select Media</h3>
-                    <button type="button" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }} className="fem-btn fem-btn-outline" style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.8rem' }}>Close</button>
-                  </div>
-
-                  <div
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={async (e) => {
-                      e.preventDefault();
-                      const f = e.dataTransfer?.files?.[0];
-                      if (!f) return;
-                      const m = await handleUploadMedia(f);
-                      if (m) applySelectedMedia(m);
-                    }}
-                    style={{ border: '1.5px dashed #CBD5E1', borderRadius: '14px', background: '#F8FAFC', padding: '16px', marginBottom: '14px', textAlign: 'center' }}
-                  >
-                    <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: '12px' }}>
-                      Drag &amp; drop an image or media file here, or use the buttons below
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                      <label className="fem-btn fem-btn-gold" style={{ cursor: uploadingMedia ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploadingMedia ? 0.7 : 1, borderRadius: '999px' }}>
-                        {uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                        <span>{uploadingMedia ? 'Uploading image...' : 'Upload Media'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          disabled={uploadingMedia}
-                          hidden
-                          onChange={async (e) => {
-                            const f = e.target.files?.[0];
-                            if (!f) return;
-                            const m = await handleUploadMedia(f);
-                            if (m) applySelectedMedia(m);
-                          }}
-                        />
-                      </label>
-                      <input
-                        type="url"
-                        value={mediaPasteUrl}
-                        onChange={(e) => setMediaPasteUrl(e.target.value)}
-                        placeholder="Or paste image URL (https://...)"
-                        style={{ flex: 1, minWidth: '220px', padding: '8px 12px', borderRadius: '999px', border: '1px solid #CBD5E1', fontSize: '0.82rem', background: '#FFFFFF' }}
-                      />
-                      <button
-                        type="button"
-                        disabled={!mediaPasteUrl.trim()}
-                        onClick={() => {
-                          const url = mediaPasteUrl.trim();
-                          if (!url) return;
-                          applySelectedMedia({ id: '', url, alt_text: '', caption: '' });
-                        }}
-                        className="fem-btn fem-btn-outline"
-                        style={{ borderRadius: '999px', fontSize: '0.8rem', padding: '8px 14px', opacity: mediaPasteUrl.trim() ? 1 : 0.6 }}
-                      >
-                        Use URL
-                      </button>
-                    </div>
-                  </div>
-
-                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}>
-                    MEDIA LIBRARY ({imageMedia.length})
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '10px', maxHeight: '280px', overflowY: 'auto' }}>
-                    {imageMedia.map((m) => (
-                      <div
-                        key={m.id}
-                        onClick={() => applySelectedMedia(m)}
-                        style={{
-                          cursor: 'pointer',
-                          border: '1px solid #E5E7EB',
-                          borderRadius: '8px',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <img src={resolvePhotoUrl(m.thumbnail_url || m.url)} alt={m.alt_text || ''} style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-        );
+          );
+        })()}
+      </div>
+    );
   }
 
   // ===========================================================================
@@ -2490,519 +2540,519 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   // ===========================================================================
   const filteredMedia = mediaList.filter((m) => {
     if (mediaTypeFilter !== 'all' && m.media_type !== mediaTypeFilter) return false;
-        if (mediaSearch.trim()) {
+    if (mediaSearch.trim()) {
       const q = mediaSearch.toLowerCase();
-        return (m.original_name || '').toLowerCase().includes(q) || (m.alt_text || '').toLowerCase().includes(q);
+      return (m.original_name || '').toLowerCase().includes(q) || (m.alt_text || '').toLowerCase().includes(q);
     }
-        return true;
+    return true;
   });
 
-        return (
-        <div style={{ display: 'grid', gap: '16px' }}>
-          {/* Top Pill Navigation Card matching Reference Layout */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', background: '#FFFFFF', padding: '12px 16px', borderRadius: '16px', border: '1px solid #E5E7EB', boxShadow: '0 2px 8px rgba(17,24,39,0.03)', alignItems: 'center' }}>
+  return (
+    <div style={{ display: 'grid', gap: '16px' }}>
+      {/* Top Pill Navigation Card matching Reference Layout */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', background: '#FFFFFF', padding: '12px 16px', borderRadius: '16px', border: '1px solid #E5E7EB', boxShadow: '0 2px 8px rgba(17,24,39,0.03)', alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={() => {
+            if (section !== 'all') {
+              setStatusFilter('all');
+              changeSection('all');
+            } else if (onBack) {
+              onBack();
+            }
+          }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#111827', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}
+        >
+          <ArrowLeft size={14} /> <span>Back</span>
+        </button>
+        {[
+          { id: 'all', label: 'All Posts', icon: <FileText size={14} /> },
+          { id: 'editor', label: 'Add New', icon: <PlusCircle size={14} /> },
+          { id: 'categories', label: 'Categories', icon: <FolderOpen size={14} /> },
+          { id: 'tags', label: 'Tags', icon: <Tag size={14} /> },
+          { id: 'media', label: 'Media', icon: <ImageIcon size={14} /> },
+        ].map((t) => {
+          const isActive = section === t.id || (t.id === 'all' && (section === 'scheduled' || section === 'trash'));
+          return (
             <button
+              key={t.id}
               type="button"
               onClick={() => {
-                if (section !== 'all') {
-                  setStatusFilter('all');
-                  changeSection('all');
-                } else if (onBack) {
-                  onBack();
-                }
+                if (t.id === 'editor') setForm(emptyPostForm());
+                if (t.id === 'all') setStatusFilter('all');
+                changeSection(t.id);
               }}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#111827', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 16px',
+                borderRadius: '999px',
+                border: isActive ? 'none' : '1px solid #E5E7EB',
+                background: isActive ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
+                color: isActive ? '#FFFFFF' : '#374151',
+                fontWeight: 600,
+                fontSize: '0.84rem',
+                cursor: 'pointer',
+              }}
             >
-              <ArrowLeft size={14} /> <span>Back</span>
+              {t.icon}
+              <span>{t.label}</span>
             </button>
-            {[
-              { id: 'all', label: 'All Posts', icon: <FileText size={14} /> },
-              { id: 'editor', label: 'Add New', icon: <PlusCircle size={14} /> },
-              { id: 'categories', label: 'Categories', icon: <FolderOpen size={14} /> },
-              { id: 'tags', label: 'Tags', icon: <Tag size={14} /> },
-              { id: 'media', label: 'Media', icon: <ImageIcon size={14} /> },
-            ].map((t) => {
-              const isActive = section === t.id || (t.id === 'all' && (section === 'scheduled' || section === 'trash'));
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    if (t.id === 'editor') setForm(emptyPostForm());
-                    if (t.id === 'all') setStatusFilter('all');
-                    changeSection(t.id);
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 16px',
-                    borderRadius: '999px',
-                    border: isActive ? 'none' : '1px solid #E5E7EB',
-                    background: isActive ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
-                    color: isActive ? '#FFFFFF' : '#374151',
-                    fontWeight: 600,
-                    fontSize: '0.84rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {t.icon}
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
-            <a href="/posts" target="_blank" rel="noopener noreferrer" className="fem-btn fem-btn-outline" style={{ marginLeft: 'auto', padding: '7px 14px', fontSize: '0.8rem', borderRadius: '999px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <span>Public /posts</span> <ExternalLink size={13} />
-            </a>
+          );
+        })}
+        <a href="/posts" target="_blank" rel="noopener noreferrer" className="fem-btn fem-btn-outline" style={{ marginLeft: 'auto', padding: '7px 14px', fontSize: '0.8rem', borderRadius: '999px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+          <span>Public /posts</span> <ExternalLink size={13} />
+        </a>
+      </div>
+
+      {/* Page Title & Action Row */}
+      {['all', 'scheduled', 'trash'].includes(section) && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', paddingTop: '4px' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#111827' }}>
+              {section === 'scheduled' ? 'Scheduled Posts' : section === 'trash' ? 'Trash' : 'All Posts'}
+            </h2>
+            <p style={{ margin: '2px 0 0', fontSize: '0.86rem', color: '#6B7280' }}>
+              Write, schedule, and publish blog articles to fempreneur.club
+            </p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => { fetchPosts(); fetchCounts(); }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '9px 16px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#111827', fontWeight: 600, fontSize: '0.84rem', cursor: 'pointer' }}
+            >
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setForm(emptyPostForm()); changeSection('editor'); }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '999px', border: 'none', background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)', color: '#FFFFFF', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer', boxShadow: '0 4px 12px rgba(106,27,154,0.22)' }}
+            >
+              <PlusCircle size={15} /> <span>Add New Post</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Status Filter Pills */}
+      {['all', 'scheduled', 'trash'].includes(section) && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          {[
+            { label: 'All', val: counts.all, st: 'all' },
+            { label: 'Published', val: counts.published, st: 'published' },
+            { label: 'Draft', val: counts.draft, st: 'draft' },
+            { label: 'Pending review', val: counts.pending_review, st: 'pending_review' },
+            { label: 'Scheduled', val: counts.scheduled, st: 'scheduled' },
+            { label: 'Trash', val: counts.trash, st: 'trash' },
+          ].map((c) => {
+            const isSelStatus = (section === 'trash' && c.st === 'trash') || (section === 'scheduled' && c.st === 'scheduled') || (section === 'all' && statusFilter === c.st);
+            return (
+              <button
+                key={c.st}
+                type="button"
+                onClick={() => {
+                  if (c.st === 'trash') changeSection('trash');
+                  else if (c.st === 'scheduled') changeSection('scheduled');
+                  else { setStatusFilter(c.st); changeSection('all'); setPage(1); }
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  padding: '6px 14px',
+                  borderRadius: '999px',
+                  border: isSelStatus ? '1.5px solid #6A1B9A' : '1px solid #E5E7EB',
+                  background: isSelStatus ? '#FAF5FF' : '#FFFFFF',
+                  color: isSelStatus ? '#6A1B9A' : '#374151',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>{c.label}</span>
+                <span style={{ padding: '1px 7px', borderRadius: '999px', background: isSelStatus ? '#6A1B9A' : '#F3F4F6', color: isSelStatus ? '#FFFFFF' : '#4B5563', fontSize: '0.74rem', fontWeight: 700 }}>
+                  {c.val}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {notice && <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', fontSize: '0.84rem', fontWeight: 600 }}>{notice}</div>}
+      {errorMsg && <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', fontSize: '0.84rem', fontWeight: 600 }}>{errorMsg}</div>}
+
+      {/* ALL POSTS / SCHEDULED / TRASH */}
+      {['all', 'scheduled', 'trash'].includes(section) && (
+        <div style={{ display: 'grid', gap: '12px' }}>
+          <div style={{ background: '#FFFFFF', padding: '12px 14px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+            <div style={{ flex: '1 1 240px', position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <Search size={15} color="#9CA3AF" style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }} />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                placeholder="Search posts by title, slug, or keyword..."
+                style={{ width: '100%', padding: '8px 12px 8px 34px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem' }}
+              />
+            </div>
+            <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
+              <option value="all">All Categories</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <select value={authorFilter} onChange={(e) => { setAuthorFilter(e.target.value); setPage(1); }} style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
+              <option value="all">All Authors</option>
+              {authors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+            <input type="month" value={monthFilter} onChange={(e) => { setMonthFilter(e.target.value); setPage(1); }} style={{ padding: '7px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }} />
+            <select value={sort} onChange={(e) => setSort(e.target.value)} style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="updated">Recently Updated</option>
+              <option value="title">Title (A-Z)</option>
+            </select>
           </div>
 
-          {/* Page Title & Action Row */}
-          {['all', 'scheduled', 'trash'].includes(section) && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', paddingTop: '4px' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#111827' }}>
-                  {section === 'scheduled' ? 'Scheduled Posts' : section === 'trash' ? 'Trash' : 'All Posts'}
-                </h2>
-                <p style={{ margin: '2px 0 0', fontSize: '0.86rem', color: '#6B7280' }}>
-                  Write, schedule, and publish blog articles to fempreneur.club
-                </p>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => { fetchPosts(); fetchCounts(); }}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '9px 16px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#111827', fontWeight: 600, fontSize: '0.84rem', cursor: 'pointer' }}
-                >
-                  <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> <span>Refresh</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setForm(emptyPostForm()); changeSection('editor'); }}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '9px 18px', borderRadius: '999px', border: 'none', background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)', color: '#FFFFFF', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer', boxShadow: '0 4px 12px rgba(106,27,154,0.22)' }}
-                >
-                  <PlusCircle size={15} /> <span>Add New Post</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Status Filter Pills */}
-          {['all', 'scheduled', 'trash'].includes(section) && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {[
-                { label: 'All', val: counts.all, st: 'all' },
-                { label: 'Published', val: counts.published, st: 'published' },
-                { label: 'Draft', val: counts.draft, st: 'draft' },
-                { label: 'Pending review', val: counts.pending_review, st: 'pending_review' },
-                { label: 'Scheduled', val: counts.scheduled, st: 'scheduled' },
-                { label: 'Trash', val: counts.trash, st: 'trash' },
-              ].map((c) => {
-                const isSelStatus = (section === 'trash' && c.st === 'trash') || (section === 'scheduled' && c.st === 'scheduled') || (section === 'all' && statusFilter === c.st);
-                return (
-                  <button
-                    key={c.st}
-                    type="button"
-                    onClick={() => {
-                      if (c.st === 'trash') changeSection('trash');
-                      else if (c.st === 'scheduled') changeSection('scheduled');
-                      else { setStatusFilter(c.st); changeSection('all'); setPage(1); }
-                    }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '7px',
-                      padding: '6px 14px',
-                      borderRadius: '999px',
-                      border: isSelStatus ? '1.5px solid #6A1B9A' : '1px solid #E5E7EB',
-                      background: isSelStatus ? '#FAF5FF' : '#FFFFFF',
-                      color: isSelStatus ? '#6A1B9A' : '#374151',
-                      fontSize: '0.82rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span>{c.label}</span>
-                    <span style={{ padding: '1px 7px', borderRadius: '999px', background: isSelStatus ? '#6A1B9A' : '#F3F4F6', color: isSelStatus ? '#FFFFFF' : '#4B5563', fontSize: '0.74rem', fontWeight: 700 }}>
-                      {c.val}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {notice && <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', fontSize: '0.84rem', fontWeight: 600 }}>{notice}</div>}
-          {errorMsg && <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', fontSize: '0.84rem', fontWeight: 600 }}>{errorMsg}</div>}
-
-          {/* ALL POSTS / SCHEDULED / TRASH */}
-          {['all', 'scheduled', 'trash'].includes(section) && (
-            <div style={{ display: 'grid', gap: '12px' }}>
-              <div style={{ background: '#FFFFFF', padding: '12px 14px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                <div style={{ flex: '1 1 240px', position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <Search size={15} color="#9CA3AF" style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }} />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                    placeholder="Search posts by title, slug, or keyword..."
-                    style={{ width: '100%', padding: '8px 12px 8px 34px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem' }}
-                  />
-                </div>
-                <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
-                  <option value="all">All Categories</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-                <select value={authorFilter} onChange={(e) => { setAuthorFilter(e.target.value); setPage(1); }} style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
-                  <option value="all">All Authors</option>
-                  {authors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-                <input type="month" value={monthFilter} onChange={(e) => { setMonthFilter(e.target.value); setPage(1); }} style={{ padding: '7px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }} />
-                <select value={sort} onChange={(e) => setSort(e.target.value)} style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
-                  <option value="newest">Newest First</option>
-                  <option value="oldest">Oldest First</option>
-                  <option value="updated">Recently Updated</option>
-                  <option value="title">Title (A-Z)</option>
-                </select>
-              </div>
-
-              {selectedIds.length > 0 && (
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: '#FAF5FF', padding: '10px 14px', borderRadius: '10px', border: '1px solid #DDD6FE' }}>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A' }}>{selectedIds.length} selected</span>
-                  <select value={bulkAction} onChange={(e) => setBulkAction(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }}>
-                    <option value="trash">Move to Trash</option>
-                    <option value="restore">Restore to Draft</option>
-                    <option value="publish">Publish</option>
-                    <option value="draft">Move to Draft</option>
-                    <option value="delete">Delete Permanently</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const r = await fetch(`${apiPrefix}/api/admin/posts/bulk`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ action: bulkAction, ids: selectedIds }) });
-                      const j = await r.json();
-                      if (j.success) { showSuccess(j.message); setSelectedIds([]); fetchPosts(); fetchCounts(); }
-                    }}
-                    className="fem-btn fem-btn-gold"
-                    style={{ padding: '6px 14px', fontSize: '0.8rem' }}
-                  >
-                    Apply
-                  </button>
-                </div>
-              )}
-
-              <div className="fem-table-container" style={{ overflowX: 'auto', background: '#FFFFFF', borderRadius: '14px', border: '1px solid #E5E7EB' }}>
-                <table className="fem-clean-table" style={{ width: '100%' }}>
-                  <thead>
-                    <tr style={{ background: '#F8FAFC' }}>
-                      <th style={{ width: '36px' }}><input type="checkbox" checked={selectedIds.length === posts.length && posts.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? posts.map((p) => p.id) : [])} /></th>
-                      <th>THUMBNAIL</th>
-                      <th>TITLE</th>
-                      <th>AUTHOR</th>
-                      <th>CATEGORIES</th>
-                      <th>TAGS</th>
-                      <th>STATUS</th>
-                      <th>DATE</th>
-                      <th>SEO</th>
-                      <th style={{ textAlign: 'right' }}>ACTIONS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loading ? (
-                      <tr>
-                        <td colSpan={10} style={{ padding: '54px 16px', textAlign: 'center', color: '#6B7280' }}>
-                          <Loader2 className="animate-spin" size={28} style={{ margin: '0 auto 10px', color: '#6A1B9A' }} />
-                          <div style={{ fontWeight: 600 }}>Loading Posts...</div>
-                        </td>
-                      </tr>
-                    ) : posts.length === 0 ? (
-                      <tr>
-                        <td colSpan={10} style={{ padding: '60px 16px', textAlign: 'center', color: '#6B7280' }}>
-                          <FileText size={32} style={{ margin: '0 auto 10px', color: '#6B7280' }} />
-                          <div style={{ fontWeight: 700, fontSize: '0.98rem', color: '#111827', marginBottom: '4px' }}>No posts found</div>
-                          <div style={{ fontSize: '0.84rem', color: '#6B7280' }}>Create your first WordPress-style blog post for fempreneur.club.</div>
-                        </td>
-                      </tr>
-                    ) : posts.map((p) => (
-                      <tr key={p.id}>
-                        <td><input type="checkbox" checked={selectedIds.includes(p.id)} onChange={() => setSelectedIds((prev) => prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id])} /></td>
-                        <td>
-                          {(p.featured_thumbnail_url || p.featured_image_url) ? (
-                            <img src={resolvePhotoUrl(p.featured_thumbnail_url || p.featured_image_url)} alt="" style={{ width: '48px', height: '36px', objectFit: 'cover', borderRadius: '6px' }} />
-                          ) : (
-                            <div style={{ width: '48px', height: '36px', borderRadius: '6px', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>P</div>
-                          )}
-                        </td>
-                        <td>
-                          <div className="nominee-title" style={{ cursor: 'pointer' }} onClick={() => openEditorForPost(p.id)}>{p.title || '(Untitled Draft)'}</div>
-                          <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>/{p.slug}</div>
-                        </td>
-                        <td>{p.author_name || 'Editorial'}</td>
-                        <td><span className="badge-track-honorary">{p.primary_category_name || (Array.isArray(p.category_names) && p.category_names[0]) || 'Uncategorized'}</span></td>
-                        <td style={{ fontSize: '0.74rem', color: '#4B5563' }}>{Array.isArray(p.tag_names) && p.tag_names.length ? p.tag_names.map((t) => `#${t}`).join(', ') : '—'}</td>
-                        <td><span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 700, background: p.status === 'published' ? '#ECFDF5' : '#F3F4F6', color: p.status === 'published' ? '#059669' : '#374151' }}>{p.status}</span></td>
-                        <td style={{ fontSize: '0.74rem', color: '#6B7280', whiteSpace: 'nowrap' }}>{formatIST(p.publish_at || p.published_at || p.created_at)}</td>
-                        <td>
-                          <span style={{ padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, background: (p.seo_score || 0) >= 80 ? '#ECFDF5' : (p.seo_score || 0) >= 40 ? '#FEF3C7' : '#FEF2F2', color: (p.seo_score || 0) >= 80 ? '#059669' : (p.seo_score || 0) >= 40 ? '#92400E' : '#DC2626' }}>
-                            {p.seo_score ?? 0}%
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'inline-flex', gap: '5px' }}>
-                            <button type="button" onClick={() => openEditorForPost(p.id)} className="fem-btn fem-btn-outline" style={{ padding: '5px 9px', fontSize: '0.74rem' }}>Edit</button>
-                            <button type="button" onClick={() => setQuickEditPost({ id: p.id, version: p.version, title: p.title, slug: p.slug, status: p.status, visibility: p.visibility, primary_category_id: p.primary_category_id || '' })} className="fem-btn fem-btn-outline" style={{ padding: '5px 9px', fontSize: '0.74rem' }}>Quick Edit</button>
-                            <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/posts/${p.id}/preview`, { method: 'POST', headers: authHeaders(true) }); const j = await r.json(); if (j.previewUrl) window.open(j.previewUrl, '_blank'); }} className="fem-btn fem-btn-outline" style={{ padding: '5px 8px' }} title="Preview"><Eye size={13} /></button>
-                            <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}/duplicate`, { method: 'POST', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-outline" style={{ padding: '5px 8px' }} title="Duplicate"><Copy size={13} /></button>
-                            {section === 'trash' ? (
-                              <>
-                                <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}/restore`, { method: 'POST', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-gold" style={{ padding: '5px 8px' }} title="Restore"><RotateCcw size={13} /></button>
-                                <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}?permanent=true`, { method: 'DELETE', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }} title="Delete Permanently"><Trash2 size={13} /></button>
-                              </>
-                            ) : (
-                              <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}`, { method: 'DELETE', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }} title="Trash"><Trash2 size={13} /></button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* QUICK EDIT MODAL */}
-          {quickEditPost && (
-            <div className="fem-modal-backdrop" onClick={() => setQuickEditPost(null)}>
-              <div className="fem-modal-box" style={{ maxWidth: '460px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
-                <h3 style={{ margin: '0 0 12px' }}>Quick Edit Post</h3>
-                <div style={{ display: 'grid', gap: '10px' }}>
-                  <input value={quickEditPost.title} onChange={(e) => setQuickEditPost({ ...quickEditPost, title: e.target.value })} placeholder="Title" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                  <input value={quickEditPost.slug} onChange={(e) => setQuickEditPost({ ...quickEditPost, slug: e.target.value })} placeholder="Slug" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                  <select value={quickEditPost.status} onChange={(e) => setQuickEditPost({ ...quickEditPost, status: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
-                    <option value="draft">Draft</option>
-                    <option value="pending_review">Pending Review</option>
-                    <option value="published">Published</option>
-                  </select>
-                  <select value={quickEditPost.visibility} onChange={(e) => setQuickEditPost({ ...quickEditPost, visibility: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
-                    <option value="public">Public</option>
-                    <option value="members">Members Only</option>
-                  </select>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                    <button type="button" onClick={() => setQuickEditPost(null)} className="fem-btn fem-btn-outline">Cancel</button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const r = await fetch(`${apiPrefix}/api/admin/posts/${quickEditPost.id}`, {
-                          method: 'PATCH',
-                          headers: authHeaders(true),
-                          body: JSON.stringify({ ...quickEditPost, explicit_publish: quickEditPost.status === 'published' }),
-                        });
-                        const j = await r.json();
-                        if (j.success) { setQuickEditPost(null); showSuccess('Post updated!'); fetchPosts(); fetchCounts(); }
-                        else showError(j.message || 'Quick edit failed');
-                      }}
-                      className="fem-btn fem-btn-gold"
-                    >
-                      Save Quick Edit
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* CATEGORIES */}
-          {section === 'categories' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px' }}>
-              <form onSubmit={async (e) => { e.preventDefault(); const r = await fetch(`${apiPrefix}/api/admin/categories`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(newCat) }); const j = await r.json(); if (j.success) { setNewCat({ name: '', slug: '', description: '' }); showSuccess('Category created'); fetchSupporting(); } else showError(j.message); }} style={{ background: '#FFFFFF', padding: '18px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '10px', alignSelf: 'start' }}>
-                <h4 style={{ margin: 0 }}>Add Category</h4>
-                <input required value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} placeholder="Name *" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                <input value={newCat.slug} onChange={(e) => setNewCat({ ...newCat, slug: e.target.value })} placeholder="Slug (optional)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                <textarea rows={2} value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} placeholder="Description" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                <button type="submit" className="fem-btn fem-btn-gold">Create Category</button>
-              </form>
-              <div className="fem-table-container">
-                <table className="fem-clean-table">
-                  <thead><tr><th>NAME</th><th>SLUG</th><th>POSTS</th><th style={{ textAlign: 'right' }}>ACTION</th></tr></thead>
-                  <tbody>
-                    {categories.map((c) => (
-                      <tr key={c.id}>
-                        <td><strong>{c.name}</strong></td><td>{c.slug}</td><td>{c.post_count || 0}</td>
-                        <td style={{ textAlign: 'right' }}><button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/categories/${c.id}`, { method: 'DELETE', headers: authHeaders(false) }); fetchSupporting(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }}><Trash2 size={13} /></button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* TAGS */}
-          {section === 'tags' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: '20px', alignItems: 'start' }}>
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const r = await fetch(`${apiPrefix}/api/admin/tags`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(newTag) });
-                  const j = await r.json();
-                  if (j.success) {
-                    setNewTag({ name: '', slug: '' });
-                    showSuccess('Tag created');
-                    fetchSupporting();
-                  } else {
-                    showError(j.message || 'Failed to create tag');
-                  }
-                }}
-                style={{ background: '#FFFFFF', padding: '22px', borderRadius: '16px', border: '1px solid #E5E7EB', display: 'grid', gap: '12px', alignSelf: 'start' }}
-              >
-                <h3 style={{ margin: '0 0 2px', fontSize: '1.08rem', fontWeight: 800, color: '#111827' }}>Add New Tag</h3>
-
-                <div style={{ display: 'grid', gap: '5px' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Name</label>
-                  <input required value={newTag.name} onChange={(e) => setNewTag({ ...newTag, name: e.target.value })} placeholder="e.g. Networking" style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem' }} />
-                </div>
-
-                <div style={{ display: 'grid', gap: '5px' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Slug (optional)</label>
-                  <input value={newTag.slug} onChange={(e) => setNewTag({ ...newTag, slug: e.target.value })} placeholder="e.g. networking" style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem' }} />
-                </div>
-
-                <button
-                  type="submit"
-                  style={{
-                    marginTop: '4px',
-                    padding: '10px 18px',
-                    borderRadius: '999px',
-                    border: 'none',
-                    background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
-                    color: '#FFFFFF',
-                    fontWeight: 700,
-                    fontSize: '0.88rem',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    boxShadow: '0 4px 12px rgba(106,27,154,0.22)',
-                  }}
-                >
-                  <PlusCircle size={15} /> <span>Add Tag</span>
-                </button>
-              </form>
-
-              <div className="fem-table-container" style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E5E7EB', overflowX: 'auto', alignSelf: 'start' }}>
-                <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Tag size={17} color="#6A1B9A" />
-                  <span style={{ fontWeight: 800, fontSize: '1.02rem', color: '#111827' }}>Tags ({tags.length})</span>
-                </div>
-                <table className="fem-clean-table" style={{ width: '100%' }}>
-                  <thead>
-                    <tr style={{ background: '#F8FAFC' }}>
-                      <th>NAME</th>
-                      <th>SLUG</th>
-                      <th>POSTS</th>
-                      <th style={{ textAlign: 'right' }}>ACTIONS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tags.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} style={{ padding: '36px 16px', textAlign: 'center', color: '#6B7280', fontSize: '0.88rem' }}>
-                          No tags yet.
-                        </td>
-                      </tr>
-                    ) : tags.map((t) => (
-                      <tr key={t.id}>
-                        <td><strong>#{t.name}</strong></td>
-                        <td style={{ color: '#6B7280' }}>{t.slug}</td>
-                        <td>{t.post_count || 0}</td>
-                        <td style={{ textAlign: 'right' }}>
-                          <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/tags/${t.id}`, { method: 'DELETE', headers: authHeaders(false) }); fetchSupporting(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }}>
-                            <Trash2 size={13} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* MEDIA LIBRARY */}
-          {section === 'media' && (
-            <div style={{ display: 'grid', gap: '14px' }}>
-              <div style={{ background: '#FFFFFF', padding: '14px 16px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                <label className="fem-btn fem-btn-gold" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <Upload size={14} /> <span>{uploadingMedia ? 'Uploading...' : 'Upload Media'}</span>
-                  <input type="file" hidden onChange={(e) => e.target.files?.[0] && handleUploadMedia(e.target.files[0])} />
-                </label>
-                <input value={mediaSearch} onChange={(e) => setMediaSearch(e.target.value)} placeholder="Search media..." style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', flex: '1 1 200px' }} />
-                <select value={mediaTypeFilter} onChange={(e) => setMediaTypeFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
-                  <option value="all">All Types</option><option value="image">Images</option><option value="document">Documents</option><option value="audio">Audio</option><option value="video">Videos</option>
-                </select>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '12px' }}>
-                {filteredMedia.map((m) => (
-                  <div key={m.id} style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid #E5E7EB', overflow: 'hidden', display: 'grid' }}>
-                    {m.media_type === 'image' ? <img src={resolvePhotoUrl(m.thumbnail_url || m.url)} alt={m.alt_text || m.original_name} style={{ width: '100%', height: '130px', objectFit: 'cover' }} /> : <div style={{ height: '130px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F3E8FF', color: '#6A1B9A', fontWeight: 700 }}>{m.media_type.toUpperCase()}</div>}
-                    <div style={{ padding: '10px', display: 'grid', gap: '6px' }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.original_name}</div>
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        <button type="button" onClick={() => setEditingMedia(m)} className="fem-btn fem-btn-outline" style={{ flex: 1, padding: '4px 8px', fontSize: '0.72rem' }}>Edit Alt</button>
-                        <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/media/${m.id}`, { method: 'DELETE', headers: authHeaders(false) }); const j = await r.json(); if (j.success) { showSuccess('Media deleted'); fetchSupporting(); } else showError(j.message); }} className="fem-btn fem-btn-danger" style={{ padding: '4px 8px', background: '#EF4444' }}><Trash2 size={12} /></button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* REVISIONS */}
-          {section === 'revisions' && (
-            <div style={{ background: '#FFFFFF', padding: '18px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '12px' }}>
-              <select value={revPostId} onChange={async (e) => { const pid = e.target.value; setRevPostId(pid); setSelectedRevision(null); if (!pid) return; const r = await fetch(`${apiPrefix}/api/admin/posts/${pid}/revisions`, { headers: authHeaders(false) }); const j = await r.json(); if (j.success) setRevisions(j.data || []); }} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', maxWidth: '340px' }}>
-                <option value="">Select a Post to View Revisions</option>
-                {posts.map((p) => <option key={p.id} value={p.id}>{p.title || `Post #${p.id}`}</option>)}
+          {selectedIds.length > 0 && (
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: '#FAF5FF', padding: '10px 14px', borderRadius: '10px', border: '1px solid #DDD6FE' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A' }}>{selectedIds.length} selected</span>
+              <select value={bulkAction} onChange={(e) => setBulkAction(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }}>
+                <option value="trash">Move to Trash</option>
+                <option value="restore">Restore to Draft</option>
+                <option value="publish">Publish</option>
+                <option value="draft">Move to Draft</option>
+                <option value="delete">Delete Permanently</option>
               </select>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div>
-                  {revisions.map((rev) => (
-                    <div key={rev.id} style={{ padding: '10px', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{rev.title || '(Untitled)'}</div>
-                        <div style={{ fontSize: '0.74rem', color: '#6B7280' }}>{rev.revision_type} • {rev.created_by_name} • {formatIST(rev.created_at)}</div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/posts/${rev.post_id}/revisions/${rev.id}`, { headers: authHeaders(false) }); const j = await r.json(); if (j.success) setSelectedRevision(j.data); }} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>Compare</button>
-                        <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/posts/${rev.post_id}/revisions/${rev.id}/restore`, { method: 'POST', headers: authHeaders(true) }); const j = await r.json(); if (j.success) showSuccess('Revision restored!'); }} className="fem-btn fem-btn-gold" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>Restore</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {selectedRevision && (
-                  <div style={{ padding: '14px', borderRadius: '10px', background: '#F9FAFB', border: '1px solid #E5E7EB' }}>
-                    <h4 style={{ margin: '0 0 6px' }}>{selectedRevision.title}</h4>
-                    <div style={{ fontSize: '0.82rem', color: '#4B5563', maxHeight: '300px', overflowY: 'auto' }} dangerouslySetInnerHTML={{ __html: selectedRevision.content_html }} />
-                  </div>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const r = await fetch(`${apiPrefix}/api/admin/posts/bulk`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ action: bulkAction, ids: selectedIds }) });
+                  const j = await r.json();
+                  if (j.success) { showSuccess(j.message); setSelectedIds([]); fetchPosts(); fetchCounts(); }
+                }}
+                className="fem-btn fem-btn-gold"
+                style={{ padding: '6px 14px', fontSize: '0.8rem' }}
+              >
+                Apply
+              </button>
             </div>
           )}
 
-          {editingMedia && (
-            <div className="fem-modal-backdrop" onClick={() => setEditingMedia(null)}>
-              <div className="fem-modal-box" style={{ maxWidth: '420px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
-                <h4 style={{ margin: '0 0 10px' }}>Edit Media Details</h4>
-                <div style={{ display: 'grid', gap: '10px' }}>
-                  <input value={editingMedia.alt_text || ''} onChange={(e) => setEditingMedia({ ...editingMedia, alt_text: e.target.value })} placeholder="Alt Text" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                  <textarea rows={2} value={editingMedia.caption || ''} onChange={(e) => setEditingMedia({ ...editingMedia, caption: e.target.value })} placeholder="Caption" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                  <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/media/${editingMedia.id}`, { method: 'PATCH', headers: authHeaders(true), body: JSON.stringify({ alt_text: editingMedia.alt_text, caption: editingMedia.caption }) }); const j = await r.json(); if (j.success) { setEditingMedia(null); showSuccess('Media updated'); fetchSupporting(); } }} className="fem-btn fem-btn-gold">Save Media</button>
-                </div>
+          <div className="fem-table-container" style={{ overflowX: 'auto', background: '#FFFFFF', borderRadius: '14px', border: '1px solid #E5E7EB' }}>
+            <table className="fem-clean-table" style={{ width: '100%' }}>
+              <thead>
+                <tr style={{ background: '#F8FAFC' }}>
+                  <th style={{ width: '36px' }}><input type="checkbox" checked={selectedIds.length === posts.length && posts.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? posts.map((p) => p.id) : [])} /></th>
+                  <th>THUMBNAIL</th>
+                  <th>TITLE</th>
+                  <th>AUTHOR</th>
+                  <th>CATEGORIES</th>
+                  <th>TAGS</th>
+                  <th>STATUS</th>
+                  <th>DATE</th>
+                  <th>SEO</th>
+                  <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={10} style={{ padding: '54px 16px', textAlign: 'center', color: '#6B7280' }}>
+                      <Loader2 className="animate-spin" size={28} style={{ margin: '0 auto 10px', color: '#6A1B9A' }} />
+                      <div style={{ fontWeight: 600 }}>Loading Posts...</div>
+                    </td>
+                  </tr>
+                ) : posts.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} style={{ padding: '60px 16px', textAlign: 'center', color: '#6B7280' }}>
+                      <FileText size={32} style={{ margin: '0 auto 10px', color: '#6B7280' }} />
+                      <div style={{ fontWeight: 700, fontSize: '0.98rem', color: '#111827', marginBottom: '4px' }}>No posts found</div>
+                      <div style={{ fontSize: '0.84rem', color: '#6B7280' }}>Create your first WordPress-style blog post for fempreneur.club.</div>
+                    </td>
+                  </tr>
+                ) : posts.map((p) => (
+                  <tr key={p.id}>
+                    <td><input type="checkbox" checked={selectedIds.includes(p.id)} onChange={() => setSelectedIds((prev) => prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id])} /></td>
+                    <td>
+                      {(p.featured_thumbnail_url || p.featured_image_url) ? (
+                        <img src={resolvePhotoUrl(p.featured_thumbnail_url || p.featured_image_url)} alt="" style={{ width: '48px', height: '36px', objectFit: 'cover', borderRadius: '6px' }} />
+                      ) : (
+                        <div style={{ width: '48px', height: '36px', borderRadius: '6px', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>P</div>
+                      )}
+                    </td>
+                    <td>
+                      <div className="nominee-title" style={{ cursor: 'pointer' }} onClick={() => openEditorForPost(p.id)}>{p.title || '(Untitled Draft)'}</div>
+                      <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>/{p.slug}</div>
+                    </td>
+                    <td>{p.author_name || 'Editorial'}</td>
+                    <td><span className="badge-track-honorary">{p.primary_category_name || (Array.isArray(p.category_names) && p.category_names[0]) || 'Uncategorized'}</span></td>
+                    <td style={{ fontSize: '0.74rem', color: '#4B5563' }}>{Array.isArray(p.tag_names) && p.tag_names.length ? p.tag_names.map((t) => `#${t}`).join(', ') : '—'}</td>
+                    <td><span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 700, background: p.status === 'published' ? '#ECFDF5' : '#F3F4F6', color: p.status === 'published' ? '#059669' : '#374151' }}>{p.status}</span></td>
+                    <td style={{ fontSize: '0.74rem', color: '#6B7280', whiteSpace: 'nowrap' }}>{formatIST(p.publish_at || p.published_at || p.created_at)}</td>
+                    <td>
+                      <span style={{ padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, background: (p.seo_score || 0) >= 80 ? '#ECFDF5' : (p.seo_score || 0) >= 40 ? '#FEF3C7' : '#FEF2F2', color: (p.seo_score || 0) >= 80 ? '#059669' : (p.seo_score || 0) >= 40 ? '#92400E' : '#DC2626' }}>
+                        {p.seo_score ?? 0}%
+                      </span>
+                    </td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'inline-flex', gap: '5px' }}>
+                        <button type="button" onClick={() => openEditorForPost(p.id)} className="fem-btn fem-btn-outline" style={{ padding: '5px 9px', fontSize: '0.74rem' }}>Edit</button>
+                        <button type="button" onClick={() => setQuickEditPost({ id: p.id, version: p.version, title: p.title, slug: p.slug, status: p.status, visibility: p.visibility, primary_category_id: p.primary_category_id || '' })} className="fem-btn fem-btn-outline" style={{ padding: '5px 9px', fontSize: '0.74rem' }}>Quick Edit</button>
+                        <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/posts/${p.id}/preview`, { method: 'POST', headers: authHeaders(true) }); const j = await r.json(); if (j.previewUrl) window.open(j.previewUrl, '_blank'); }} className="fem-btn fem-btn-outline" style={{ padding: '5px 8px' }} title="Preview"><Eye size={13} /></button>
+                        <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}/duplicate`, { method: 'POST', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-outline" style={{ padding: '5px 8px' }} title="Duplicate"><Copy size={13} /></button>
+                        {section === 'trash' ? (
+                          <>
+                            <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}/restore`, { method: 'POST', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-gold" style={{ padding: '5px 8px' }} title="Restore"><RotateCcw size={13} /></button>
+                            <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}?permanent=true`, { method: 'DELETE', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }} title="Delete Permanently"><Trash2 size={13} /></button>
+                          </>
+                        ) : (
+                          <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}`, { method: 'DELETE', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }} title="Trash"><Trash2 size={13} /></button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* QUICK EDIT MODAL */}
+      {quickEditPost && (
+        <div className="fem-modal-backdrop" onClick={() => setQuickEditPost(null)}>
+          <div className="fem-modal-box" style={{ maxWidth: '460px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: '0 0 12px' }}>Quick Edit Post</h3>
+            <div style={{ display: 'grid', gap: '10px' }}>
+              <input value={quickEditPost.title} onChange={(e) => setQuickEditPost({ ...quickEditPost, title: e.target.value })} placeholder="Title" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+              <input value={quickEditPost.slug} onChange={(e) => setQuickEditPost({ ...quickEditPost, slug: e.target.value })} placeholder="Slug" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+              <select value={quickEditPost.status} onChange={(e) => setQuickEditPost({ ...quickEditPost, status: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
+                <option value="draft">Draft</option>
+                <option value="pending_review">Pending Review</option>
+                <option value="published">Published</option>
+              </select>
+              <select value={quickEditPost.visibility} onChange={(e) => setQuickEditPost({ ...quickEditPost, visibility: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
+                <option value="public">Public</option>
+                <option value="members">Members Only</option>
+              </select>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" onClick={() => setQuickEditPost(null)} className="fem-btn fem-btn-outline">Cancel</button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const r = await fetch(`${apiPrefix}/api/admin/posts/${quickEditPost.id}`, {
+                      method: 'PATCH',
+                      headers: authHeaders(true),
+                      body: JSON.stringify({ ...quickEditPost, explicit_publish: quickEditPost.status === 'published' }),
+                    });
+                    const j = await r.json();
+                    if (j.success) { setQuickEditPost(null); showSuccess('Post updated!'); fetchPosts(); fetchCounts(); }
+                    else showError(j.message || 'Quick edit failed');
+                  }}
+                  className="fem-btn fem-btn-gold"
+                >
+                  Save Quick Edit
+                </button>
               </div>
             </div>
-          )}
+          </div>
         </div>
-        );
+      )}
+
+      {/* CATEGORIES */}
+      {section === 'categories' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px' }}>
+          <form onSubmit={async (e) => { e.preventDefault(); const r = await fetch(`${apiPrefix}/api/admin/categories`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(newCat) }); const j = await r.json(); if (j.success) { setNewCat({ name: '', slug: '', description: '' }); showSuccess('Category created'); fetchSupporting(); } else showError(j.message); }} style={{ background: '#FFFFFF', padding: '18px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '10px', alignSelf: 'start' }}>
+            <h4 style={{ margin: 0 }}>Add Category</h4>
+            <input required value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} placeholder="Name *" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+            <input value={newCat.slug} onChange={(e) => setNewCat({ ...newCat, slug: e.target.value })} placeholder="Slug (optional)" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+            <textarea rows={2} value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} placeholder="Description" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+            <button type="submit" className="fem-btn fem-btn-gold">Create Category</button>
+          </form>
+          <div className="fem-table-container">
+            <table className="fem-clean-table">
+              <thead><tr><th>NAME</th><th>SLUG</th><th>POSTS</th><th style={{ textAlign: 'right' }}>ACTION</th></tr></thead>
+              <tbody>
+                {categories.map((c) => (
+                  <tr key={c.id}>
+                    <td><strong>{c.name}</strong></td><td>{c.slug}</td><td>{c.post_count || 0}</td>
+                    <td style={{ textAlign: 'right' }}><button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/categories/${c.id}`, { method: 'DELETE', headers: authHeaders(false) }); fetchSupporting(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }}><Trash2 size={13} /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAGS */}
+      {section === 'tags' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: '20px', alignItems: 'start' }}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const r = await fetch(`${apiPrefix}/api/admin/tags`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(newTag) });
+              const j = await r.json();
+              if (j.success) {
+                setNewTag({ name: '', slug: '' });
+                showSuccess('Tag created');
+                fetchSupporting();
+              } else {
+                showError(j.message || 'Failed to create tag');
+              }
+            }}
+            style={{ background: '#FFFFFF', padding: '22px', borderRadius: '16px', border: '1px solid #E5E7EB', display: 'grid', gap: '12px', alignSelf: 'start' }}
+          >
+            <h3 style={{ margin: '0 0 2px', fontSize: '1.08rem', fontWeight: 800, color: '#111827' }}>Add New Tag</h3>
+
+            <div style={{ display: 'grid', gap: '5px' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Name</label>
+              <input required value={newTag.name} onChange={(e) => setNewTag({ ...newTag, name: e.target.value })} placeholder="e.g. Networking" style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem' }} />
+            </div>
+
+            <div style={{ display: 'grid', gap: '5px' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#374151' }}>Slug (optional)</label>
+              <input value={newTag.slug} onChange={(e) => setNewTag({ ...newTag, slug: e.target.value })} placeholder="e.g. networking" style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.86rem' }} />
+            </div>
+
+            <button
+              type="submit"
+              style={{
+                marginTop: '4px',
+                padding: '10px 18px',
+                borderRadius: '999px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                boxShadow: '0 4px 12px rgba(106,27,154,0.22)',
+              }}
+            >
+              <PlusCircle size={15} /> <span>Add Tag</span>
+            </button>
+          </form>
+
+          <div className="fem-table-container" style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E5E7EB', overflowX: 'auto', alignSelf: 'start' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Tag size={17} color="#6A1B9A" />
+              <span style={{ fontWeight: 800, fontSize: '1.02rem', color: '#111827' }}>Tags ({tags.length})</span>
+            </div>
+            <table className="fem-clean-table" style={{ width: '100%' }}>
+              <thead>
+                <tr style={{ background: '#F8FAFC' }}>
+                  <th>NAME</th>
+                  <th>SLUG</th>
+                  <th>POSTS</th>
+                  <th style={{ textAlign: 'right' }}>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tags.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} style={{ padding: '36px 16px', textAlign: 'center', color: '#6B7280', fontSize: '0.88rem' }}>
+                      No tags yet.
+                    </td>
+                  </tr>
+                ) : tags.map((t) => (
+                  <tr key={t.id}>
+                    <td><strong>#{t.name}</strong></td>
+                    <td style={{ color: '#6B7280' }}>{t.slug}</td>
+                    <td>{t.post_count || 0}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/tags/${t.id}`, { method: 'DELETE', headers: authHeaders(false) }); fetchSupporting(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }}>
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* MEDIA LIBRARY */}
+      {section === 'media' && (
+        <div style={{ display: 'grid', gap: '14px' }}>
+          <div style={{ background: '#FFFFFF', padding: '14px 16px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+            <label className="fem-btn fem-btn-gold" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Upload size={14} /> <span>{uploadingMedia ? 'Uploading...' : 'Upload Media'}</span>
+              <input type="file" hidden onChange={(e) => e.target.files?.[0] && handleUploadMedia(e.target.files[0])} />
+            </label>
+            <input value={mediaSearch} onChange={(e) => setMediaSearch(e.target.value)} placeholder="Search media..." style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', flex: '1 1 200px' }} />
+            <select value={mediaTypeFilter} onChange={(e) => setMediaTypeFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB' }}>
+              <option value="all">All Types</option><option value="image">Images</option><option value="document">Documents</option><option value="audio">Audio</option><option value="video">Videos</option>
+            </select>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '12px' }}>
+            {filteredMedia.map((m) => (
+              <div key={m.id} style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid #E5E7EB', overflow: 'hidden', display: 'grid' }}>
+                {m.media_type === 'image' ? <img src={resolvePhotoUrl(m.thumbnail_url || m.url)} alt={m.alt_text || m.original_name} style={{ width: '100%', height: '130px', objectFit: 'cover' }} /> : <div style={{ height: '130px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F3E8FF', color: '#6A1B9A', fontWeight: 700 }}>{m.media_type.toUpperCase()}</div>}
+                <div style={{ padding: '10px', display: 'grid', gap: '6px' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.original_name}</div>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button type="button" onClick={() => setEditingMedia(m)} className="fem-btn fem-btn-outline" style={{ flex: 1, padding: '4px 8px', fontSize: '0.72rem' }}>Edit Alt</button>
+                    <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/media/${m.id}`, { method: 'DELETE', headers: authHeaders(false) }); const j = await r.json(); if (j.success) { showSuccess('Media deleted'); fetchSupporting(); } else showError(j.message); }} className="fem-btn fem-btn-danger" style={{ padding: '4px 8px', background: '#EF4444' }}><Trash2 size={12} /></button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* REVISIONS */}
+      {section === 'revisions' && (
+        <div style={{ background: '#FFFFFF', padding: '18px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '12px' }}>
+          <select value={revPostId} onChange={async (e) => { const pid = e.target.value; setRevPostId(pid); setSelectedRevision(null); if (!pid) return; const r = await fetch(`${apiPrefix}/api/admin/posts/${pid}/revisions`, { headers: authHeaders(false) }); const j = await r.json(); if (j.success) setRevisions(j.data || []); }} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #D1D5DB', maxWidth: '340px' }}>
+            <option value="">Select a Post to View Revisions</option>
+            {posts.map((p) => <option key={p.id} value={p.id}>{p.title || `Post #${p.id}`}</option>)}
+          </select>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div>
+              {revisions.map((rev) => (
+                <div key={rev.id} style={{ padding: '10px', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{rev.title || '(Untitled)'}</div>
+                    <div style={{ fontSize: '0.74rem', color: '#6B7280' }}>{rev.revision_type} • {rev.created_by_name} • {formatIST(rev.created_at)}</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/posts/${rev.post_id}/revisions/${rev.id}`, { headers: authHeaders(false) }); const j = await r.json(); if (j.success) setSelectedRevision(j.data); }} className="fem-btn fem-btn-outline" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>Compare</button>
+                    <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/posts/${rev.post_id}/revisions/${rev.id}/restore`, { method: 'POST', headers: authHeaders(true) }); const j = await r.json(); if (j.success) showSuccess('Revision restored!'); }} className="fem-btn fem-btn-gold" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>Restore</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {selectedRevision && (
+              <div style={{ padding: '14px', borderRadius: '10px', background: '#F9FAFB', border: '1px solid #E5E7EB' }}>
+                <h4 style={{ margin: '0 0 6px' }}>{selectedRevision.title}</h4>
+                <div style={{ fontSize: '0.82rem', color: '#4B5563', maxHeight: '300px', overflowY: 'auto' }} dangerouslySetInnerHTML={{ __html: selectedRevision.content_html }} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {editingMedia && (
+        <div className="fem-modal-backdrop" onClick={() => setEditingMedia(null)}>
+          <div className="fem-modal-box" style={{ maxWidth: '420px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
+            <h4 style={{ margin: '0 0 10px' }}>Edit Media Details</h4>
+            <div style={{ display: 'grid', gap: '10px' }}>
+              <input value={editingMedia.alt_text || ''} onChange={(e) => setEditingMedia({ ...editingMedia, alt_text: e.target.value })} placeholder="Alt Text" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+              <textarea rows={2} value={editingMedia.caption || ''} onChange={(e) => setEditingMedia({ ...editingMedia, caption: e.target.value })} placeholder="Caption" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
+              <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/media/${editingMedia.id}`, { method: 'PATCH', headers: authHeaders(true), body: JSON.stringify({ alt_text: editingMedia.alt_text, caption: editingMedia.caption }) }); const j = await r.json(); if (j.success) { setEditingMedia(null); showSuccess('Media updated'); fetchSupporting(); } }} className="fem-btn fem-btn-gold">Save Media</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
