@@ -296,7 +296,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   const [showSidebarDrawer, setShowSidebarDrawer] = useState(typeof window !== 'undefined' ? window.innerWidth >= 1120 : true);
   const [isCompactViewport, setIsCompactViewport] = useState(typeof window !== 'undefined' ? window.innerWidth < 1120 : false);
   const [sidebarTab, setSidebarTab] = useState('post'); // post | block | seo
-  const [openPanels, setOpenPanels] = useState({ featured: true, excerpt: false, status: true, visibility: true, taxonomy: false });
+  const [openPanels, setOpenPanels] = useState({ featured: true, excerpt: false, status: true, visibility: true, authorFormat: false, taxonomy: false, seo: false, extra: false });
   const togglePanel = (key) => setOpenPanels((p) => ({ ...p, [key]: !p[key] }));
   const [selectedBlockIdx, setSelectedBlockIdx] = useState(0);
   const [showOutline, setShowOutline] = useState(false);
@@ -1013,8 +1013,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     const sidebarPanel = (
       <div style={{ background: '#FFFFFF', borderRadius: isCompactViewport ? '0' : '14px', border: '1px solid #E5E7EB', overflow: 'hidden', height: isCompactViewport ? '100%' : 'auto', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 14px', borderBottom: '1px solid #F3F4F6' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', flex: 1, background: '#F3F4F6', padding: '4px', borderRadius: '999px' }}>
-            {[{ id: 'post', label: 'Post' }, { id: 'block', label: 'Block' }, { id: 'seo', label: 'SEO' }].map((st) => (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', flex: 1, background: '#F3F4F6', padding: '4px', borderRadius: '999px' }}>
+            {[{ id: 'post', label: 'Post' }, { id: 'block', label: 'Block' }].map((st) => (
               <button
                 key={st.id}
                 type="button"
@@ -1154,7 +1154,27 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                       <option value="public">Public</option>
                       <option value="members">Members Only</option>
                     </select>
-                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Format</label>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>URL Slug</label>
+                    <input type="text" value={form.slug} onChange={(e) => updateFormWithHistory((p) => ({ ...p, slug: e.target.value }))} placeholder="auto-generated-slug" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    <div style={{ fontSize: '0.72rem', color: '#6A1B9A', wordBreak: 'break-all' }}>https://fempreneur.club/posts/{form.slug || '...'}</div>
+                  </div>
+                )}
+              </div>
+
+              {/* Author & format accordion */}
+              <div style={{ borderBottom: '1px solid #E5E7EB', padding: '12px 0' }}>
+                <button type="button" onClick={() => togglePanel('authorFormat')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
+                  <span>Author &amp; format</span>
+                  {openPanels.authorFormat ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
+                </button>
+                {openPanels.authorFormat && (
+                  <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Author</label>
+                    <select value={form.author_id} onChange={(e) => updateFormWithHistory((p) => ({ ...p, author_id: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
+                      <option value="">Admin</option>
+                      {authors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Post Format</label>
                     <select value={form.format} onChange={(e) => updateFormWithHistory((p) => ({ ...p, format: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
                       <option value="standard">Standard</option>
                       <option value="video">Video</option>
@@ -1163,27 +1183,18 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                     {form.format !== 'standard' && (
                       <input type="url" value={form.media_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, media_url: e.target.value }))} placeholder={`${form.format} URL`} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
                     )}
-                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>URL Slug</label>
-                    <input type="text" value={form.slug} onChange={(e) => updateFormWithHistory((p) => ({ ...p, slug: e.target.value }))} placeholder="auto-generated-slug" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
-                    <div style={{ fontSize: '0.72rem', color: '#6A1B9A', wordBreak: 'break-all' }}>https://fempreneur.club/posts/{form.slug || '...'}</div>
                   </div>
                 )}
               </div>
 
-              {/* Author, categories & tags accordion */}
-              <div style={{ padding: '12px 0' }}>
+              {/* Categories & tags accordion */}
+              <div style={{ borderBottom: '1px solid #E5E7EB', padding: '12px 0' }}>
                 <button type="button" onClick={() => togglePanel('taxonomy')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
-                  <span>Author, categories &amp; tags</span>
+                  <span>Categories &amp; tags</span>
                   {openPanels.taxonomy ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
                 </button>
                 {openPanels.taxonomy && (
                   <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
-                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Author</label>
-                    <select value={form.author_id} onChange={(e) => updateFormWithHistory((p) => ({ ...p, author_id: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}>
-                      <option value="">Current Admin</option>
-                      {authors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                    </select>
-
                     <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Categories</label>
                     <input value={catSearch} onChange={(e) => setCatSearch(e.target.value)} placeholder="Filter categories..." style={{ padding: '7px 9px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '0.78rem' }} />
                     <select value={form.primary_category_id} onChange={(e) => updateFormWithHistory((p) => ({ ...p, primary_category_id: e.target.value }))} style={{ padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}>
@@ -1229,6 +1240,104 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                   </div>
                 )}
               </div>
+
+              {/* SEO (score/100) accordion */}
+              {(() => {
+                const totalChecks = seoChecks.length + readabilityChecks.length;
+                const passedChecks = seoChecks.filter((c) => c.ok).length + readabilityChecks.filter((c) => c.ok).length;
+                const liveSeoScore = Math.round((passedChecks / Math.max(1, totalChecks)) * 100);
+                return (
+                  <div style={{ padding: '12px 0' }}>
+                    <button type="button" onClick={() => togglePanel('seo')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
+                      <span>SEO ({liveSeoScore}/100)</span>
+                      {openPanels.seo ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
+                    </button>
+                    {openPanels.seo && (
+                      <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
+                        <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Focus Keyphrase</label>
+                        <input value={form.meta.focus_keyphrase} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, focus_keyphrase: e.target.value } }))} placeholder="e.g. women founders" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+
+                        <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>SEO Title ({seoTitleLen}/60)</label>
+                        <input value={form.meta.seo_title} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, seo_title: e.target.value } }))} placeholder="SEO Title" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+
+                        <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Meta Description ({metaDescLen}/160)</label>
+                        <textarea rows={3} value={form.meta.meta_description} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, meta_description: e.target.value } }))} placeholder="Meta description..." style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+
+                        <div style={{ padding: '10px', borderRadius: '10px', background: '#F9FAFB', border: '1px solid #E5E7EB' }}>
+                          <div style={{ fontSize: '0.7rem', color: '#6B7280', marginBottom: '2px' }}>Google Search Preview</div>
+                          <div style={{ fontSize: '0.88rem', color: '#1A0DAB', fontWeight: 600 }}>{form.meta.seo_title || form.title || 'Post Title'}</div>
+                          <div style={{ fontSize: '0.72rem', color: '#006621', wordBreak: 'break-all' }}>https://fempreneur.club/posts/{form.slug || 'post-slug'}</div>
+                          <div style={{ fontSize: '0.74rem', color: '#4B5563', marginTop: '2px' }}>{form.meta.meta_description || form.excerpt || 'Meta description preview...'}</div>
+                        </div>
+
+                        <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Social Share Title</label>
+                        <input value={form.meta.social_title} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_title: e.target.value } }))} placeholder="Social Share Title" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                        <button type="button" onClick={() => setMediaPickerTarget('social')} className="fem-btn fem-btn-outline" style={{ fontSize: '0.76rem', borderRadius: '999px' }}>Select Social Share Image</button>
+
+                        <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#6A1B9A', marginTop: '4px' }}>SEO Checklist</div>
+                        {seoChecks.map((c, i) => (
+                          <div key={i} style={{ fontSize: '0.74rem', color: c.ok ? '#059669' : '#D97706' }}>{c.ok ? '✓' : '•'} {c.label}</div>
+                        ))}
+                        <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#6A1B9A', marginTop: '4px' }}>Readability Checklist</div>
+                        {readabilityChecks.map((c, i) => (
+                          <div key={i} style={{ fontSize: '0.74rem', color: c.ok ? '#059669' : '#D97706' }}>{c.ok ? '✓' : '•'} {c.label}</div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Extra details accordion */}
+              <div style={{ borderTop: '1px solid #E5E7EB', padding: '12px 0' }}>
+                <button type="button" onClick={() => togglePanel('extra')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
+                  <span>Extra details</span>
+                  {openPanels.extra ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
+                </button>
+                {openPanels.extra && (
+                  <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
+                    <textarea rows={2} value={form.meta.quote_text} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, quote_text: e.target.value } }))} placeholder="Quote Text" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    <input type="text" value={form.meta.source_name} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, source_name: e.target.value } }))} placeholder="Source Name" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    <input type="url" value={form.meta.source_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, source_url: e.target.value } }))} placeholder="Source URL" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    <input type="text" value={form.meta.via_name} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, via_name: e.target.value } }))} placeholder="Via Name" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    <input type="url" value={form.meta.via_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, via_url: e.target.value } }))} placeholder="Via URL" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    <input type="text" value={form.meta.custom_label} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, custom_label: e.target.value } }))} placeholder="Custom Label" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                    <input type="url" value={form.meta.label_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, label_url: e.target.value } }))} placeholder="Label URL" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
+                  </div>
+                )}
+              </div>
+
+              {form.id && (
+                <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '12px' }}>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!window.confirm('Move this post to Trash?')) return;
+                      const r = await fetch(`${apiPrefix}/api/admin/posts/${form.id}`, { method: 'DELETE', headers: authHeaders(true) });
+                      const j = await r.json();
+                      if (j.success) { showSuccess('Moved to Trash'); fetchPosts(); fetchCounts(); changeSection('all'); }
+                      else showError(j.message || 'Failed to move to trash');
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '9px 14px',
+                      borderRadius: '999px',
+                      border: '1.5px solid #FCA5A5',
+                      background: '#FFFFFF',
+                      color: '#DC2626',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Trash2 size={14} /> <span>Move to Trash</span>
+                  </button>
+                </div>
+              )}
             </>
           )}
 
@@ -1257,39 +1366,6 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                   <input type="url" value={activeBlock.data?.linkUrl || ''} onChange={(e) => updateBlock(selectedBlockIdx, { linkUrl: e.target.value })} placeholder="https://..." style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
                 </>
               )}
-            </>
-          )}
-
-          {sidebarTab === 'seo' && (
-            <>
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Focus Keyphrase</label>
-              <input value={form.meta.focus_keyphrase} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, focus_keyphrase: e.target.value } }))} placeholder="e.g. women founders" style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>SEO Title ({seoTitleLen}/60)</label>
-              <input value={form.meta.seo_title} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, seo_title: e.target.value } }))} placeholder="SEO Title" style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Meta Description ({metaDescLen}/160)</label>
-              <textarea rows={3} value={form.meta.meta_description} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, meta_description: e.target.value } }))} placeholder="Meta description..." style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-
-              <div style={{ padding: '10px', borderRadius: '8px', background: '#F9FAFB', border: '1px solid #E5E7EB' }}>
-                <div style={{ fontSize: '0.7rem', color: '#6B7280', marginBottom: '2px' }}>Google Search Preview</div>
-                <div style={{ fontSize: '0.9rem', color: '#1A0DAB', fontWeight: 600 }}>{form.meta.seo_title || form.title || 'Post Title'}</div>
-                <div style={{ fontSize: '0.74rem', color: '#006621' }}>https://fempreneur.club/posts/{form.slug || 'post-slug'}</div>
-                <div style={{ fontSize: '0.76rem', color: '#4B5563', marginTop: '2px' }}>{form.meta.meta_description || form.excerpt || 'Meta description preview...'}</div>
-              </div>
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Social Share Title &amp; Image</label>
-              <input value={form.meta.social_title} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_title: e.target.value } }))} placeholder="Social Share Title" style={{ padding: '7px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-              <button type="button" onClick={() => setMediaPickerTarget('social')} className="fem-btn fem-btn-outline" style={{ fontSize: '0.76rem' }}>Select Social Share Image</button>
-
-              <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#6A1B9A', marginTop: '4px' }}>SEO Checklist</div>
-              {seoChecks.map((c, i) => (
-                <div key={i} style={{ fontSize: '0.76rem', color: c.ok ? '#059669' : '#D97706' }}>{c.ok ? '✓' : '•'} {c.label}</div>
-              ))}
-              <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#6A1B9A', marginTop: '4px' }}>Readability Checklist</div>
-              {readabilityChecks.map((c, i) => (
-                <div key={i} style={{ fontSize: '0.76rem', color: c.ok ? '#059669' : '#D97706' }}>{c.ok ? '✓' : '•'} {c.label}</div>
-              ))}
             </>
           )}
         </div>
@@ -1919,20 +1995,6 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                     </div>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* Extra Details Card */}
-            <div style={{ background: '#FFFFFF', padding: '18px 22px', borderRadius: '14px', border: '1px solid #E5E7EB', display: 'grid', gap: '10px' }}>
-              <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700 }}>Extra Details (Quote, Source, Via &amp; Custom Label)</h4>
-              <textarea rows={2} value={form.meta.quote_text} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, quote_text: e.target.value } }))} placeholder="Quote Text" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <input type="text" value={form.meta.source_name} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, source_name: e.target.value } }))} placeholder="Source Name" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                <input type="url" value={form.meta.source_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, source_url: e.target.value } }))} placeholder="Source URL" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                <input type="text" value={form.meta.via_name} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, via_name: e.target.value } }))} placeholder="Via Name" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                <input type="url" value={form.meta.via_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, via_url: e.target.value } }))} placeholder="Via URL" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                <input type="text" value={form.meta.custom_label} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, custom_label: e.target.value } }))} placeholder="Custom Label" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
-                <input type="url" value={form.meta.label_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, label_url: e.target.value } }))} placeholder="Label URL" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #D1D5DB' }} />
               </div>
             </div>
           </div>
