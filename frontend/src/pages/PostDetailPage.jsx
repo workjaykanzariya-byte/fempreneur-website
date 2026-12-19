@@ -591,7 +591,7 @@ export default function PostDetailPage({ isPreview = false }) {
           </div>
         )}
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.85rem' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', marginBottom: '0.85rem' }}>
             <span
               style={{
                 padding: '4px 13px',
