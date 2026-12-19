@@ -845,66 +845,6 @@ export default function PostDetailPage({ isPreview = false }) {
             </button>
           </div>
         </div>
-
-        {/* Author Information Box */}
-        <div
-          style={{
-            marginTop: '2.5rem',
-            padding: '1.5rem',
-            borderRadius: '16px',
-            background: '#FAF5FF',
-            border: '1px solid #E9D5FF',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '16px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div
-            style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '50%',
-              background: 'linear-gradient(135deg, #6A1B9A 0%, #EC4899 100%)',
-              color: '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.35rem',
-              fontWeight: 800,
-              flexShrink: 0,
-            }}
-          >
-            {(post.author_name || 'F').charAt(0).toUpperCase()}
-          </div>
-          <div style={{ flex: 1, minWidth: '200px' }}>
-            <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6A1B9A' }}>
-              Written By
-            </div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#111827', margin: '2px 0 4px' }}>
-              {post.author_name || 'Fempreneur Editorial'}
-            </div>
-            <p style={{ margin: 0, fontSize: '0.88rem', color: '#4B5563', lineHeight: 1.55 }}>
-              Contributing insights, founder stories, and practical lessons for the Fempreneur Club community.
-            </p>
-          </div>
-          {authorSlug && (
-            <Link
-              to={`/posts/author/${authorSlug}`}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '999px',
-                border: '1.5px solid #6A1B9A',
-                color: '#6A1B9A',
-                fontWeight: 700,
-                fontSize: '0.82rem',
-                textDecoration: 'none',
-              }}
-            >
-              More by Author
-            </Link>
-          )}
-        </div>
       </div>
 
       {/* Related Posts (3 cards) */}
