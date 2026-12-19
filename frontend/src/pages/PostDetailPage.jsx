@@ -639,39 +639,6 @@ export default function PostDetailPage({ isPreview = false }) {
           </div>
         )}
 
-        {/* Table of Contents for longer articles */}
-        {!post.locked && headings.length >= 2 && (
-          <nav
-            aria-label="Table of Contents"
-            style={{
-              marginBottom: '2rem',
-              padding: '1.15rem 1.35rem',
-              borderRadius: '14px',
-              background: '#FAF5FF',
-              border: '1px solid #E9D5FF',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, color: '#6A1B9A', fontSize: '0.9rem', marginBottom: '0.65rem' }}>
-              <List size={16} /> In This Article
-            </div>
-            <ul style={{ margin: 0, paddingLeft: '1.15rem', display: 'grid', gap: '6px' }}>
-              {headings.map((h) => (
-                <li
-                  key={h.id}
-                  style={{
-                    marginLeft: h.level === 'h3' ? '14px' : h.level === 'h4' ? '26px' : '0',
-                    fontSize: '0.92rem',
-                  }}
-                >
-                  <a href={`#${h.id}`} style={{ color: '#4B5563', textDecoration: 'none', fontWeight: 600 }}>
-                    {h.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-
         {post.locked ? (
           <div style={{ padding: '2.75rem 2rem', borderRadius: '18px', background: 'linear-gradient(180deg, #FAF5FF 0%, #FFFFFF 100%)', border: '1.5px solid #DDD6FE', textAlign: 'center', margin: '1.5rem 0' }}>
             <Lock size={34} color="#6A1B9A" style={{ marginBottom: '0.85rem' }} />
