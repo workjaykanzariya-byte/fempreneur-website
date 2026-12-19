@@ -1090,13 +1090,6 @@ export default function AdminDashboard() {
         {!isAppLoginFullscreen && adminModule === 'web' && (
           <header className="fem-admin-topbar">
             <div className="fem-admin-breadcrumb">
-              <button
-                type="button"
-                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-              >
-                <Menu size={20} />
-              </button>
               {!(adminModule === 'web' && activeTab === 'posts') && (
                 <button
                   type="button"
