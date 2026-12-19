@@ -195,14 +195,10 @@ export default function PostsPage({ filterType = null }) {
       </section>
 
       <div className="container" style={{ maxWidth: '1200px', margin: '2.25rem auto 0', padding: '0 1.25rem 4rem' }}>
-        {/* 3. Sticky Category Filter & Search Bar */}
+        {/* 3. Category Filter & Search Bar */}
         <div
           style={{
-            position: 'sticky',
-            top: '76px',
-            zIndex: 15,
-            background: 'rgba(255, 255, 255, 0.96)',
-            backdropFilter: 'blur(8px)',
+            background: '#FFFFFF',
             border: '1px solid #E5E7EB',
             borderRadius: '16px',
             padding: '14px 18px',
