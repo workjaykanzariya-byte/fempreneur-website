@@ -54,6 +54,20 @@ function processArticleHtml(rawHtml) {
         level: node.tagName.toLowerCase(),
       });
     });
+    doc.body.querySelectorAll('img[src], video[src], audio[src], source[src]').forEach((mediaEl) => {
+      const rawSrc = mediaEl.getAttribute('src');
+      if (rawSrc) {
+        const resolved = resolveAdminAssetUrl(rawSrc);
+        if (resolved) mediaEl.setAttribute('src', resolved);
+      }
+    });
+    doc.body.querySelectorAll('a[href]').forEach((linkEl) => {
+      const rawHref = linkEl.getAttribute('href');
+      if (rawHref && rawHref.startsWith('/uploads/')) {
+        const resolved = resolveAdminAssetUrl(rawHref);
+        if (resolved) linkEl.setAttribute('href', resolved);
+      }
+    });
     return { html: doc.body.innerHTML, headings };
   } catch {
     return { html: rawHtml, headings: [] };
