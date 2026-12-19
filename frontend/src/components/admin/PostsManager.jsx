@@ -966,25 +966,25 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
       type: insertType,
       data: insertType === 'image_text'
         ? {
-            mediaId: item.id || '',
-            imageUrl: item.url,
-            alt: overrides.alt !== undefined ? overrides.alt : (item.alt_text || ''),
-            caption: overrides.caption !== undefined ? overrides.caption : (item.caption || ''),
-            linkUrl: '',
-            html: '',
-            imagePosition: 'left',
-            imageWidth: 50,
-            verticalAlign: 'center',
-          }
+          mediaId: item.id || '',
+          imageUrl: item.url,
+          alt: overrides.alt !== undefined ? overrides.alt : (item.alt_text || ''),
+          caption: overrides.caption !== undefined ? overrides.caption : (item.caption || ''),
+          linkUrl: '',
+          html: '',
+          imagePosition: 'left',
+          imageWidth: 50,
+          verticalAlign: 'center',
+        }
         : {
-            mediaId: item.id || '',
-            url: item.url,
-            alt: overrides.alt !== undefined ? overrides.alt : (item.alt_text || ''),
-            caption: overrides.caption !== undefined ? overrides.caption : (item.caption || ''),
-            linkUrl: '',
-            align: overrides.align || 'center',
-            width: 100,
-          },
+          mediaId: item.id || '',
+          url: item.url,
+          alt: overrides.alt !== undefined ? overrides.alt : (item.alt_text || ''),
+          caption: overrides.caption !== undefined ? overrides.caption : (item.caption || ''),
+          linkUrl: '',
+          align: overrides.align || 'center',
+          width: 100,
+        },
     });
 
     const existing = targetIdx !== null ? currentBlocks[targetIdx] : null;
@@ -1490,32 +1490,6 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                     <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>URL Slug</label>
                     <input type="text" value={form.slug} onChange={(e) => updateFormWithHistory((p) => ({ ...p, slug: e.target.value }))} placeholder="auto-generated-slug" style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
                     <div style={{ fontSize: '0.72rem', color: '#6A1B9A', wordBreak: 'break-all' }}>https://fempreneur.club/posts/{form.slug || '...'}</div>
-                  </div>
-                )}
-              </div>
-
-              {/* Author & format accordion */}
-              <div style={{ borderBottom: '1px solid #E5E7EB', padding: '12px 0' }}>
-                <button type="button" onClick={() => togglePanel('authorFormat')} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#111827' }}>
-                  <span>Author &amp; format</span>
-                  {openPanels.authorFormat ? <ChevronDown size={15} color="#6B7280" /> : <ChevronRight size={15} color="#6B7280" />}
-                </button>
-                {openPanels.authorFormat && (
-                  <div style={{ marginTop: '10px', display: 'grid', gap: '8px' }}>
-                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Author</label>
-                    <select value={form.author_id} onChange={(e) => updateFormWithHistory((p) => ({ ...p, author_id: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
-                      <option value="">Admin</option>
-                      {authors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                    </select>
-                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#4B5563' }}>Post Format</label>
-                    <select value={form.format} onChange={(e) => updateFormWithHistory((p) => ({ ...p, format: e.target.value }))} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.84rem', background: '#FFFFFF' }}>
-                      <option value="standard">Standard</option>
-                      <option value="video">Video</option>
-                      <option value="audio">Audio</option>
-                    </select>
-                    {form.format !== 'standard' && (
-                      <input type="url" value={form.media_url} onChange={(e) => updateFormWithHistory((p) => ({ ...p, media_url: e.target.value }))} placeholder={`${form.format} URL`} style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid #D1D5DB', fontSize: '0.82rem' }} />
-                    )}
                   </div>
                 )}
               </div>
