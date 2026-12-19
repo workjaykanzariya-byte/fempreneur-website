@@ -286,6 +286,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
 
   // Editor & History (Undo / Redo)
   const [form, setForm] = useState(emptyPostForm());
+  const formRef = useRef(form);
+  formRef.current = form;
   const [undoStack, setUndoStack] = useState([]);
   const [redoStack, setRedoStack] = useState([]);
   const [isDirty, setIsDirty] = useState(false);
@@ -767,6 +769,52 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     }
   };
 
+  const handleUploadMultipleMedia = async (fileList) => {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length) return [];
+    if (files.length === 1) {
+      const single = await handleUploadMedia(files[0]);
+      return single ? [single] : [];
+    }
+    setUploadingMedia(true);
+    const uploaded = [];
+    let failed = 0;
+    try {
+      for (const file of files) {
+        try {
+          const fd = new FormData();
+          fd.append('file', file);
+          const r = await fetch(`${apiPrefix}/api/admin/media`, {
+            method: 'POST',
+            headers: authHeaders(false),
+            body: fd,
+          });
+          const j = await r.json();
+          if (j.success && j.data) {
+            uploaded.push(j.data);
+          } else {
+            failed += 1;
+          }
+        } catch {
+          failed += 1;
+        }
+      }
+      if (uploaded.length) {
+        fetchSupporting();
+        if (failed > 0) {
+          showError(`${uploaded.length} image(s) uploaded, ${failed} failed.`);
+        } else {
+          showSuccess(`${uploaded.length} images uploaded!`);
+        }
+      } else if (failed > 0) {
+        showError('Upload failed');
+      }
+      return uploaded;
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
   const scrollAndSelectBlock = useCallback((blockId, blockIdx, isMediaBlock = false) => {
     setSelectedBlockIdx(blockIdx);
     lastCursorBlockRef.current = blockIdx;
@@ -818,22 +866,33 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     };
     const blockData = { ...(defaults[type] || {}), ...(customData || {}) };
 
+    const currentBlocks = formRef.current?.blocks || [];
     let targetIdx = 0;
+    if (replaceIdx !== null && replaceIdx >= 0 && replaceIdx < currentBlocks.length) {
+      targetIdx = replaceIdx;
+    } else if (currentBlocks.length > 0) {
+      const cursorIdx = Math.min(Math.max(0, lastCursorBlockRef.current), currentBlocks.length - 1);
+      const curBlock = currentBlocks[cursorIdx];
+      const curPlain = (curBlock?.data?.html || '').replace(/<[^>]+>/g, '').trim();
+      if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
+        targetIdx = cursorIdx;
+      } else {
+        targetIdx = cursorIdx + 1;
+      }
+    }
+
     updateFormWithHistory((prev) => {
       const nextBlocks = [...prev.blocks];
       if (replaceIdx !== null && replaceIdx >= 0 && replaceIdx < nextBlocks.length) {
         nextBlocks.splice(replaceIdx, 1, { id, type, data: blockData });
-        targetIdx = replaceIdx;
       } else {
         const cursorIdx = Math.min(Math.max(0, lastCursorBlockRef.current), nextBlocks.length - 1);
         const curBlock = nextBlocks[cursorIdx];
         const curPlain = (curBlock?.data?.html || '').replace(/<[^>]+>/g, '').trim();
         if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
           nextBlocks.splice(cursorIdx, 1, { id, type, data: blockData });
-          targetIdx = cursorIdx;
         } else {
-          targetIdx = cursorIdx + 1;
-          nextBlocks.splice(targetIdx, 0, { id, type, data: blockData });
+          nextBlocks.splice(cursorIdx + 1, 0, { id, type, data: blockData });
         }
       }
       if (type !== 'paragraph' && nextBlocks[targetIdx + 1]?.type !== 'paragraph') {
@@ -860,85 +919,178 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     }
   };
 
-  const insertOrUpdateImageBlock = (targetIdx, mediaItem, overrides = {}) => {
-    const id = (targetIdx !== null && form.blocks[targetIdx]?.id) || `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    let resolvedIdx = targetIdx ?? 0;
+  const captureParagraphSplit = (idx) => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return null;
+    const targetEl = document.getElementById(`fem-block-rt-${idx}`);
+    const sel = window.getSelection();
+    if (!targetEl || !sel || sel.rangeCount === 0 || !targetEl.contains(sel.anchorNode)) return null;
+    const range = sel.getRangeAt(0);
+    const fullText = (targetEl.innerText || '').trim();
+    if (!fullText || fullText === '/') return null;
+
+    const beforeRange = range.cloneRange();
+    beforeRange.selectNodeContents(targetEl);
+    beforeRange.setEnd(range.startContainer, range.startOffset);
+    const beforeDiv = document.createElement('div');
+    beforeDiv.appendChild(beforeRange.cloneContents());
+    const beforeHtml = beforeDiv.innerHTML;
+    const beforeText = (beforeDiv.textContent || '').trim();
+
+    const afterRange = range.cloneRange();
+    afterRange.selectNodeContents(targetEl);
+    afterRange.setStart(range.endContainer, range.endOffset);
+    const afterDiv = document.createElement('div');
+    afterDiv.appendChild(afterRange.cloneContents());
+    const afterHtml = afterDiv.innerHTML;
+    const afterText = (afterDiv.textContent || '').trim();
+
+    if (!beforeText) return { position: 'start' };
+    if (!afterText) return { position: 'end' };
+    return { position: 'middle', beforeHtml, afterHtml };
+  };
+
+  const insertOrUpdateImageBlocks = (targetIdx, mediaItems, overrides = {}) => {
+    const items = (Array.isArray(mediaItems) ? mediaItems : [mediaItems]).filter(Boolean);
+    if (!items.length) return;
+
+    const currentBlocks = formRef.current?.blocks || [];
+    const stamp = Date.now();
+    const makeImageBlock = (item, i) => ({
+      id: (i === 0 && targetIdx !== null && currentBlocks[targetIdx]?.id) || `b-${stamp}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+      type: 'image',
+      data: {
+        mediaId: item.id || '',
+        url: item.url,
+        alt: overrides.alt !== undefined ? overrides.alt : (item.alt_text || ''),
+        caption: overrides.caption !== undefined ? overrides.caption : (item.caption || ''),
+        linkUrl: '',
+        align: overrides.align || 'center',
+        width: 100,
+      },
+    });
+
+    const existing = targetIdx !== null ? currentBlocks[targetIdx] : null;
+    const rawCursor = overrides.cursorIdx !== undefined ? overrides.cursorIdx : lastCursorBlockRef.current;
+    const cursorIdx = currentBlocks.length > 0 ? Math.min(Math.max(0, rawCursor), currentBlocks.length - 1) : 0;
+    const curBlock = currentBlocks[cursorIdx];
+    const liveEl = typeof document !== 'undefined' ? document.getElementById(`fem-block-rt-${cursorIdx}`) : null;
+    const curPlain = (liveEl ? liveEl.innerText : (curBlock?.data?.html || '').replace(/<[^>]+>/g, '')).trim();
+    const split = overrides.cursorSplit;
+
+    let resolvedFirstIdx = targetIdx ?? 0;
+    let resolvedLastIdx = targetIdx ?? 0;
+    let focusBlockId = null;
+
+    if (existing && (existing.type === 'image' || existing.type === 'image_text')) {
+      resolvedFirstIdx = targetIdx;
+      resolvedLastIdx = targetIdx + items.length - 1;
+      focusBlockId = existing.id;
+    } else if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
+      resolvedFirstIdx = cursorIdx;
+      resolvedLastIdx = cursorIdx + items.length - 1;
+    } else if (curBlock?.type === 'paragraph' && split?.position === 'middle') {
+      resolvedFirstIdx = cursorIdx + 1;
+      resolvedLastIdx = cursorIdx + items.length;
+    } else if (overrides.insertBefore || (curBlock?.type === 'paragraph' && split?.position === 'start')) {
+      resolvedFirstIdx = cursorIdx;
+      resolvedLastIdx = cursorIdx + items.length - 1;
+    } else {
+      resolvedFirstIdx = currentBlocks.length > 0 ? cursorIdx + 1 : 0;
+      resolvedLastIdx = resolvedFirstIdx + items.length - 1;
+    }
+
+    const newImgBlocks = items.map((item, i) => makeImageBlock(item, i));
+    const lastImgId = focusBlockId || newImgBlocks[newImgBlocks.length - 1].id;
+    const didSplitMiddle = !existing && curBlock?.type === 'paragraph' && split?.position === 'middle';
+
     updateFormWithHistory((prev) => {
       const next = [...prev.blocks];
-      const existing = targetIdx !== null ? next[targetIdx] : null;
-      if (existing && existing.type === 'image') {
+      const prevExisting = targetIdx !== null ? next[targetIdx] : null;
+      if (prevExisting && prevExisting.type === 'image') {
+        const firstItem = items[0];
         next[targetIdx] = {
-          ...existing,
+          ...prevExisting,
           data: {
-            ...existing.data,
-            mediaId: mediaItem.id,
-            url: mediaItem.url,
-            alt: overrides.alt !== undefined ? overrides.alt : (mediaItem.alt_text || existing.data.alt || ''),
-            caption: overrides.caption !== undefined ? overrides.caption : (mediaItem.caption || existing.data.caption || ''),
-            align: overrides.align || existing.data.align || 'center',
+            ...prevExisting.data,
+            mediaId: firstItem.id,
+            url: firstItem.url,
+            alt: overrides.alt !== undefined ? overrides.alt : (firstItem.alt_text || prevExisting.data.alt || ''),
+            caption: overrides.caption !== undefined ? overrides.caption : (firstItem.caption || prevExisting.data.caption || ''),
+            align: overrides.align || prevExisting.data.align || 'center',
           },
         };
-      } else if (existing && existing.type === 'image_text') {
-        next[targetIdx] = {
-          ...existing,
-          data: {
-            ...existing.data,
-            mediaId: mediaItem.id,
-            imageUrl: mediaItem.url,
-            alt: overrides.alt !== undefined ? overrides.alt : (mediaItem.alt_text || existing.data.alt || ''),
-            caption: overrides.caption !== undefined ? overrides.caption : (mediaItem.caption || existing.data.caption || ''),
-          },
-        };
-      } else {
-        const rawCursor = overrides.cursorIdx !== undefined ? overrides.cursorIdx : lastCursorBlockRef.current;
-        const cursorIdx = Math.min(Math.max(0, rawCursor), next.length - 1);
-        const curBlock = next[cursorIdx];
-        const liveEl = typeof document !== 'undefined' ? document.getElementById(`fem-block-rt-${cursorIdx}`) : null;
-        const curPlain = (liveEl ? liveEl.innerText : (curBlock?.data?.html || '').replace(/<[^>]+>/g, '')).trim();
-        const newImgBlock = {
-          id,
-          type: 'image',
-          data: {
-            mediaId: mediaItem.id || '',
-            url: mediaItem.url,
-            alt: overrides.alt ?? mediaItem.alt_text ?? '',
-            caption: overrides.caption ?? mediaItem.caption ?? '',
-            linkUrl: '',
-            align: overrides.align || 'center',
-            width: 100,
-          },
-        };
-        if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
-          next.splice(cursorIdx, 1, newImgBlock);
-          resolvedIdx = cursorIdx;
-        } else if (overrides.insertBefore) {
-          resolvedIdx = cursorIdx;
-          next.splice(resolvedIdx, 0, newImgBlock);
-        } else {
-          resolvedIdx = cursorIdx + 1;
-          next.splice(resolvedIdx, 0, newImgBlock);
+        if (newImgBlocks.length > 1) {
+          next.splice(targetIdx + 1, 0, ...newImgBlocks.slice(1));
         }
+      } else if (prevExisting && prevExisting.type === 'image_text') {
+        const firstItem = items[0];
+        next[targetIdx] = {
+          ...prevExisting,
+          data: {
+            ...prevExisting.data,
+            mediaId: firstItem.id,
+            imageUrl: firstItem.url,
+            alt: overrides.alt !== undefined ? overrides.alt : (firstItem.alt_text || prevExisting.data.alt || ''),
+            caption: overrides.caption !== undefined ? overrides.caption : (firstItem.caption || prevExisting.data.caption || ''),
+          },
+        };
+        if (newImgBlocks.length > 1) {
+          next.splice(targetIdx + 1, 0, ...newImgBlocks.slice(1));
+        }
+      } else if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
+        next.splice(cursorIdx, 1, ...newImgBlocks);
+      } else if (didSplitMiddle) {
+        next[cursorIdx] = {
+          ...next[cursorIdx],
+          data: { ...next[cursorIdx].data, html: split.beforeHtml },
+        };
+        const afterPara = {
+          id: `b-${stamp}-after-${Math.random().toString(36).slice(2, 6)}`,
+          type: 'paragraph',
+          data: {
+            html: split.afterHtml,
+            align: next[cursorIdx]?.data?.align || 'left',
+            color: next[cursorIdx]?.data?.color || '#111827',
+          },
+        };
+        next.splice(cursorIdx + 1, 0, ...newImgBlocks, afterPara);
+      } else if (overrides.insertBefore || (curBlock?.type === 'paragraph' && split?.position === 'start')) {
+        next.splice(cursorIdx, 0, ...newImgBlocks);
+      } else {
+        const insertAt = next.length > 0 ? Math.min(cursorIdx + 1, next.length) : 0;
+        next.splice(insertAt, 0, ...newImgBlocks);
       }
-      if (next[resolvedIdx + 1]?.type !== 'paragraph') {
-        next.splice(resolvedIdx + 1, 0, {
-          id: `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-p`,
+
+      if (next[resolvedLastIdx + 1]?.type !== 'paragraph') {
+        next.splice(resolvedLastIdx + 1, 0, {
+          id: `b-${stamp}-${Math.random().toString(36).slice(2, 6)}-p`,
           type: 'paragraph',
           data: { html: '', align: 'left', color: '#111827' },
         });
       }
       return { ...prev, blocks: next };
     });
-    scrollAndSelectBlock(id, resolvedIdx, true);
+
+    if (didSplitMiddle) {
+      setExternalSyncNonce((n) => n + 1);
+    }
+    scrollAndSelectBlock(lastImgId, resolvedLastIdx, true);
     if (targetIdx === null) {
+      const nextParaIdx = resolvedLastIdx + 1;
+      lastCursorBlockRef.current = nextParaIdx;
       setTimeout(() => {
-        const belowEl = document.getElementById(`fem-block-rt-${resolvedIdx + 1}`);
+        const belowEl = document.getElementById(`fem-block-rt-${nextParaIdx}`);
         if (belowEl) {
           belowEl.focus();
-          lastCursorBlockRef.current = resolvedIdx + 1;
-          setSelectedBlockIdx(resolvedIdx + 1);
+          lastCursorBlockRef.current = nextParaIdx;
+          setSelectedBlockIdx(nextParaIdx);
         }
       }, 100);
     }
+  };
+
+  const insertOrUpdateImageBlock = (targetIdx, mediaItem, overrides = {}) => {
+    insertOrUpdateImageBlocks(targetIdx, [mediaItem], overrides);
   };
 
   const convertSelectionToHeading = (idx, level) => {
@@ -1005,6 +1157,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
       return { ...prev, blocks: copy };
     });
     setSelectedBlockIdx(target);
+    lastCursorBlockRef.current = target;
   };
 
   const duplicateBlock = (idx) => {
@@ -1029,35 +1182,25 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     const clipboard = e.clipboardData;
     if (!clipboard) return;
 
-    // 1. Check for pasted image file (e.g. screenshot, Copy Image, local file)
-    const files = Array.from(clipboard.files || []);
+    // 1. Check for pasted image file(s) (e.g. screenshot, Copy Image, local files)
+    const files = Array.from(clipboard.files || []).filter((f) => f.type?.startsWith('image/'));
     const itemFiles = Array.from(clipboard.items || [])
       .filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
       .map((it) => it.getAsFile())
       .filter(Boolean);
-    const imageFile = files.find((f) => f.type?.startsWith('image/')) || itemFiles[0];
+    const imageFiles = files.length ? files : itemFiles;
 
-    if (imageFile) {
+    if (imageFiles.length > 0) {
       e.preventDefault();
       lastCursorBlockRef.current = idx;
-      const sel = window.getSelection();
-      const targetEl = document.getElementById(`fem-block-rt-${idx}`);
-      const atStart = Boolean(
-        sel &&
-        sel.rangeCount > 0 &&
-        targetEl &&
-        targetEl.contains(sel.anchorNode) &&
-        sel.getRangeAt(0).startOffset === 0 &&
-        (sel.anchorNode === targetEl || sel.anchorNode === targetEl.firstChild)
-      );
-      const uploaded = await handleUploadMedia(imageFile);
-      if (uploaded) {
-        insertOrUpdateImageBlock(null, uploaded, {
-          alt: uploaded.alt_text || '',
-          caption: uploaded.caption || '',
+      const cursorSplit = captureParagraphSplit(idx);
+      const uploadedItems = await handleUploadMultipleMedia(imageFiles);
+      if (uploadedItems.length > 0) {
+        insertOrUpdateImageBlocks(null, uploadedItems, {
           align: 'center',
           cursorIdx: idx,
-          insertBefore: atStart,
+          cursorSplit,
+          insertBefore: cursorSplit?.position === 'start',
         });
       }
       return;
@@ -1072,16 +1215,25 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     const imgs = Array.from(doc.body.querySelectorAll('img'));
     const textWithoutImgs = (doc.body.textContent || '').trim();
 
-    if (imgs.length === 1 && !textWithoutImgs) {
-      const src = imgs[0].getAttribute('src') || '';
-      if (/^https?:\/\//i.test(src) || src.startsWith('/uploads/')) {
+    if (imgs.length >= 1 && !textWithoutImgs) {
+      const validImgs = imgs
+        .map((img) => ({
+          id: '',
+          url: img.getAttribute('src') || '',
+          alt_text: img.getAttribute('alt') || '',
+          caption: '',
+        }))
+        .filter((im) => /^https?:\/\//i.test(im.url) || im.url.startsWith('/uploads/'));
+      if (validImgs.length > 0) {
         e.preventDefault();
         lastCursorBlockRef.current = idx;
-        insertOrUpdateImageBlock(
-          null,
-          { id: '', url: src, alt_text: imgs[0].getAttribute('alt') || '', caption: '' },
-          { alt: imgs[0].getAttribute('alt') || '', caption: '', align: 'center', cursorIdx: idx }
-        );
+        const cursorSplit = captureParagraphSplit(idx);
+        insertOrUpdateImageBlocks(null, validImgs, {
+          align: 'center',
+          cursorIdx: idx,
+          cursorSplit,
+          insertBefore: cursorSplit?.position === 'start',
+        });
         return;
       }
     }
@@ -1801,7 +1953,12 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                     onClick={() => {
                       setMediaPasteUrl('');
                       setSelectedMediaPreview(null);
-                      setMediaPickerTarget({ insertAtCursor: true, cursorIdx: lastCursorBlockRef.current });
+                      const cursorIdx = lastCursorBlockRef.current;
+                      setMediaPickerTarget({
+                        insertAtCursor: true,
+                        cursorIdx,
+                        cursorSplit: captureParagraphSplit(cursorIdx),
+                      });
                     }}
                     style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
                   >
@@ -2435,38 +2592,50 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
 
         {/* Media Picker Modal — Immediate Insert with Floating Image Toolbar */}
         {mediaPickerTarget !== null && (() => {
-          const applySelectedMedia = (m) => {
-            const alt = m.alt_text || '';
-            const caption = m.caption || '';
+          const applySelectedMediaList = (mediaItems) => {
+            const items = (Array.isArray(mediaItems) ? mediaItems : [mediaItems]).filter(Boolean);
+            if (!items.length) return;
+            const first = items[0];
+            const alt = first.alt_text || '';
+            const caption = first.caption || '';
             if (mediaPickerTarget === 'featured') {
-              updateFormWithHistory((p) => ({ ...p, featured_media_id: m.id, featured_image_url: m.url, featured_image_alt: alt }));
+              updateFormWithHistory((p) => ({ ...p, featured_media_id: first.id, featured_image_url: first.url, featured_image_alt: alt }));
             } else if (mediaPickerTarget === 'social') {
-              updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: m.id, social_image_url: m.url } }));
+              updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: first.id, social_image_url: first.url } }));
             } else if (mediaPickerTarget === 'gallery') {
-              updateFormWithHistory((p) => ({ ...p, gallery: [...p.gallery, { media_id: m.id, url: m.url, caption }] }));
+              updateFormWithHistory((p) => ({
+                ...p,
+                gallery: [...p.gallery, ...items.map((m) => ({ media_id: m.id, url: m.url, caption: m.caption || '' }))],
+              }));
             } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertAtCursor) {
-              insertOrUpdateImageBlock(null, m, { alt, caption, align: 'center', cursorIdx: mediaPickerTarget.cursorIdx });
+              insertOrUpdateImageBlocks(null, items, {
+                align: 'center',
+                cursorIdx: mediaPickerTarget.cursorIdx,
+                cursorSplit: mediaPickerTarget.cursorSplit,
+                insertBefore: mediaPickerTarget.cursorSplit?.position === 'start',
+              });
             } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertImageTextAtCursor) {
               if (mediaPickerTarget.cursorIdx !== undefined) {
                 lastCursorBlockRef.current = mediaPickerTarget.cursorIdx;
               }
               addBlock('image_text', null, {
-                mediaId: m.id || '',
-                imageUrl: m.url,
+                mediaId: first.id || '',
+                imageUrl: first.url,
                 alt,
                 caption,
               });
             } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
               const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
-              insertOrUpdateImageBlock(idxToUse, m, { alt, caption, align: 'center' });
+              insertOrUpdateImageBlocks(idxToUse, items, { align: 'center' });
             } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.blockGalleryIdx !== undefined) {
               const gi = mediaPickerTarget.blockGalleryIdx;
               const curr = form.blocks[gi]?.data?.images || [];
-              updateBlock(gi, { images: [...curr, { mediaId: m.id, url: m.url, alt }] });
+              updateBlock(gi, { images: [...curr, ...items.map((m) => ({ mediaId: m.id, url: m.url, alt: m.alt_text || '' }))] });
             }
             setSelectedMediaPreview(null);
             setMediaPickerTarget(null);
           };
+          const applySelectedMedia = (m) => applySelectedMediaList([m]);
           const imageMedia = mediaList.filter((m) => m.media_type === 'image');
           return (
             <div className="fem-modal-backdrop" onClick={() => { setMediaPickerTarget(null); setSelectedMediaPreview(null); }}>
@@ -2480,30 +2649,32 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={async (e) => {
                     e.preventDefault();
-                    const f = e.dataTransfer?.files?.[0];
-                    if (!f) return;
-                    const m = await handleUploadMedia(f);
-                    if (m) applySelectedMedia(m);
+                    const files = Array.from(e.dataTransfer?.files || []);
+                    if (!files.length) return;
+                    const uploaded = await handleUploadMultipleMedia(files);
+                    if (uploaded.length) applySelectedMediaList(uploaded);
                   }}
                   style={{ border: '1.5px dashed #CBD5E1', borderRadius: '14px', background: '#F8FAFC', padding: '16px', marginBottom: '14px', textAlign: 'center' }}
                 >
                   <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: '12px' }}>
-                    Drag &amp; drop an image or media file here, or use the buttons below
+                    Drag &amp; drop one or multiple images here, or use the buttons below
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
                     <label className="fem-btn fem-btn-gold" style={{ cursor: uploadingMedia ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploadingMedia ? 0.7 : 1, borderRadius: '999px' }}>
                       {uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                      <span>{uploadingMedia ? 'Uploading image...' : 'Upload Media'}</span>
+                      <span>{uploadingMedia ? 'Uploading image(s)...' : 'Upload Media'}</span>
                       <input
                         type="file"
                         accept="image/*"
+                        multiple
                         disabled={uploadingMedia}
                         hidden
                         onChange={async (e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const m = await handleUploadMedia(f);
-                          if (m) applySelectedMedia(m);
+                          const files = Array.from(e.target.files || []);
+                          e.target.value = '';
+                          if (!files.length) return;
+                          const uploaded = await handleUploadMultipleMedia(files);
+                          if (uploaded.length) applySelectedMediaList(uploaded);
                         }}
                       />
                     </label>
