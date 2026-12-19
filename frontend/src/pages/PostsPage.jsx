@@ -19,9 +19,8 @@ export default function PostsPage({ filterType = null }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPosts, setTotalPosts] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -39,14 +38,13 @@ export default function PostsPage({ filterType = null }) {
       .catch(() => { });
   }, []);
 
-  const loadPosts = useCallback(async (pageNum = 1, append = false) => {
-    if (append) setLoadingMore(true);
-    else setLoading(true);
+  const loadPosts = useCallback(async (pageNum = 1) => {
+    setLoading(true);
     setError('');
 
     try {
       const token = localStorage.getItem('fem_token') || localStorage.getItem('adminToken');
-      const perPage = pageNum === 1 && !append ? 10 : 9; // 1 featured + 9 grid on initial load
+      const perPage = 10;
       const qs = new URLSearchParams({
         page: String(pageNum),
         per_page: String(perPage),
@@ -63,22 +61,21 @@ export default function PostsPage({ filterType = null }) {
       if (!j.success) throw new Error(j.message || 'Unable to load posts');
 
       const incoming = j.data || [];
-      setPosts((prev) => (append ? [...prev, ...incoming] : incoming));
+      setPosts(incoming);
       const total = Number(j.pagination?.total || incoming.length);
       setTotalPosts(total);
-      setHasMore(pageNum < Number(j.pagination?.totalPages || 1));
+      setTotalPages(Math.max(1, Number(j.pagination?.totalPages || Math.ceil(total / perPage) || 1)));
     } catch (err) {
       setError(err.message || 'Unable to load posts right now.');
     } finally {
       setLoading(false);
-      setLoadingMore(false);
     }
   }, [filterType, routeSlug, selectedCategory, search]);
 
   useEffect(() => {
-    loadPosts(1, false);
+    loadPosts(page);
     document.title = 'Posts & Editorial Insights | Fempreneur Club';
-  }, [loadPosts]);
+  }, [loadPosts, page]);
 
   // Restore scroll position when returning from a post
   useEffect(() => {
@@ -96,8 +93,12 @@ export default function PostsPage({ filterType = null }) {
   };
 
   const hasActiveFilter = selectedCategory !== 'all' || Boolean(search.trim()) || Boolean(filterType);
-  const featuredPost = !hasActiveFilter && posts.length > 0 ? posts[0] : null;
-  const gridPosts = featuredPost ? posts.slice(1) : posts;
+
+  const goToPage = (nextPage) => {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const clearFilters = () => {
     setSelectedCategory('all');
@@ -279,67 +280,16 @@ export default function PostsPage({ filterType = null }) {
           </div>
         </div>
 
-        {/* 4. Featured Latest Post */}
-        {!loading && featuredPost && (
-          <Link
-            to={`/posts/${featuredPost.slug}`}
-            onClick={handleCardClick}
-            className="fem-post-card"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-              marginBottom: '2.25rem',
-              borderRadius: '20px',
-            }}
-          >
-            <div className="fem-post-card-img-wrap" style={{ aspectRatio: '16 / 10', minHeight: '280px' }}>
-              {featuredPost.featured_image_url ? (
-                <img
-                  src={resolveAdminAssetUrl(featuredPost.featured_webp_url || featuredPost.featured_image_url)}
-                  alt={featuredPost.featured_image_alt || featuredPost.title}
-                  className="fem-post-card-img"
-                />
-              ) : (
-                <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6A1B9A', fontWeight: 800, fontSize: '1.4rem' }}>FEMPRENEUR</div>
-              )}
-            </div>
-            <div style={{ padding: '2rem 2.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '0.8rem' }}>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <span style={{ padding: '4px 12px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.76rem', fontWeight: 700 }}>
-                  {featuredPost.primary_category_name || 'Featured'}
-                </span>
-                {featuredPost.locked && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 10px', borderRadius: '999px', background: '#FEF3C7', color: '#92400E', fontSize: '0.74rem', fontWeight: 700 }}>
-                    <Lock size={12} /> Members Only
-                  </span>
-                )}
-              </div>
-              <h2 style={{ margin: 0, fontSize: 'clamp(1.45rem, 2.5vw, 1.95rem)', fontWeight: 800, color: '#111827', lineHeight: 1.25 }}>
-                {featuredPost.title}
-              </h2>
-              {featuredPost.excerpt && <p style={{ margin: 0, color: '#4B5563', lineHeight: 1.65 }}>{featuredPost.excerpt}</p>}
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.82rem', color: '#6B7280' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><User size={14} /> {featuredPost.author_name}</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Calendar size={14} /> {new Date(featuredPost.published_at || featuredPost.created_at).toLocaleDateString()}</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Clock size={14} /> {featuredPost.reading_time} min read</span>
-              </div>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#6A1B9A', fontWeight: 700, marginTop: '6px' }}>
-                Read Article <ArrowRight size={16} />
-              </span>
-            </div>
-          </Link>
-        )}
-
-        {/* 5. Skeleton Loading / Error / Empty / 3-Column Grid */}
+        {/* 4. Stories List (Horizontal Cards, 10 per page) */}
         {loading ? (
-          <div className="fem-posts-grid">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E5E7EB', overflow: 'hidden', height: '360px' }}>
-                <div style={{ aspectRatio: '16 / 9', background: '#F3F4F6' }} />
-                <div style={{ padding: '1.25rem', display: 'grid', gap: '10px' }}>
-                  <div style={{ height: '14px', width: '40%', background: '#F3F4F6', borderRadius: '6px' }} />
-                  <div style={{ height: '20px', width: '90%', background: '#E5E7EB', borderRadius: '6px' }} />
-                  <div style={{ height: '14px', width: '75%', background: '#F3F4F6', borderRadius: '6px' }} />
+          <div style={{ display: 'grid', gap: '1.75rem' }}>
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div key={idx} style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid #E5E7EB', overflow: 'hidden', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', minHeight: '280px' }}>
+                <div style={{ background: '#F3F4F6', minHeight: '260px' }} />
+                <div style={{ padding: '2rem 2.25rem', display: 'grid', gap: '12px', alignContent: 'center' }}>
+                  <div style={{ height: '16px', width: '28%', background: '#F3F4F6', borderRadius: '999px' }} />
+                  <div style={{ height: '24px', width: '90%', background: '#E5E7EB', borderRadius: '6px' }} />
+                  <div style={{ height: '16px', width: '75%', background: '#F3F4F6', borderRadius: '6px' }} />
                 </div>
               </div>
             ))}
@@ -348,11 +298,11 @@ export default function PostsPage({ filterType = null }) {
           <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', background: '#FFFFFF', borderRadius: '16px', border: '1px solid #FECACA' }}>
             <h3 style={{ margin: '0 0 8px', color: '#991B1B' }}>Unable to Load Posts</h3>
             <p style={{ margin: '0 0 1rem', color: '#6B7280' }}>{error}</p>
-            <button type="button" onClick={() => loadPosts(1, false)} className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <button type="button" onClick={() => loadPosts(page)} className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <RefreshCw size={15} /> Retry
             </button>
           </div>
-        ) : gridPosts.length === 0 && !featuredPost ? (
+        ) : posts.length === 0 ? (
           <div style={{ padding: '4rem 1.5rem', textAlign: 'center', background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E5E7EB' }}>
             <h3 style={{ margin: '0 0 8px', color: '#111827' }}>
               {hasActiveFilter ? 'No Matching Articles Found' : 'No Published Posts Yet'}
@@ -368,19 +318,29 @@ export default function PostsPage({ filterType = null }) {
           </div>
         ) : (
           <>
-            <div className="fem-posts-grid">
-              {gridPosts.map((post) => (
-                <Link key={post.id} to={`/posts/${post.slug}`} onClick={handleCardClick} className="fem-post-card">
-                  <div className="fem-post-card-img-wrap">
+            <div style={{ display: 'grid', gap: '1.75rem' }}>
+              {posts.map((post) => (
+                <Link
+                  key={post.id}
+                  to={`/posts/${post.slug}`}
+                  onClick={handleCardClick}
+                  className="fem-post-card"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+                    borderRadius: '20px',
+                  }}
+                >
+                  <div className="fem-post-card-img-wrap" style={{ aspectRatio: '16 / 10', minHeight: '280px' }}>
                     {post.featured_image_url ? (
                       <img
-                        src={resolveAdminAssetUrl(post.featured_thumbnail_url || post.featured_image_url)}
+                        src={resolveAdminAssetUrl(post.featured_webp_url || post.featured_image_url)}
                         alt={post.featured_image_alt || post.title}
                         loading="lazy"
                         className="fem-post-card-img"
                       />
                     ) : (
-                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6A1B9A', fontWeight: 800 }}>FEMPRENEUR</div>
+                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6A1B9A', fontWeight: 800, fontSize: '1.4rem' }}>FEMPRENEUR</div>
                     )}
                     {(post.format === 'video' || post.format === 'audio') && (
                       <span style={{ position: 'absolute', bottom: '10px', right: '10px', width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(106, 27, 154, 0.9)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -388,60 +348,94 @@ export default function PostsPage({ filterType = null }) {
                       </span>
                     )}
                   </div>
-
-                  <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', flex: 1 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ padding: '3px 10px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.73rem', fontWeight: 700 }}>
-                        {post.primary_category_name || 'Editorial'}
+                  <div style={{ padding: '2rem 2.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '0.8rem' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <span style={{ padding: '4px 12px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.76rem', fontWeight: 700 }}>
+                        {post.primary_category_name || 'Featured'}
                       </span>
-                      {post.locked && <Lock size={14} color="#92400E" />}
+                      {post.locked && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 10px', borderRadius: '999px', background: '#FEF3C7', color: '#92400E', fontSize: '0.74rem', fontWeight: 700 }}>
+                          <Lock size={12} /> Members Only
+                        </span>
+                      )}
                     </div>
-                    <div style={{ fontSize: '0.76rem', color: '#6B7280' }}>
-                      {new Date(post.published_at || post.created_at).toLocaleDateString()} • {post.reading_time} min read
-                    </div>
-                    <h3 className="fem-clamp-2" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#111827', lineHeight: 1.35 }}>
+                    <h2 style={{ margin: 0, fontSize: 'clamp(1.45rem, 2.5vw, 1.95rem)', fontWeight: 800, color: '#111827', lineHeight: 1.25 }}>
                       {post.title}
-                    </h3>
-                    {post.excerpt && (
-                      <p className="fem-clamp-2" style={{ margin: 0, fontSize: '0.88rem', color: '#4B5563', lineHeight: 1.55, flex: 1 }}>
-                        {post.excerpt}
-                      </p>
-                    )}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F3F4F6', paddingTop: '10px', marginTop: 'auto', fontSize: '0.8rem' }}>
-                      <span style={{ color: '#4B5563', fontWeight: 600 }}>{post.author_name}</span>
-                      <span style={{ color: '#6A1B9A', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        Read Article <ArrowRight size={13} />
-                      </span>
+                    </h2>
+                    {post.excerpt && <p style={{ margin: 0, color: '#4B5563', lineHeight: 1.65 }}>{post.excerpt}</p>}
+                    <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.82rem', color: '#6B7280' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><User size={14} /> {post.author_name}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Calendar size={14} /> {new Date(post.published_at || post.created_at).toLocaleDateString()}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Clock size={14} /> {post.reading_time} min read</span>
                     </div>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#6A1B9A', fontWeight: 700, marginTop: '6px' }}>
+                      Read Article <ArrowRight size={16} />
+                    </span>
                   </div>
                 </Link>
               ))}
             </div>
 
-            {/* 6. Load More Button (9 posts per batch) */}
-            {hasMore && (
-              <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
+            {/* 5. Pagination (10 posts per page) */}
+            {totalPages > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '2.5rem' }}>
                 <button
                   type="button"
-                  disabled={loadingMore}
-                  onClick={() => {
-                    const nextPage = page + 1;
-                    setPage(nextPage);
-                    loadPosts(nextPage, true);
-                  }}
+                  disabled={page <= 1}
+                  onClick={() => goToPage(page - 1)}
                   style={{
-                    padding: '12px 28px',
+                    padding: '9px 16px',
                     borderRadius: '999px',
-                    border: 'none',
-                    background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
-                    color: '#FFFFFF',
-                    fontWeight: 700,
-                    fontSize: '0.92rem',
-                    cursor: 'pointer',
-                    boxShadow: '0 8px 20px rgba(106, 27, 154, 0.25)',
+                    border: '1px solid #D1D5DB',
+                    background: '#FFFFFF',
+                    color: page <= 1 ? '#9CA3AF' : '#374151',
+                    fontWeight: 600,
+                    fontSize: '0.86rem',
+                    cursor: page <= 1 ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {loadingMore ? 'Loading...' : 'Load More Articles'}
+                  Previous
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => {
+                  const isCurrent = pNum === page;
+                  return (
+                    <button
+                      key={pNum}
+                      type="button"
+                      onClick={() => goToPage(pNum)}
+                      style={{
+                        minWidth: '38px',
+                        height: '38px',
+                        padding: '0 10px',
+                        borderRadius: '999px',
+                        border: isCurrent ? 'none' : '1px solid #E5E7EB',
+                        background: isCurrent ? 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)' : '#FFFFFF',
+                        color: isCurrent ? '#FFFFFF' : '#374151',
+                        fontWeight: 700,
+                        fontSize: '0.86rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {pNum}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => goToPage(page + 1)}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '999px',
+                    border: '1px solid #D1D5DB',
+                    background: '#FFFFFF',
+                    color: page >= totalPages ? '#9CA3AF' : '#374151',
+                    fontWeight: 600,
+                    fontSize: '0.86rem',
+                    cursor: page >= totalPages ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  Next
                 </button>
               </div>
             )}

@@ -176,7 +176,8 @@ const blocksToHtml = (blocks = []) =>
         const cap = d.caption ? `<figcaption>${escapeHtml(d.caption)}</figcaption>` : '';
         const mediaHtml = d.imageUrl ? `<figure class="fem-image-text-media">${linked}${cap}</figure>` : '';
         const bodyInner = d.html !== undefined ? d.html : escapeHtml(d.text || '');
-        const textHtml = `<div class="fem-image-text-body">${bodyInner ? `<p>${bodyInner}</p>` : ''}</div>`;
+        const hasBlockTag = /^\s*<(?:p|div|h[1-6]|ul|ol|blockquote)\b/i.test(bodyInner);
+        const textHtml = `<div class="fem-image-text-body">${bodyInner ? (hasBlockTag ? bodyInner : `<p>${bodyInner}</p>`) : ''}</div>`;
         return `<div class="fem-image-text fem-image-text-${pos} fem-valign-${valign} fem-img-w-${imgW}">${pos === 'right' ? `${textHtml}${mediaHtml}` : `${mediaHtml}${textHtml}`}</div>`;
       }
       if (b.type === 'gallery' && Array.isArray(d.images) && d.images.length) {
@@ -2974,23 +2975,50 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                 ) : posts.map((p) => (
                   <tr key={p.id}>
                     <td><input type="checkbox" checked={selectedIds.includes(p.id)} onChange={() => setSelectedIds((prev) => prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id])} /></td>
-                    <td>
+                    <td style={{ width: '64px' }}>
                       {(p.featured_thumbnail_url || p.featured_image_url) ? (
-                        <img src={resolvePhotoUrl(p.featured_thumbnail_url || p.featured_image_url)} alt="" style={{ width: '48px', height: '36px', objectFit: 'cover', borderRadius: '6px' }} />
+                        <img src={resolvePhotoUrl(p.featured_thumbnail_url || p.featured_image_url)} alt="" style={{ width: '48px', height: '38px', objectFit: 'cover', borderRadius: '8px', display: 'block' }} />
                       ) : (
-                        <div style={{ width: '48px', height: '36px', borderRadius: '6px', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>P</div>
+                        <div style={{ width: '48px', height: '38px', borderRadius: '8px', background: '#F3E8FF', color: '#6A1B9A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>P</div>
                       )}
                     </td>
-                    <td>
-                      <div className="nominee-title" style={{ cursor: 'pointer' }} onClick={() => openEditorForPost(p.id)}>{p.title || '(Untitled Draft)'}</div>
-                      <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>/{p.slug}</div>
+                    <td style={{ minWidth: '260px', maxWidth: '360px' }}>
+                      <div
+                        className="nominee-title"
+                        style={{
+                          cursor: 'pointer',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                          lineHeight: 1.35,
+                        }}
+                        title={p.title || '(Untitled Draft)'}
+                        onClick={() => openEditorForPost(p.id)}
+                      >
+                        {p.title || '(Untitled Draft)'}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '0.72rem',
+                          color: '#6B7280',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          maxWidth: '340px',
+                          marginTop: '2px',
+                        }}
+                        title={`/${p.slug}`}
+                      >
+                        /{p.slug}
+                      </div>
                     </td>
-                    <td>{p.author_name || 'Editorial'}</td>
-                    <td><span className="badge-track-honorary">{p.primary_category_name || (Array.isArray(p.category_names) && p.category_names[0]) || 'Uncategorized'}</span></td>
-                    <td style={{ fontSize: '0.74rem', color: '#4B5563' }}>{Array.isArray(p.tag_names) && p.tag_names.length ? p.tag_names.map((t) => `#${t}`).join(', ') : '—'}</td>
-                    <td><span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 700, background: p.status === 'published' ? '#ECFDF5' : '#F3F4F6', color: p.status === 'published' ? '#059669' : '#374151' }}>{p.status}</span></td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{p.author_name || 'Editorial'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}><span className="badge-track-honorary">{p.primary_category_name || (Array.isArray(p.category_names) && p.category_names[0]) || 'Uncategorized'}</span></td>
+                    <td style={{ fontSize: '0.74rem', color: '#4B5563', maxWidth: '140px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{Array.isArray(p.tag_names) && p.tag_names.length ? p.tag_names.map((t) => `#${t}`).join(', ') : '—'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}><span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 700, background: p.status === 'published' ? '#ECFDF5' : '#F3F4F6', color: p.status === 'published' ? '#059669' : '#374151' }}>{p.status}</span></td>
                     <td style={{ fontSize: '0.74rem', color: '#6B7280', whiteSpace: 'nowrap' }}>{formatIST(p.publish_at || p.published_at || p.created_at)}</td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <span style={{ padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, background: (p.seo_score || 0) >= 80 ? '#ECFDF5' : (p.seo_score || 0) >= 40 ? '#FEF3C7' : '#FEF2F2', color: (p.seo_score || 0) >= 80 ? '#059669' : (p.seo_score || 0) >= 40 ? '#92400E' : '#DC2626' }}>
                         {p.seo_score ?? 0}%
                       </span>
