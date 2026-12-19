@@ -3,7 +3,7 @@ import {
   FileText, PlusCircle, Tag, Image as ImageIcon, CalendarClock,
   History, Trash2, Search, RefreshCw, Eye, Edit, Copy,
   CheckCircle, Upload, ArrowUp, ArrowDown, ArrowLeft, Undo2, Redo2,
-  ListTree, Sliders, Monitor, Tablet, Smartphone, GripVertical,
+  ListTree, Sliders, SlidersHorizontal, Pencil, Monitor, Tablet, Smartphone, GripVertical,
   Bold, Italic, Underline, Strikethrough, Link as LinkIcon,
   AlignLeft, AlignCenter, AlignRight, RotateCcw, ExternalLink,
   Loader2, FolderOpen, X, AlertTriangle, ChevronDown, ChevronRight,
@@ -3022,20 +3022,52 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                       </span>
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'inline-flex', gap: '5px' }}>
-                        <button type="button" onClick={() => openEditorForPost(p.id)} className="fem-btn fem-btn-outline" style={{ padding: '5px 9px', fontSize: '0.74rem' }}>Edit</button>
-                        <button type="button" onClick={() => setQuickEditPost({ id: p.id, version: p.version, title: p.title, slug: p.slug, status: p.status, visibility: p.visibility, primary_category_id: p.primary_category_id || '' })} className="fem-btn fem-btn-outline" style={{ padding: '5px 9px', fontSize: '0.74rem' }}>Quick Edit</button>
-                        <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/posts/${p.id}/preview`, { method: 'POST', headers: authHeaders(true) }); const j = await r.json(); if (j.previewUrl) window.open(j.previewUrl, '_blank'); }} className="fem-btn fem-btn-outline" style={{ padding: '5px 8px' }} title="Preview"><Eye size={13} /></button>
-                        <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}/duplicate`, { method: 'POST', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-outline" style={{ padding: '5px 8px' }} title="Duplicate"><Copy size={13} /></button>
-                        {section === 'trash' ? (
-                          <>
-                            <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}/restore`, { method: 'POST', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-gold" style={{ padding: '5px 8px' }} title="Restore"><RotateCcw size={13} /></button>
-                            <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}?permanent=true`, { method: 'DELETE', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }} title="Delete Permanently"><Trash2 size={13} /></button>
-                          </>
-                        ) : (
-                          <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}`, { method: 'DELETE', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} className="fem-btn fem-btn-danger" style={{ padding: '5px 8px', background: '#EF4444' }} title="Trash"><Trash2 size={13} /></button>
-                        )}
-                      </div>
+                      {(() => {
+                        const iconBtn = {
+                          width: '34px',
+                          height: '32px',
+                          padding: 0,
+                          borderRadius: '10px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        };
+                        return (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <button type="button" onClick={() => openEditorForPost(p.id)} style={iconBtn} title="Edit" aria-label="Edit">
+                              <Pencil size={15} strokeWidth={2} />
+                            </button>
+                            <button type="button" onClick={() => setQuickEditPost({ id: p.id, version: p.version, title: p.title, slug: p.slug, status: p.status, visibility: p.visibility, primary_category_id: p.primary_category_id || '' })} style={iconBtn} title="Quick Edit" aria-label="Quick Edit">
+                              <SlidersHorizontal size={15} strokeWidth={2} />
+                            </button>
+                            <button type="button" onClick={async () => { const r = await fetch(`${apiPrefix}/api/admin/posts/${p.id}/preview`, { method: 'POST', headers: authHeaders(true) }); const j = await r.json(); if (j.previewUrl) window.open(j.previewUrl, '_blank'); }} style={iconBtn} title="Preview" aria-label="Preview">
+                              <Eye size={15} strokeWidth={2} />
+                            </button>
+                            <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}/duplicate`, { method: 'POST', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} style={iconBtn} title="Duplicate" aria-label="Duplicate">
+                              <Copy size={15} strokeWidth={2} />
+                            </button>
+                            {section === 'trash' ? (
+                              <>
+                                <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}/restore`, { method: 'POST', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} style={{ ...iconBtn, color: '#B45309', borderColor: '#FDE68A' }} title="Restore" aria-label="Restore">
+                                  <RotateCcw size={15} strokeWidth={2} />
+                                </button>
+                                <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}?permanent=true`, { method: 'DELETE', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} style={{ ...iconBtn, color: '#E11D48', borderColor: '#CBD5E1' }} title="Delete Permanently" aria-label="Delete Permanently">
+                                  <Trash2 size={15} strokeWidth={2} />
+                                </button>
+                              </>
+                            ) : (
+                              <button type="button" onClick={async () => { await fetch(`${apiPrefix}/api/admin/posts/${p.id}`, { method: 'DELETE', headers: authHeaders(true) }); fetchPosts(); fetchCounts(); }} style={{ ...iconBtn, color: '#E11D48', borderColor: '#CBD5E1' }} title="Trash" aria-label="Trash">
+                                <Trash2 size={15} strokeWidth={2} />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}

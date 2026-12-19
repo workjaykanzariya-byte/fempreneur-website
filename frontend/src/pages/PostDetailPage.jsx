@@ -581,419 +581,407 @@ export default function PostDetailPage({ isPreview = false }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
-          {(post.categories || []).map((c) => (
-            <Link
-              key={c.id}
-              to={`/posts/category/${c.slug}`}
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.85rem' }}>
+            <span
               style={{
                 padding: '4px 13px',
                 borderRadius: '999px',
                 background: '#F3E8FF',
                 color: '#6A1B9A',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                textDecoration: 'none',
+                fontSize: '0.75rem',
+                fontWeight: 800,
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
               }}
             >
-              {c.name}
+              FEMPRENEUR STORY
+            </span>
+            {(post.categories || []).map((c) => (
+              <Link
+                key={c.id}
+                to={`/posts/category/${c.slug}`}
+                style={{
+                  padding: '4px 13px',
+                  borderRadius: '999px',
+                  background: '#F3E8FF',
+                  color: '#6A1B9A',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+
+          <h1 style={{ fontSize: 'clamp(1.9rem, 4vw, 2.85rem)', fontWeight: 800, color: '#111827', lineHeight: 1.18, margin: '0 0 0.85rem' }}>
+            {post.title}
+          </h1>
+          {post.subtitle && (
+            <p style={{ fontSize: '1.2rem', color: '#6A1B9A', fontWeight: 600, lineHeight: 1.45, margin: '0 0 1.25rem' }}>
+              {post.subtitle}
+            </p>
+          )}
+
+          <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', alignItems: 'center', color: '#6B7280', fontSize: '0.9rem', paddingBottom: '1.25rem', borderBottom: '1px solid #E5E7EB', marginBottom: '2rem' }}>
+            <Link
+              to={authorSlug ? `/posts/author/${authorSlug}` : '/posts'}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#374151', fontWeight: 700, textDecoration: 'none' }}
+            >
+              <User size={15} color="#6A1B9A" /> {post.author_name || 'Fempreneur Editorial'}
             </Link>
-          ))}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <Calendar size={15} /> {new Date(post.published_at || post.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <Clock size={15} /> {post.reading_time || 3} min read
+            </span>
+          </div>
         </div>
 
-        <h1 style={{ fontSize: 'clamp(1.9rem, 4vw, 2.85rem)', fontWeight: 800, color: '#111827', lineHeight: 1.18, margin: '0 0 0.85rem' }}>
-          {post.title}
-        </h1>
-        {post.subtitle && (
-          <p style={{ fontSize: '1.2rem', color: '#6A1B9A', fontWeight: 600, lineHeight: 1.45, margin: '0 0 1.25rem' }}>
-            {post.subtitle}
-          </p>
-        )}
+        {/* ~720px Editorial Reading Column */}
+        <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.25rem' }}>
+          {post.format === 'video' && post.media_url && !post.locked && (
+            <div style={{ marginBottom: '2rem' }}>
+              <video controls src={resolveAdminAssetUrl(post.media_url)} style={{ width: '100%', borderRadius: '14px' }} />
+            </div>
+          )}
+          {post.format === 'audio' && post.media_url && !post.locked && (
+            <div style={{ marginBottom: '2rem', padding: '1rem 1.25rem', borderRadius: '14px', background: '#FAF5FF', border: '1px solid #E9D5FF' }}>
+              <audio controls src={resolveAdminAssetUrl(post.media_url)} style={{ width: '100%' }} />
+            </div>
+          )}
 
-        <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', alignItems: 'center', color: '#6B7280', fontSize: '0.9rem', paddingBottom: '1.25rem', borderBottom: '1px solid #E5E7EB', marginBottom: '2rem' }}>
-          <Link
-            to={authorSlug ? `/posts/author/${authorSlug}` : '/posts'}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#374151', fontWeight: 700, textDecoration: 'none' }}
-          >
-            <User size={15} color="#6A1B9A" /> {post.author_name || 'Fempreneur Editorial'}
-          </Link>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            <Calendar size={15} /> {new Date(post.published_at || post.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            <Clock size={15} /> {post.reading_time || 3} min read
-          </span>
+          {post.locked ? (
+            <div style={{ padding: '2.75rem 2rem', borderRadius: '18px', background: 'linear-gradient(180deg, #FAF5FF 0%, #FFFFFF 100%)', border: '1.5px solid #DDD6FE', textAlign: 'center', margin: '1.5rem 0' }}>
+              <Lock size={34} color="#6A1B9A" style={{ marginBottom: '0.85rem' }} />
+              <h3 style={{ margin: '0 0 0.5rem', color: '#111827', fontWeight: 800 }}>Members-Only Article</h3>
+              {post.excerpt && <p style={{ color: '#4B5563', maxWidth: '520px', margin: '0 auto 1.35rem', lineHeight: 1.65 }}>{post.excerpt}</p>}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <Link to="/login" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: '999px', background: '#6A1B9A', color: '#FFFFFF', fontWeight: 700, textDecoration: 'none' }}>
+                  Sign In to Read
+                </Link>
+                <Link to="/membership" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: '999px', border: '1.5px solid #6A1B9A', color: '#6A1B9A', fontWeight: 700, textDecoration: 'none' }}>
+                  Join Fempreneur
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="fem-post-content" dangerouslySetInnerHTML={{ __html: processedHtml }} />
+          )}
+
+          {/* File Download Attachment if provided */}
+          {!post.locked && post.format === 'standard' && post.media_url && (
+            <div style={{ marginTop: '2rem', padding: '1rem 1.25rem', borderRadius: '14px', background: '#F9FAFB', border: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, color: '#111827' }}>
+                <FileDown size={20} color="#6A1B9A" />
+                <span>Attached Resource</span>
+              </div>
+              <a
+                href={resolveAdminAssetUrl(post.media_url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                download
+                style={{
+                  padding: '8px 18px',
+                  borderRadius: '999px',
+                  background: '#6A1B9A',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                  textDecoration: 'none',
+                }}
+              >
+                Download File
+              </a>
+            </div>
+          )}
+
+          {/* Quote & Source Attribution */}
+          {!post.locked && (post.meta?.quote_text || post.meta?.source_name || post.meta?.via_name || post.meta?.custom_label) && (
+            <div style={{ marginTop: '2.25rem', padding: '1.35rem 1.5rem', borderRadius: '14px', background: '#FAF5FF', borderLeft: '4px solid #6A1B9A', display: 'grid', gap: '10px' }}>
+              {post.meta.quote_text && (
+                <blockquote style={{ margin: 0, fontStyle: 'italic', color: '#374151', fontSize: '1.05rem', lineHeight: 1.65 }}>
+                  "{post.meta.quote_text}"
+                </blockquote>
+              )}
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.85rem', color: '#6B7280' }}>
+                {post.meta.source_name && (
+                  <span>
+                    Source:{' '}
+                    {post.meta.source_url ? (
+                      <a href={post.meta.source_url} target="_blank" rel="noopener noreferrer" style={{ color: '#6A1B9A', fontWeight: 600 }}>
+                        {post.meta.source_name}
+                      </a>
+                    ) : (
+                      post.meta.source_name
+                    )}
+                  </span>
+                )}
+                {post.meta.via_name && (
+                  <span>
+                    Via:{' '}
+                    {post.meta.via_url ? (
+                      <a href={post.meta.via_url} target="_blank" rel="noopener noreferrer" style={{ color: '#6A1B9A', fontWeight: 600 }}>
+                        {post.meta.via_name}
+                      </a>
+                    ) : (
+                      post.meta.via_name
+                    )}
+                  </span>
+                )}
+                {post.meta.custom_label && (
+                  <span>
+                    {post.meta.label_url ? (
+                      <a href={post.meta.label_url} target="_blank" rel="noopener noreferrer" style={{ color: '#6A1B9A', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        {post.meta.custom_label} <ExternalLink size={12} />
+                      </a>
+                    ) : (
+                      post.meta.custom_label
+                    )}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Image Gallery with Lightbox */}
+          {!post.locked && galleryItems.length > 0 && (
+            <div style={{ marginTop: '2.75rem' }}>
+              <h3 style={{ margin: '0 0 1rem', fontWeight: 800, color: '#111827' }}>Photo Gallery</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '14px' }}>
+                {galleryItems.map((g, idx) => (
+                  <figure key={g.id || idx} style={{ margin: 0 }}>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIdx(idx)}
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        padding: 0,
+                        border: 'none',
+                        background: 'transparent',
+                        cursor: 'zoom-in',
+                        borderRadius: '12px',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <img
+                        src={resolveAdminAssetUrl(g.url)}
+                        alt={g.alt_text || g.caption || `Gallery image ${idx + 1}`}
+                        loading="lazy"
+                        style={{ width: '100%', height: '175px', objectFit: 'cover', display: 'block', transition: 'transform 0.3s ease' }}
+                      />
+                    </button>
+                    {g.caption && <figcaption style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '5px' }}>{g.caption}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Tags & Social Share */}
+          <div style={{ marginTop: '2.75rem', paddingTop: '1.35rem', borderTop: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {(post.tags || []).map((t) => (
+                <Link
+                  key={t.id}
+                  to={`/posts/tag/${t.slug}`}
+                  style={{
+                    padding: '5px 13px',
+                    borderRadius: '999px',
+                    background: '#F3F4F6',
+                    color: '#374151',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  #{t.name}
+                </Link>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <Share2 size={15} color="#6A1B9A" />
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${post.title} ${shareUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A', textDecoration: 'none' }}
+              >
+                WhatsApp
+              </a>
+              <a
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A', textDecoration: 'none' }}
+              >
+                LinkedIn
+              </a>
+              <a
+                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A', textDecoration: 'none' }}
+              >
+                X
+              </a>
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A', textDecoration: 'none' }}
+              >
+                Facebook
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '5px 12px',
+                  borderRadius: '999px',
+                  border: '1px solid #DDD6FE',
+                  background: copied ? '#6A1B9A' : '#FAF5FF',
+                  color: copied ? '#FFFFFF' : '#6A1B9A',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? 'Copied' : 'Copy Link'}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* ~720px Editorial Reading Column */}
-      <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.25rem' }}>
-        {post.format === 'video' && post.media_url && !post.locked && (
-          <div style={{ marginBottom: '2rem' }}>
-            <video controls src={resolveAdminAssetUrl(post.media_url)} style={{ width: '100%', borderRadius: '14px' }} />
-          </div>
-        )}
-        {post.format === 'audio' && post.media_url && !post.locked && (
-          <div style={{ marginBottom: '2rem', padding: '1rem 1.25rem', borderRadius: '14px', background: '#FAF5FF', border: '1px solid #E9D5FF' }}>
-            <audio controls src={resolveAdminAssetUrl(post.media_url)} style={{ width: '100%' }} />
-          </div>
-        )}
-
-        {post.locked ? (
-          <div style={{ padding: '2.75rem 2rem', borderRadius: '18px', background: 'linear-gradient(180deg, #FAF5FF 0%, #FFFFFF 100%)', border: '1.5px solid #DDD6FE', textAlign: 'center', margin: '1.5rem 0' }}>
-            <Lock size={34} color="#6A1B9A" style={{ marginBottom: '0.85rem' }} />
-            <h3 style={{ margin: '0 0 0.5rem', color: '#111827', fontWeight: 800 }}>Members-Only Article</h3>
-            {post.excerpt && <p style={{ color: '#4B5563', maxWidth: '520px', margin: '0 auto 1.35rem', lineHeight: 1.65 }}>{post.excerpt}</p>}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
-              <Link to="/login" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: '999px', background: '#6A1B9A', color: '#FFFFFF', fontWeight: 700, textDecoration: 'none' }}>
-                Sign In to Read
-              </Link>
-              <Link to="/membership" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: '999px', border: '1.5px solid #6A1B9A', color: '#6A1B9A', fontWeight: 700, textDecoration: 'none' }}>
-                Join Fempreneur
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <div className="fem-post-content" dangerouslySetInnerHTML={{ __html: processedHtml }} />
-        )}
-
-        {/* File Download Attachment if provided */}
-        {!post.locked && post.format === 'standard' && post.media_url && (
-          <div style={{ marginTop: '2rem', padding: '1rem 1.25rem', borderRadius: '14px', background: '#F9FAFB', border: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, color: '#111827' }}>
-              <FileDown size={20} color="#6A1B9A" />
-              <span>Attached Resource</span>
-            </div>
-            <a
-              href={resolveAdminAssetUrl(post.media_url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              download
-              style={{
-                padding: '8px 18px',
-                borderRadius: '999px',
-                background: '#6A1B9A',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                textDecoration: 'none',
-              }}
-            >
-              Download File
-            </a>
-          </div>
-        )}
-
-        {/* Quote & Source Attribution */}
-        {!post.locked && (post.meta?.quote_text || post.meta?.source_name || post.meta?.via_name || post.meta?.custom_label) && (
-          <div style={{ marginTop: '2.25rem', padding: '1.35rem 1.5rem', borderRadius: '14px', background: '#FAF5FF', borderLeft: '4px solid #6A1B9A', display: 'grid', gap: '10px' }}>
-            {post.meta.quote_text && (
-              <blockquote style={{ margin: 0, fontStyle: 'italic', color: '#374151', fontSize: '1.05rem', lineHeight: 1.65 }}>
-                "{post.meta.quote_text}"
-              </blockquote>
-            )}
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.85rem', color: '#6B7280' }}>
-              {post.meta.source_name && (
-                <span>
-                  Source:{' '}
-                  {post.meta.source_url ? (
-                    <a href={post.meta.source_url} target="_blank" rel="noopener noreferrer" style={{ color: '#6A1B9A', fontWeight: 600 }}>
-                      {post.meta.source_name}
-                    </a>
-                  ) : (
-                    post.meta.source_name
-                  )}
-                </span>
-              )}
-              {post.meta.via_name && (
-                <span>
-                  Via:{' '}
-                  {post.meta.via_url ? (
-                    <a href={post.meta.via_url} target="_blank" rel="noopener noreferrer" style={{ color: '#6A1B9A', fontWeight: 600 }}>
-                      {post.meta.via_name}
-                    </a>
-                  ) : (
-                    post.meta.via_name
-                  )}
-                </span>
-              )}
-              {post.meta.custom_label && (
-                <span>
-                  {post.meta.label_url ? (
-                    <a href={post.meta.label_url} target="_blank" rel="noopener noreferrer" style={{ color: '#6A1B9A', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      {post.meta.custom_label} <ExternalLink size={12} />
-                    </a>
-                  ) : (
-                    post.meta.custom_label
-                  )}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Image Gallery with Lightbox */}
-        {!post.locked && galleryItems.length > 0 && (
-          <div style={{ marginTop: '2.75rem' }}>
-            <h3 style={{ margin: '0 0 1rem', fontWeight: 800, color: '#111827' }}>Photo Gallery</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '14px' }}>
-              {galleryItems.map((g, idx) => (
-                <figure key={g.id || idx} style={{ margin: 0 }}>
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIdx(idx)}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      padding: 0,
-                      border: 'none',
-                      background: 'transparent',
-                      cursor: 'zoom-in',
-                      borderRadius: '12px',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <img
-                      src={resolveAdminAssetUrl(g.url)}
-                      alt={g.alt_text || g.caption || `Gallery image ${idx + 1}`}
-                      loading="lazy"
-                      style={{ width: '100%', height: '175px', objectFit: 'cover', display: 'block', transition: 'transform 0.3s ease' }}
-                    />
-                  </button>
-                  {g.caption && <figcaption style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '5px' }}>{g.caption}</figcaption>}
-                </figure>
+        {/* Related Posts (3 cards) */}
+        {Array.isArray(post.related) && post.related.length > 0 && (
+          <div style={{ maxWidth: '1080px', margin: '3.5rem auto 0', padding: '0 1.25rem' }}>
+            <h3 style={{ margin: '0 0 1.35rem', fontWeight: 800, fontSize: '1.45rem', color: '#111827' }}>
+              Related Articles
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+              {post.related.slice(0, 3).map((rel) => (
+                <Link
+                  key={rel.id}
+                  to={`/posts/${rel.slug}`}
+                  style={{
+                    textDecoration: 'none',
+                    border: '1px solid #E5E7EB',
+                    borderRadius: '16px',
+                    overflow: 'hidden',
+                    background: '#FFFFFF',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    boxShadow: '0 4px 16px rgba(17, 24, 39, 0.04)',
+                  }}
+                >
+                  <div style={{ aspectRatio: '16 / 9', background: '#F3E8FF', overflow: 'hidden' }}>
+                    {rel.featured_image_url ? (
+                      <img
+                        src={resolveAdminAssetUrl(rel.featured_image_url)}
+                        alt={rel.title}
+                        loading="lazy"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    ) : null}
+                  </div>
+                  <div style={{ padding: '1.15rem' }}>
+                    <div style={{ fontWeight: 800, color: '#111827', fontSize: '1.02rem', lineHeight: 1.38 }}>
+                      {rel.title}
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Clock size={13} /> {rel.reading_time || 3} min read
+                    </div>
+                  </div>
+                </Link>
               ))}
             </div>
           </div>
         )}
 
-        {/* Tags & Social Share */}
-        <div style={{ marginTop: '2.75rem', paddingTop: '1.35rem', borderTop: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {(post.tags || []).map((t) => (
+        {/* Existing Fempreneur CTA Section */}
+        <section style={{ maxWidth: '1080px', margin: '4rem auto 0', padding: '0 1.25rem' }}>
+          <div
+            style={{
+              borderRadius: '22px',
+              background: 'linear-gradient(135deg, #2A0845 0%, #6A1B9A 60%, #9C27B0 100%)',
+              color: '#FFFFFF',
+              padding: '2.75rem 2rem',
+              textAlign: 'center',
+            }}
+          >
+            <h2 style={{ margin: '0 0 0.75rem', fontSize: 'clamp(1.45rem, 3vw, 2rem)', fontWeight: 800, color: '#FFFFFF' }}>
+              Ready to Grow with Fempreneur Club?
+            </h2>
+            <p style={{ margin: '0 auto 1.5rem', maxWidth: '580px', color: 'rgba(255,255,255,0.88)', lineHeight: 1.65 }}>
+              Connect with ambitious women founders, attend flagship summits, and unlock visibility for your venture.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <Link
-                key={t.id}
-                to={`/posts/tag/${t.slug}`}
+                to="/membership"
                 style={{
-                  padding: '5px 13px',
+                  padding: '12px 26px',
                   borderRadius: '999px',
-                  background: '#F3F4F6',
-                  color: '#374151',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                }}
-              >
-                #{t.name}
-              </Link>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <Share2 size={15} color="#6A1B9A" />
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(`${post.title} ${shareUrl}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A', textDecoration: 'none' }}
-            >
-              WhatsApp
-            </a>
-            <a
-              href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A', textDecoration: 'none' }}
-            >
-              LinkedIn
-            </a>
-            <a
-              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(shareUrl)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A', textDecoration: 'none' }}
-            >
-              X
-            </a>
-            <a
-              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6A1B9A', textDecoration: 'none' }}
-            >
-              Facebook
-            </a>
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '5px 12px',
-                borderRadius: '999px',
-                border: '1px solid #DDD6FE',
-                background: copied ? '#6A1B9A' : '#FAF5FF',
-                color: copied ? '#FFFFFF' : '#6A1B9A',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {copied ? <Check size={13} /> : <Copy size={13} />}
-              {copied ? 'Copied' : 'Copy Link'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Related Posts (3 cards) */}
-      {Array.isArray(post.related) && post.related.length > 0 && (
-        <div style={{ maxWidth: '1080px', margin: '3.5rem auto 0', padding: '0 1.25rem' }}>
-          <h3 style={{ margin: '0 0 1.35rem', fontWeight: 800, fontSize: '1.45rem', color: '#111827' }}>
-            Related Articles
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
-            {post.related.slice(0, 3).map((rel) => (
-              <Link
-                key={rel.id}
-                to={`/posts/${rel.slug}`}
-                style={{
-                  textDecoration: 'none',
-                  border: '1px solid #E5E7EB',
-                  borderRadius: '16px',
-                  overflow: 'hidden',
                   background: '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  boxShadow: '0 4px 16px rgba(17, 24, 39, 0.04)',
+                  color: '#6A1B9A',
+                  fontWeight: 800,
+                  textDecoration: 'none',
                 }}
               >
-                <div style={{ aspectRatio: '16 / 9', background: '#F3E8FF', overflow: 'hidden' }}>
-                  {rel.featured_image_url ? (
-                    <img
-                      src={resolveAdminAssetUrl(rel.featured_image_url)}
-                      alt={rel.title}
-                      loading="lazy"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
-                  ) : null}
-                </div>
-                <div style={{ padding: '1.15rem' }}>
-                  <div style={{ fontWeight: 800, color: '#111827', fontSize: '1.02rem', lineHeight: 1.38 }}>
-                    {rel.title}
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Clock size={13} /> {rel.reading_time || 3} min read
-                  </div>
-                </div>
+                Explore Membership
               </Link>
-            ))}
+              <Link
+                to="/posts"
+                style={{
+                  padding: '12px 26px',
+                  borderRadius: '999px',
+                  border: '1.5px solid rgba(255,255,255,0.65)',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                Browse All Posts
+              </Link>
+            </div>
           </div>
-        </div>
-      )}
+        </section>
 
-      {/* Existing Fempreneur CTA Section */}
-      <section style={{ maxWidth: '1080px', margin: '4rem auto 0', padding: '0 1.25rem' }}>
-        <div
-          style={{
-            borderRadius: '22px',
-            background: 'linear-gradient(135deg, #2A0845 0%, #6A1B9A 60%, #9C27B0 100%)',
-            color: '#FFFFFF',
-            padding: '2.75rem 2rem',
-            textAlign: 'center',
-          }}
-        >
-          <h2 style={{ margin: '0 0 0.75rem', fontSize: 'clamp(1.45rem, 3vw, 2rem)', fontWeight: 800, color: '#FFFFFF' }}>
-            Ready to Grow with Fempreneur Club?
-          </h2>
-          <p style={{ margin: '0 auto 1.5rem', maxWidth: '580px', color: 'rgba(255,255,255,0.88)', lineHeight: 1.65 }}>
-            Connect with ambitious women founders, attend flagship summits, and unlock visibility for your venture.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <Link
-              to="/membership"
-              style={{
-                padding: '12px 26px',
-                borderRadius: '999px',
-                background: '#FFFFFF',
-                color: '#6A1B9A',
-                fontWeight: 800,
-                textDecoration: 'none',
-              }}
-            >
-              Explore Membership
-            </Link>
-            <Link
-              to="/posts"
-              style={{
-                padding: '12px 26px',
-                borderRadius: '999px',
-                border: '1.5px solid rgba(255,255,255,0.65)',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                textDecoration: 'none',
-              }}
-            >
-              Browse All Posts
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Gallery Lightbox Modal */}
-      {lightboxIdx !== null && galleryItems[lightboxIdx] && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setLightboxIdx(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(17, 24, 39, 0.92)',
-            zIndex: 10000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem',
-          }}
-        >
-          <button
-            type="button"
-            aria-label="Close lightbox"
+        {/* Gallery Lightbox Modal */}
+        {lightboxIdx !== null && galleryItems[lightboxIdx] && (
+          <div
+            role="dialog"
+            aria-modal="true"
             onClick={() => setLightboxIdx(null)}
             style={{
-              position: 'absolute',
-              top: '20px',
-              right: '20px',
-              width: '42px',
-              height: '42px',
-              borderRadius: '50%',
-              border: 'none',
-              background: 'rgba(255,255,255,0.16)',
-              color: '#FFFFFF',
-              cursor: 'pointer',
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(17, 24, 39, 0.92)',
+              zIndex: 10000,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              padding: '1.5rem',
             }}
           >
-            <X size={22} />
-          </button>
-
-          {galleryItems.length > 1 && (
             <button
               type="button"
-              aria-label="Previous image"
-              onClick={(e) => {
-                e.stopPropagation();
-                setLightboxIdx((lightboxIdx - 1 + galleryItems.length) % galleryItems.length);
-              }}
+              aria-label="Close lightbox"
+              onClick={() => setLightboxIdx(null)}
               style={{
                 position: 'absolute',
-                left: '16px',
-                width: '44px',
-                height: '44px',
+                top: '20px',
+                right: '20px',
+                width: '42px',
+                height: '42px',
                 borderRadius: '50%',
                 border: 'none',
                 background: 'rgba(255,255,255,0.16)',
@@ -1004,51 +992,77 @@ export default function PostDetailPage({ isPreview = false }) {
                 justifyContent: 'center',
               }}
             >
-              <ChevronLeft size={24} />
+              <X size={22} />
             </button>
-          )}
 
-          <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '90vw', maxHeight: '85vh', textAlign: 'center' }}>
-            <img
-              src={resolveAdminAssetUrl(galleryItems[lightboxIdx].url)}
-              alt={galleryItems[lightboxIdx].alt_text || galleryItems[lightboxIdx].caption || ''}
-              style={{ maxWidth: '100%', maxHeight: '78vh', borderRadius: '12px', objectFit: 'contain' }}
-            />
-            {galleryItems[lightboxIdx].caption && (
-              <p style={{ color: '#E5E7EB', marginTop: '10px', fontSize: '0.9rem' }}>
-                {galleryItems[lightboxIdx].caption}
-              </p>
+            {galleryItems.length > 1 && (
+              <button
+                type="button"
+                aria-label="Previous image"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx((lightboxIdx - 1 + galleryItems.length) % galleryItems.length);
+                }}
+                style={{
+                  position: 'absolute',
+                  left: '16px',
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: 'rgba(255,255,255,0.16)',
+                  color: '#FFFFFF',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <ChevronLeft size={24} />
+              </button>
+            )}
+
+            <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '90vw', maxHeight: '85vh', textAlign: 'center' }}>
+              <img
+                src={resolveAdminAssetUrl(galleryItems[lightboxIdx].url)}
+                alt={galleryItems[lightboxIdx].alt_text || galleryItems[lightboxIdx].caption || ''}
+                style={{ maxWidth: '100%', maxHeight: '78vh', borderRadius: '12px', objectFit: 'contain' }}
+              />
+              {galleryItems[lightboxIdx].caption && (
+                <p style={{ color: '#E5E7EB', marginTop: '10px', fontSize: '0.9rem' }}>
+                  {galleryItems[lightboxIdx].caption}
+                </p>
+              )}
+            </div>
+
+            {galleryItems.length > 1 && (
+              <button
+                type="button"
+                aria-label="Next image"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx((lightboxIdx + 1) % galleryItems.length);
+                }}
+                style={{
+                  position: 'absolute',
+                  right: '16px',
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: 'rgba(255,255,255,0.16)',
+                  color: '#FFFFFF',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <ChevronRight size={24} />
+              </button>
             )}
           </div>
-
-          {galleryItems.length > 1 && (
-            <button
-              type="button"
-              aria-label="Next image"
-              onClick={(e) => {
-                e.stopPropagation();
-                setLightboxIdx((lightboxIdx + 1) % galleryItems.length);
-              }}
-              style={{
-                position: 'absolute',
-                right: '16px',
-                width: '44px',
-                height: '44px',
-                borderRadius: '50%',
-                border: 'none',
-                background: 'rgba(255,255,255,0.16)',
-                color: '#FFFFFF',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ChevronRight size={24} />
-            </button>
-          )}
-        </div>
-      )}
+        )}
     </article>
   );
 }
