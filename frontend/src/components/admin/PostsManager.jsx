@@ -731,6 +731,9 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
       });
       setUndoStack([]);
       setRedoStack([]);
+      lastCursorBlockRef.current = 0;
+      setSelectedBlockIdx(0);
+      setImageToolbarOpenIdx(null);
       setExternalSyncNonce((n) => n + 1);
       setIsDirty(false);
       setSaveIndicator('Saved');
@@ -873,7 +876,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     } else if (currentBlocks.length > 0) {
       const cursorIdx = Math.min(Math.max(0, lastCursorBlockRef.current), currentBlocks.length - 1);
       const curBlock = currentBlocks[cursorIdx];
-      const curPlain = (curBlock?.data?.html || '').replace(/<[^>]+>/g, '').trim();
+      const liveEl = typeof document !== 'undefined' ? document.getElementById(`fem-block-rt-${cursorIdx}`) : null;
+      const curPlain = (liveEl ? liveEl.innerText : (curBlock?.data?.html || '').replace(/<[^>]+>/g, '')).trim();
       if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
         targetIdx = cursorIdx;
       } else {
@@ -888,7 +892,8 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
       } else {
         const cursorIdx = Math.min(Math.max(0, lastCursorBlockRef.current), nextBlocks.length - 1);
         const curBlock = nextBlocks[cursorIdx];
-        const curPlain = (curBlock?.data?.html || '').replace(/<[^>]+>/g, '').trim();
+        const liveEl = typeof document !== 'undefined' ? document.getElementById(`fem-block-rt-${cursorIdx}`) : null;
+        const curPlain = (liveEl ? liveEl.innerText : (curBlock?.data?.html || '').replace(/<[^>]+>/g, '')).trim();
         if (curBlock?.type === 'paragraph' && (!curPlain || curPlain === '/')) {
           nextBlocks.splice(cursorIdx, 1, { id, type, data: blockData });
         } else {
@@ -955,18 +960,31 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
 
     const currentBlocks = formRef.current?.blocks || [];
     const stamp = Date.now();
+    const insertType = overrides.blockType === 'image_text' ? 'image_text' : 'image';
     const makeImageBlock = (item, i) => ({
       id: (i === 0 && targetIdx !== null && currentBlocks[targetIdx]?.id) || `b-${stamp}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-      type: 'image',
-      data: {
-        mediaId: item.id || '',
-        url: item.url,
-        alt: overrides.alt !== undefined ? overrides.alt : (item.alt_text || ''),
-        caption: overrides.caption !== undefined ? overrides.caption : (item.caption || ''),
-        linkUrl: '',
-        align: overrides.align || 'center',
-        width: 100,
-      },
+      type: insertType,
+      data: insertType === 'image_text'
+        ? {
+            mediaId: item.id || '',
+            imageUrl: item.url,
+            alt: overrides.alt !== undefined ? overrides.alt : (item.alt_text || ''),
+            caption: overrides.caption !== undefined ? overrides.caption : (item.caption || ''),
+            linkUrl: '',
+            html: '',
+            imagePosition: 'left',
+            imageWidth: 50,
+            verticalAlign: 'center',
+          }
+        : {
+            mediaId: item.id || '',
+            url: item.url,
+            alt: overrides.alt !== undefined ? overrides.alt : (item.alt_text || ''),
+            caption: overrides.caption !== undefined ? overrides.caption : (item.caption || ''),
+            linkUrl: '',
+            align: overrides.align || 'center',
+            width: 100,
+          },
     });
 
     const existing = targetIdx !== null ? currentBlocks[targetIdx] : null;
@@ -1076,16 +1094,28 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     }
     scrollAndSelectBlock(lastImgId, resolvedLastIdx, true);
     if (targetIdx === null) {
-      const nextParaIdx = resolvedLastIdx + 1;
-      lastCursorBlockRef.current = nextParaIdx;
-      setTimeout(() => {
-        const belowEl = document.getElementById(`fem-block-rt-${nextParaIdx}`);
-        if (belowEl) {
-          belowEl.focus();
-          lastCursorBlockRef.current = nextParaIdx;
-          setSelectedBlockIdx(nextParaIdx);
-        }
-      }, 100);
+      if (insertType === 'image_text') {
+        lastCursorBlockRef.current = resolvedFirstIdx;
+        setTimeout(() => {
+          const itEl = document.getElementById(`fem-block-it-${resolvedFirstIdx}`);
+          if (itEl) {
+            itEl.focus();
+            lastCursorBlockRef.current = resolvedFirstIdx;
+            setSelectedBlockIdx(resolvedFirstIdx);
+          }
+        }, 100);
+      } else {
+        const nextParaIdx = resolvedLastIdx + 1;
+        lastCursorBlockRef.current = nextParaIdx;
+        setTimeout(() => {
+          const belowEl = document.getElementById(`fem-block-rt-${nextParaIdx}`);
+          if (belowEl) {
+            belowEl.focus();
+            lastCursorBlockRef.current = nextParaIdx;
+            setSelectedBlockIdx(nextParaIdx);
+          }
+        }, 100);
+      }
     }
   };
 
@@ -1970,7 +2000,12 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                     onClick={() => {
                       setMediaPasteUrl('');
                       setSelectedMediaPreview(null);
-                      setMediaPickerTarget({ insertImageTextAtCursor: true, cursorIdx: lastCursorBlockRef.current });
+                      const cursorIdx = lastCursorBlockRef.current;
+                      setMediaPickerTarget({
+                        insertImageTextAtCursor: true,
+                        cursorIdx,
+                        cursorSplit: captureParagraphSplit(cursorIdx),
+                      });
                     }}
                     style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: '0.75rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
                   >
@@ -2615,14 +2650,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                 insertBefore: mediaPickerTarget.cursorSplit?.position === 'start',
               });
             } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget.insertImageTextAtCursor) {
-              if (mediaPickerTarget.cursorIdx !== undefined) {
-                lastCursorBlockRef.current = mediaPickerTarget.cursorIdx;
-              }
-              addBlock('image_text', null, {
-                mediaId: first.id || '',
-                imageUrl: first.url,
-                alt,
-                caption,
+              insertOrUpdateImageBlocks(null, items, {
+                blockType: 'image_text',
+                cursorIdx: mediaPickerTarget.cursorIdx,
+                cursorSplit: mediaPickerTarget.cursorSplit,
+                insertBefore: mediaPickerTarget.cursorSplit?.position === 'start',
               });
             } else if (typeof mediaPickerTarget === 'object' && (mediaPickerTarget.blockIdx !== undefined || mediaPickerTarget.insertOrReplaceIdx !== undefined)) {
               const idxToUse = mediaPickerTarget.blockIdx ?? mediaPickerTarget.insertOrReplaceIdx;
