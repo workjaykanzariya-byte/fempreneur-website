@@ -36,7 +36,7 @@ export default function PostsPage({ filterType = null }) {
       .then((j) => {
         if (j.success && Array.isArray(j.data)) setCategories(j.data);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const loadPosts = useCallback(async (pageNum = 1, append = false) => {
@@ -195,58 +195,7 @@ export default function PostsPage({ filterType = null }) {
       </section>
 
       <div className="container" style={{ maxWidth: '1200px', margin: '2.25rem auto 0', padding: '0 1.25rem 4rem' }}>
-        {/* 3. Featured Latest Post */}
-        {!loading && featuredPost && (
-          <Link
-            to={`/posts/${featuredPost.slug}`}
-            onClick={handleCardClick}
-            className="fem-post-card"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-              marginBottom: '2.25rem',
-              borderRadius: '20px',
-            }}
-          >
-            <div className="fem-post-card-img-wrap" style={{ aspectRatio: '16 / 10', minHeight: '280px' }}>
-              {featuredPost.featured_image_url ? (
-                <img
-                  src={resolveAdminAssetUrl(featuredPost.featured_webp_url || featuredPost.featured_image_url)}
-                  alt={featuredPost.featured_image_alt || featuredPost.title}
-                  className="fem-post-card-img"
-                />
-              ) : (
-                <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6A1B9A', fontWeight: 800, fontSize: '1.4rem' }}>FEMPRENEUR</div>
-              )}
-            </div>
-            <div style={{ padding: '2rem 2.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '0.8rem' }}>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <span style={{ padding: '4px 12px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.76rem', fontWeight: 700 }}>
-                  {featuredPost.primary_category_name || 'Featured'}
-                </span>
-                {featuredPost.locked && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 10px', borderRadius: '999px', background: '#FEF3C7', color: '#92400E', fontSize: '0.74rem', fontWeight: 700 }}>
-                    <Lock size={12} /> Members Only
-                  </span>
-                )}
-              </div>
-              <h2 style={{ margin: 0, fontSize: 'clamp(1.45rem, 2.5vw, 1.95rem)', fontWeight: 800, color: '#111827', lineHeight: 1.25 }}>
-                {featuredPost.title}
-              </h2>
-              {featuredPost.excerpt && <p style={{ margin: 0, color: '#4B5563', lineHeight: 1.65 }}>{featuredPost.excerpt}</p>}
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.82rem', color: '#6B7280' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><User size={14} /> {featuredPost.author_name}</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Calendar size={14} /> {new Date(featuredPost.published_at || featuredPost.created_at).toLocaleDateString()}</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Clock size={14} /> {featuredPost.reading_time} min read</span>
-              </div>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#6A1B9A', fontWeight: 700, marginTop: '6px' }}>
-                Read Article <ArrowRight size={16} />
-              </span>
-            </div>
-          </Link>
-        )}
-
-        {/* 4. Sticky Category Filter & Search Bar */}
+        {/* 3. Sticky Category Filter & Search Bar */}
         <div
           style={{
             position: 'sticky',
@@ -333,6 +282,57 @@ export default function PostsPage({ filterType = null }) {
             })}
           </div>
         </div>
+
+        {/* 4. Featured Latest Post */}
+        {!loading && featuredPost && (
+          <Link
+            to={`/posts/${featuredPost.slug}`}
+            onClick={handleCardClick}
+            className="fem-post-card"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+              marginBottom: '2.25rem',
+              borderRadius: '20px',
+            }}
+          >
+            <div className="fem-post-card-img-wrap" style={{ aspectRatio: '16 / 10', minHeight: '280px' }}>
+              {featuredPost.featured_image_url ? (
+                <img
+                  src={resolveAdminAssetUrl(featuredPost.featured_webp_url || featuredPost.featured_image_url)}
+                  alt={featuredPost.featured_image_alt || featuredPost.title}
+                  className="fem-post-card-img"
+                />
+              ) : (
+                <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6A1B9A', fontWeight: 800, fontSize: '1.4rem' }}>FEMPRENEUR</div>
+              )}
+            </div>
+            <div style={{ padding: '2rem 2.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '0.8rem' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ padding: '4px 12px', borderRadius: '999px', background: '#F3E8FF', color: '#6A1B9A', fontSize: '0.76rem', fontWeight: 700 }}>
+                  {featuredPost.primary_category_name || 'Featured'}
+                </span>
+                {featuredPost.locked && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 10px', borderRadius: '999px', background: '#FEF3C7', color: '#92400E', fontSize: '0.74rem', fontWeight: 700 }}>
+                    <Lock size={12} /> Members Only
+                  </span>
+                )}
+              </div>
+              <h2 style={{ margin: 0, fontSize: 'clamp(1.45rem, 2.5vw, 1.95rem)', fontWeight: 800, color: '#111827', lineHeight: 1.25 }}>
+                {featuredPost.title}
+              </h2>
+              {featuredPost.excerpt && <p style={{ margin: 0, color: '#4B5563', lineHeight: 1.65 }}>{featuredPost.excerpt}</p>}
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.82rem', color: '#6B7280' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><User size={14} /> {featuredPost.author_name}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Calendar size={14} /> {new Date(featuredPost.published_at || featuredPost.created_at).toLocaleDateString()}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Clock size={14} /> {featuredPost.reading_time} min read</span>
+              </div>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#6A1B9A', fontWeight: 700, marginTop: '6px' }}>
+                Read Article <ArrowRight size={16} />
+              </span>
+            </div>
+          </Link>
+        )}
 
         {/* 5. Skeleton Loading / Error / Empty / 3-Column Grid */}
         {loading ? (
