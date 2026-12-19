@@ -964,13 +964,6 @@ export default function AdminDashboard() {
             <div className="fem-admin-brand">
               <span className="fem-admin-brand-text">FEMPRENEUR</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              style={{ background: 'transparent', border: 'none', color: '#E9D5FF', cursor: 'pointer' }}
-            >
-              <Menu size={18} />
-            </button>
           </div>
 
           {/* User Info matching Greenpreneur */}
