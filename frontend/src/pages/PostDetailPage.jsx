@@ -624,27 +624,6 @@ export default function PostDetailPage({ isPreview = false }) {
             <Clock size={15} /> {post.reading_time || 3} min read
           </span>
         </div>
-
-        {post.featured_image_url && (
-          <figure style={{ margin: '0 0 2.25rem' }}>
-            <img
-              src={resolveAdminAssetUrl(post.featured_webp_url || post.featured_image_url)}
-              alt={post.featured_image_alt || post.title}
-              style={{
-                width: '100%',
-                maxHeight: '500px',
-                objectFit: 'cover',
-                borderRadius: '18px',
-                boxShadow: '0 14px 36px rgba(17, 24, 39, 0.08)',
-              }}
-            />
-            {post.featured_image_caption && (
-              <figcaption style={{ fontSize: '0.84rem', color: '#6B7280', textAlign: 'center', marginTop: '0.6rem' }}>
-                {post.featured_image_caption}
-              </figcaption>
-            )}
-          </figure>
-        )}
       </div>
 
       {/* ~720px Editorial Reading Column */}
