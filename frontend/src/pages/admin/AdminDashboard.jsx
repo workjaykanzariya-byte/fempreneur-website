@@ -432,7 +432,7 @@ export default function AdminDashboard() {
       navigate('/admin/web');
     } else {
       const target = findAppItemById(activeAppTab);
-      navigate(target?.route || '/admin/app/dashboard');
+      navigate(target?.route || '/admin/app/peers');
     }
     setMobileMenuOpen(false);
   };
@@ -929,7 +929,16 @@ export default function AdminDashboard() {
     if (authenticated) {
       sessionStorage.setItem('fem_app_authed', '1');
       setIsAppAuthed(true);
-      if (location.pathname.startsWith('/admin/login') || location.pathname === '/admin' || location.pathname === '/admin/' || location.pathname === '/admin/dashboard') {
+      if (
+        location.pathname.startsWith('/admin/login') ||
+        location.pathname === '/admin' ||
+        location.pathname === '/admin/' ||
+        location.pathname === '/admin/dashboard' ||
+        location.pathname === '/admin/deshbord' ||
+        location.pathname === '/admin/app' ||
+        location.pathname === '/admin/app/' ||
+        location.pathname === '/admin/app/dashboard'
+      ) {
         setAdminModule('app');
         setActiveAppTab('app-peers');
         navigate('/admin/app/peers', { replace: true });
