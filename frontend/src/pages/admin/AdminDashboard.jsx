@@ -251,6 +251,7 @@ export default function AdminDashboard() {
     localStorage.removeItem('adminUser');
     localStorage.removeItem('fem_token');
     localStorage.removeItem('fem_user');
+    localStorage.removeItem('fem_admin_app_tab');
     sessionStorage.removeItem('fem_app_authed');
     setIsAppAuthed(false);
     appIframeLoadCountRef.current = 0;
@@ -933,6 +934,7 @@ export default function AdminDashboard() {
   }, [isAppAuthed, completeAppAuthToPeers]);
 
   const handleAppIframeLoad = (e) => {
+    if (isAppAuthed) return;
     appIframeLoadCountRef.current += 1;
     let authenticated = false;
     try {
