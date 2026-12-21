@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Trophy, Handshake, Calendar, LogOut, Loader2, Menu, X,
@@ -196,13 +196,6 @@ export default function AdminDashboard() {
   const [blogTitle, setBlogTitle] = useState('');
   const [blogCategory, setBlogCategory] = useState('Leadership');
   const [blogContent, setBlogContent] = useState('');
-
-  // Redirect any unauthenticated /admin* visit directly to /admin/login (matching peersunity.com/admin/login)
-  useEffect(() => {
-    if (!isAppAuthed && !location.pathname.startsWith('/admin/login')) {
-      navigate('/admin/login', { replace: true });
-    }
-  }, [isAppAuthed, location.pathname, navigate]);
 
   // Load viewed keys from localStorage
   useEffect(() => {
