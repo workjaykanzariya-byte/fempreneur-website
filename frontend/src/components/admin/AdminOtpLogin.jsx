@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShieldCheck, Mail, Loader2, AlertCircle, CheckCircle2, RefreshCw, ArrowLeft } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
-  const [step, setStep] = useState('email'); // 'email' | 'otp'
-  const [email, setEmail] = useState('');
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
-  const [loading, setLoading] = useState(false);
+  const [identifier, setIdentifier] = useState('');
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '']);
+  const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [countdown, setCountdown] = useState(0);
@@ -17,22 +17,21 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
     return () => clearTimeout(t);
   }, [countdown]);
 
-  const handleSendOtp = async (e) => {
-    if (e) e.preventDefault();
-    const cleanEmail = email.trim();
-    if (!cleanEmail) {
-      setError('Please enter your registered admin email.');
+  const handleSendOtp = async () => {
+    const clean = identifier.trim();
+    if (!clean) {
+      setError('Please enter your registered email address or mobile number.');
       return;
     }
 
-    setLoading(true);
+    setSending(true);
     setError('');
     setNotice('');
     try {
       const res = await fetch(`${apiPrefix}/api/admin/otp/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail }),
+        body: JSON.stringify({ identifier: clean, email: clean }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -40,15 +39,14 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
         return;
       }
 
-      setStep('otp');
-      setOtpDigits(['', '', '', '', '', '']);
+      setOtpDigits(['', '', '', '']);
       setCountdown(Number(json.data?.resendAfterSeconds || 30));
-      setNotice(json.message || 'OTP sent to your registered admin email.');
+      setNotice(json.message || '4-digit verification code sent.');
       setTimeout(() => inputRefs.current[0]?.focus(), 80);
     } catch {
       setError('Network error while sending OTP. Please try again.');
     } finally {
-      setLoading(false);
+      setSending(false);
     }
   };
 
@@ -65,12 +63,11 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
 
     if (digits.length > 1) {
       const next = [...otpDigits];
-      for (let i = 0; i < digits.length && index + i < 6; i += 1) {
+      for (let i = 0; i < digits.length && index + i < 4; i += 1) {
         next[index + i] = digits[i];
       }
       setOtpDigits(next);
-      const focusIdx = Math.min(5, index + digits.length);
-      inputRefs.current[focusIdx]?.focus();
+      inputRefs.current[Math.min(3, index + digits.length)]?.focus();
       return;
     }
 
@@ -79,7 +76,7 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
       next[index] = digits;
       return next;
     });
-    if (index < 5) {
+    if (index < 3) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -91,38 +88,42 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
   };
 
   const handleOtpPaste = (e) => {
-    const pasted = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+    const pasted = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
     if (!pasted) return;
     e.preventDefault();
-    const next = ['', '', '', '', '', ''];
+    const next = ['', '', '', ''];
     for (let i = 0; i < pasted.length; i += 1) {
       next[i] = pasted[i];
     }
     setOtpDigits(next);
-    const focusIdx = Math.min(5, pasted.length);
-    inputRefs.current[focusIdx]?.focus();
+    inputRefs.current[Math.min(3, pasted.length)]?.focus();
   };
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
+    const clean = identifier.trim();
     const code = otpDigits.join('');
-    if (code.length !== 6) {
-      setError('Please enter the 6-digit OTP.');
+    if (!clean) {
+      setError('Please enter your registered email address or mobile number.');
+      return;
+    }
+    if (code.length !== 4) {
+      setError('Please enter the 4-digit verification code.');
       return;
     }
 
-    setLoading(true);
+    setVerifying(true);
     setError('');
     setNotice('');
     try {
       const res = await fetch(`${apiPrefix}/api/admin/otp/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), otp: code }),
+        body: JSON.stringify({ identifier: clean, email: clean, otp: code }),
       });
       const json = await res.json();
       if (!res.ok || !json.success || !json.data?.token) {
-        setError(json.message || 'Invalid or expired OTP.');
+        setError(json.message || 'Invalid or expired verification code.');
         return;
       }
 
@@ -135,14 +136,16 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
         localStorage.setItem('fem_user', serialized);
       }
       sessionStorage.setItem('fem_app_authed', '1');
-      setNotice('OTP verified! Redirecting to Peers Management...');
+      setNotice('Verified! Opening Peers...');
       onAuthSuccess?.(json.data);
     } catch {
-      setError('Network error while verifying OTP. Please try again.');
+      setError('Network error while verifying code. Please try again.');
     } finally {
-      setLoading(false);
+      setVerifying(false);
     }
   };
+
+  const codeComplete = otpDigits.join('').length === 4;
 
   return (
     <div
@@ -153,35 +156,24 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '24px 16px',
-        background: 'radial-gradient(circle at top right, #4A0E5C 0%, #2D0438 48%, #180220 100%)',
+        background: 'radial-gradient(circle at top, #1F1235 0%, #0D0B14 65%, #08070D 100%)',
       }}
     >
       <div
         style={{
           width: '100%',
-          maxWidth: '440px',
-          background: '#FFFFFF',
-          borderRadius: '22px',
-          padding: '34px 28px',
-          boxShadow: '0 24px 60px rgba(15, 2, 24, 0.42)',
-          border: '1px solid rgba(233, 213, 255, 0.45)',
+          maxWidth: '460px',
+          background: '#13111C',
+          borderRadius: '18px',
+          padding: '28px 26px',
+          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.55)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
         }}
       >
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <img
-            src="/images/fempreneur-logo.png"
-            alt="Fempreneur"
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-            style={{ height: '42px', width: 'auto', margin: '0 auto 10px', objectFit: 'contain' }}
-          />
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#2D0438', letterSpacing: '-0.02em' }}>
-            FEMPRENEUR ADMIN
+        <div style={{ marginBottom: '22px' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#F9FAFB', letterSpacing: '0.02em' }}>
+            FEMPRENEUR <span style={{ color: '#C084FC' }}>ADMIN</span>
           </div>
-          <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: '#6B7280' }}>
-            {step === 'email'
-              ? 'Sign in securely with a one-time verification code'
-              : `Enter the 6-digit OTP sent to ${email.trim()}`}
-          </p>
         </div>
 
         {error && (
@@ -191,11 +183,11 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
               alignItems: 'flex-start',
               gap: '8px',
               padding: '10px 12px',
-              borderRadius: '12px',
-              background: '#FEF2F2',
-              border: '1px solid #FECACA',
-              color: '#B91C1C',
-              fontSize: '0.84rem',
+              borderRadius: '10px',
+              background: 'rgba(239, 68, 68, 0.14)',
+              border: '1px solid rgba(248, 113, 113, 0.35)',
+              color: '#FCA5A5',
+              fontSize: '0.82rem',
               fontWeight: 600,
               marginBottom: '16px',
             }}
@@ -212,11 +204,11 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
               alignItems: 'flex-start',
               gap: '8px',
               padding: '10px 12px',
-              borderRadius: '12px',
-              background: '#ECFDF5',
-              border: '1px solid #A7F3D0',
-              color: '#047857',
-              fontSize: '0.84rem',
+              borderRadius: '10px',
+              background: 'rgba(16, 185, 129, 0.14)',
+              border: '1px solid rgba(52, 211, 153, 0.35)',
+              color: '#6EE7B7',
+              fontSize: '0.82rem',
               fontWeight: 600,
               marginBottom: '16px',
             }}
@@ -226,177 +218,128 @@ export default function AdminOtpLogin({ apiPrefix, onAuthSuccess }) {
           </div>
         )}
 
-        {step === 'email' ? (
-          <form onSubmit={handleSendOtp} style={{ display: 'grid', gap: '16px' }}>
-            <div>
-              <label
-                htmlFor="fem-admin-otp-email"
-                style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#374151', marginBottom: '6px' }}
+        <form onSubmit={handleVerifyOtp} style={{ display: 'grid', gap: '18px' }}>
+          <div>
+            <label
+              htmlFor="fem-admin-otp-identifier"
+              style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: '#E5E7EB', marginBottom: '8px' }}
+            >
+              Email or Mobile Number
+            </label>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <input
+                id="fem-admin-otp-identifier"
+                type="text"
+                autoFocus
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="Enter email or mobile number"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  background: '#1C1A27',
+                  color: '#F9FAFB',
+                  fontSize: '0.92rem',
+                  outline: 'none',
+                }}
+              />
+              <button
+                type="button"
+                disabled={sending || countdown > 0}
+                onClick={handleSendOtp}
+                style={{
+                  padding: '12px 18px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: countdown > 0 ? '#374151' : 'linear-gradient(135deg, #C084FC 0%, #A855F7 100%)',
+                  color: countdown > 0 ? '#9CA3AF' : '#111827',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  cursor: sending || countdown > 0 ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                  boxShadow: countdown > 0 ? 'none' : '0 0 20px rgba(168, 85, 247, 0.45)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
               >
-                Registered Admin Email
-              </label>
-              <div style={{ position: 'relative' }}>
-                <Mail
-                  size={16}
-                  style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#6A1B9A' }}
-                />
+                {sending && <Loader2 size={15} className="animate-spin" />}
+                <span>{sending ? 'Sending...' : countdown > 0 ? `Resend (${countdown}s)` : 'Send OTP'}</span>
+              </button>
+            </div>
+            <div style={{ marginTop: '7px', fontSize: '0.78rem', color: '#9CA3AF' }}>
+              Enter your registered email address or international mobile number.
+            </div>
+          </div>
+
+          <div>
+            <label
+              style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: '#E5E7EB', marginBottom: '8px' }}
+            >
+              Enter Verification Code
+            </label>
+            <div
+              onPaste={handleOtpPaste}
+              style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', maxWidth: '340px' }}
+            >
+              {otpDigits.map((digit, idx) => (
                 <input
-                  id="fem-admin-otp-email"
-                  type="email"
-                  required
-                  autoFocus
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@fempreneur.club"
+                  key={idx}
+                  ref={(el) => { inputRefs.current[idx] = el; }}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={digit}
+                  onChange={(e) => handleOtpChange(idx, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                  aria-label={`Verification code digit ${idx + 1}`}
                   style={{
                     width: '100%',
-                    padding: '12px 14px 12px 40px',
-                    borderRadius: '12px',
-                    border: '1.5px solid #D1D5DB',
-                    fontSize: '0.94rem',
-                    color: '#111827',
+                    height: '52px',
+                    textAlign: 'center',
+                    fontSize: '1.3rem',
+                    fontWeight: 700,
+                    color: '#F9FAFB',
+                    borderRadius: '10px',
+                    border: digit ? '1.5px solid #C084FC' : '1px solid rgba(255, 255, 255, 0.14)',
+                    background: '#1C1A27',
                     outline: 'none',
                     boxSizing: 'border-box',
                   }}
                 />
-              </div>
+              ))}
             </div>
+            <div style={{ marginTop: '7px', fontSize: '0.78rem', color: '#9CA3AF' }}>
+              Enter the 4-digit verification code sent to your email or WhatsApp.
+            </div>
+          </div>
 
+          <div>
             <button
               type="submit"
-              disabled={loading}
+              disabled={verifying || !codeComplete}
               style={{
-                width: '100%',
-                padding: '12px 18px',
-                borderRadius: '12px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
-                color: '#FFFFFF',
+                padding: '12px 22px',
+                borderRadius: '10px',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                background: codeComplete ? 'linear-gradient(135deg, #A855F7 0%, #7E22CE 100%)' : '#2B2B36',
+                color: codeComplete ? '#FFFFFF' : '#D1D5DB',
                 fontWeight: 700,
-                fontSize: '0.95rem',
-                cursor: loading ? 'wait' : 'pointer',
+                fontSize: '0.92rem',
+                cursor: verifying || !codeComplete ? 'not-allowed' : 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
                 gap: '8px',
-                boxShadow: '0 10px 24px rgba(106, 27, 154, 0.28)',
-                opacity: loading ? 0.8 : 1,
               }}
             >
-              {loading ? <Loader2 size={18} className="animate-spin" /> : <Mail size={18} />}
-              <span>{loading ? 'Sending OTP...' : 'Send OTP'}</span>
+              {verifying && <Loader2 size={16} className="animate-spin" />}
+              <span>{verifying ? 'Verifying...' : 'Verify & Login'}</span>
             </button>
-          </form>
-        ) : (
-          <form onSubmit={handleVerifyOtp} style={{ display: 'grid', gap: '18px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#374151', marginBottom: '10px', textAlign: 'center' }}>
-                6-Digit Verification Code
-              </label>
-              <div
-                onPaste={handleOtpPaste}
-                style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '8px' }}
-              >
-                {otpDigits.map((digit, idx) => (
-                  <input
-                    key={idx}
-                    ref={(el) => { inputRefs.current[idx] = el; }}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={digit}
-                    onChange={(e) => handleOtpChange(idx, e.target.value)}
-                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                    aria-label={`OTP digit ${idx + 1}`}
-                    style={{
-                      width: '100%',
-                      height: '50px',
-                      textAlign: 'center',
-                      fontSize: '1.25rem',
-                      fontWeight: 800,
-                      color: '#2D0438',
-                      borderRadius: '12px',
-                      border: digit ? '2px solid #6A1B9A' : '1.5px solid #D1D5DB',
-                      background: digit ? '#FAF5FF' : '#FFFFFF',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading || otpDigits.join('').length !== 6}
-              style={{
-                width: '100%',
-                padding: '12px 18px',
-                borderRadius: '12px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                fontSize: '0.95rem',
-                cursor: loading ? 'wait' : 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                boxShadow: '0 10px 24px rgba(106, 27, 154, 0.28)',
-                opacity: loading || otpDigits.join('').length !== 6 ? 0.72 : 1,
-              }}
-            >
-              {loading ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />}
-              <span>{loading ? 'Verifying...' : 'Verify & Authorize Login'}</span>
-            </button>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.82rem' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('email');
-                  setError('');
-                  setNotice('');
-                  setOtpDigits(['', '', '', '', '', '']);
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#6B7280',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: 0,
-                }}
-              >
-                <ArrowLeft size={14} /> Change Email
-              </button>
-
-              <button
-                type="button"
-                disabled={loading || countdown > 0}
-                onClick={() => handleSendOtp()}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: countdown > 0 ? '#9CA3AF' : '#6A1B9A',
-                  fontWeight: 700,
-                  cursor: countdown > 0 ? 'not-allowed' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: 0,
-                }}
-              >
-                <RefreshCw size={13} />
-                <span>{countdown > 0 ? `Resend OTP in ${countdown}s` : 'Resend OTP'}</span>
-              </button>
-            </div>
-          </form>
-        )}
+          </div>
+        </form>
       </div>
     </div>
   );

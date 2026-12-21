@@ -10,8 +10,10 @@ const MAX_VERIFY_ATTEMPTS = 5;
 
 const getOtpSecret = () => process.env.JWT_SECRET || 'fempreneur_otp_hmac_secret_2027';
 
-const hashOtp = (email, otp) =>
-  crypto.createHmac('sha256', getOtpSecret()).update(`${email}:${otp}`).digest('hex');
+const normalizeIdentifier = (raw = '') => String(raw || '').trim().toLowerCase();
+
+const hashOtp = (identifier, otp) =>
+  crypto.createHmac('sha256', getOtpSecret()).update(`${identifier}:${otp}`).digest('hex');
 
 const ensureOtpTable = async () => {
   await query(`
@@ -49,18 +51,29 @@ const createMailTransporter = () => {
 
 /**
  * POST /api/admin/otp/send
- * Generates a 6-digit OTP, stores its HMAC-SHA256 hash, and emails it to a registered admin.
+ * Generates a 4-digit OTP, stores its HMAC-SHA256 hash, and sends it to the registered admin email.
  */
 export const sendAdminOtp = async (req, res, next) => {
   try {
-    const cleanEmail = String(req.body?.email || '').toLowerCase().trim();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return errorResponse(res, 'Please enter a valid admin email address.', 400);
+    const rawInput = req.body?.identifier || req.body?.email || '';
+    const identifier = normalizeIdentifier(rawInput);
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+
+    if (!identifier) {
+      return errorResponse(res, 'Please enter your registered email address or mobile number.', 400);
+    }
+
+    if (!isEmail) {
+      return errorResponse(
+        res,
+        'WhatsApp/SMS OTP delivery is not configured on this server. Please enter your registered admin email address.',
+        400
+      );
     }
 
     const adminResult = await query(
       'SELECT id, name, email, role FROM web_admin_users WHERE LOWER(email) = $1 LIMIT 1',
-      [cleanEmail]
+      [identifier]
     );
     if (adminResult.rows.length === 0) {
       return errorResponse(res, 'No registered administrator account found for this email.', 404);
@@ -81,7 +94,7 @@ export const sendAdminOtp = async (req, res, next) => {
       `SELECT id, created_at FROM web_admin_otps
        WHERE email = $1 AND used_at IS NULL
        ORDER BY created_at DESC LIMIT 1`,
-      [cleanEmail]
+      [identifier]
     );
     if (recentResult.rows.length > 0) {
       const elapsedSec = (Date.now() - new Date(recentResult.rows[0].created_at).getTime()) / 1000;
@@ -91,15 +104,14 @@ export const sendAdminOtp = async (req, res, next) => {
       }
     }
 
-    const otp = String(crypto.randomInt(100000, 1000000));
-    const otpHash = hashOtp(cleanEmail, otp);
+    const otp = String(crypto.randomInt(1000, 10000));
+    const otpHash = hashOtp(identifier, otp);
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
-    // Invalidate any previous unused OTPs for this email before issuing a new one
-    await query('UPDATE web_admin_otps SET used_at = NOW() WHERE email = $1 AND used_at IS NULL', [cleanEmail]);
+    await query('UPDATE web_admin_otps SET used_at = NOW() WHERE email = $1 AND used_at IS NULL', [identifier]);
     await query(
       'INSERT INTO web_admin_otps (email, otp_hash, expires_at) VALUES ($1, $2, $3)',
-      [cleanEmail, otpHash, expiresAt.toISOString()]
+      [identifier, otpHash, expiresAt.toISOString()]
     );
 
     const adminName = adminResult.rows[0].name || 'Admin';
@@ -107,14 +119,14 @@ export const sendAdminOtp = async (req, res, next) => {
 
     await transporter.sendMail({
       from: fromAddr,
-      to: cleanEmail,
+      to: identifier,
       subject: 'Fempreneur Admin Login OTP',
-      text: `Hello ${adminName},\n\nYour Fempreneur Admin login OTP is: ${otp}\n\nThis code expires in ${OTP_EXPIRY_MINUTES} minutes. Do not share it with anyone.`,
+      text: `Hello ${adminName},\n\nYour 4-digit Fempreneur Admin verification code is: ${otp}\n\nThis code expires in ${OTP_EXPIRY_MINUTES} minutes. Do not share it with anyone.`,
       html: `
         <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #E9D5FF;border-radius:16px;background:#FFFFFF;">
           <h2 style="margin:0 0 12px;color:#6A1B9A;">Fempreneur Admin Verification</h2>
-          <p style="margin:0 0 16px;color:#374151;line-height:1.5;">Hello ${adminName}, use the 6-digit verification code below to authorize your admin login:</p>
-          <div style="font-size:28px;font-weight:800;letter-spacing:8px;text-align:center;padding:14px 18px;border-radius:12px;background:#FAF5FF;color:#6A1B9A;border:1px solid #DDD6FE;margin-bottom:16px;">${otp}</div>
+          <p style="margin:0 0 16px;color:#374151;line-height:1.5;">Hello ${adminName}, use the 4-digit verification code below to authorize your admin login:</p>
+          <div style="font-size:32px;font-weight:800;letter-spacing:10px;text-align:center;padding:14px 18px;border-radius:12px;background:#FAF5FF;color:#6A1B9A;border:1px solid #DDD6FE;margin-bottom:16px;">${otp}</div>
           <p style="margin:0;font-size:13px;color:#6B7280;">This code expires in ${OTP_EXPIRY_MINUTES} minutes. If you did not request this login, please ignore this email.</p>
         </div>
       `,
@@ -122,8 +134,8 @@ export const sendAdminOtp = async (req, res, next) => {
 
     return successResponse(
       res,
-      { email: cleanEmail, expiresInSeconds: OTP_EXPIRY_MINUTES * 60, resendAfterSeconds: RESEND_COOLDOWN_SECONDS },
-      'OTP sent to your registered admin email.'
+      { email: identifier, expiresInSeconds: OTP_EXPIRY_MINUTES * 60, resendAfterSeconds: RESEND_COOLDOWN_SECONDS },
+      '4-digit OTP sent to your registered admin email.'
     );
   } catch (err) {
     next(err);
@@ -132,15 +144,15 @@ export const sendAdminOtp = async (req, res, next) => {
 
 /**
  * POST /api/admin/otp/verify
- * Verifies the 6-digit OTP against the stored hash and returns a signed admin JWT.
+ * Verifies the 4-digit OTP against the stored hash and returns a signed admin JWT.
  */
 export const verifyAdminOtp = async (req, res, next) => {
   try {
-    const cleanEmail = String(req.body?.email || '').toLowerCase().trim();
+    const identifier = normalizeIdentifier(req.body?.identifier || req.body?.email || '');
     const cleanOtp = String(req.body?.otp || '').replace(/\s+/g, '').trim();
 
-    if (!cleanEmail || !/^\d{6}$/.test(cleanOtp)) {
-      return errorResponse(res, 'Valid email and 6-digit OTP are required.', 400);
+    if (!identifier || !/^\d{4}$/.test(cleanOtp)) {
+      return errorResponse(res, 'Valid email and 4-digit verification code are required.', 400);
     }
 
     await ensureOtpTable();
@@ -150,7 +162,7 @@ export const verifyAdminOtp = async (req, res, next) => {
        FROM web_admin_otps
        WHERE email = $1 AND used_at IS NULL
        ORDER BY created_at DESC LIMIT 1`,
-      [cleanEmail]
+      [identifier]
     );
 
     if (otpResult.rows.length === 0) {
@@ -168,7 +180,7 @@ export const verifyAdminOtp = async (req, res, next) => {
       return errorResponse(res, 'Too many failed attempts. Please request a new OTP.', 429);
     }
 
-    const expectedHash = hashOtp(cleanEmail, cleanOtp);
+    const expectedHash = hashOtp(identifier, cleanOtp);
     const matches = crypto.timingSafeEqual(
       Buffer.from(record.otp_hash, 'hex'),
       Buffer.from(expectedHash, 'hex')
@@ -188,7 +200,7 @@ export const verifyAdminOtp = async (req, res, next) => {
 
     const adminResult = await query(
       'SELECT id, name, email, role, created_at FROM web_admin_users WHERE LOWER(email) = $1 LIMIT 1',
-      [cleanEmail]
+      [identifier]
     );
     if (adminResult.rows.length === 0) {
       return errorResponse(res, 'Administrator account not found.', 404);
