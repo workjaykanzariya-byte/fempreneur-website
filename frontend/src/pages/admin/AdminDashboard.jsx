@@ -442,6 +442,15 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    if (adminModule === 'app') {
+      const current = findAppItemById(activeAppTab);
+      document.title = `${current?.label || 'Peers'} | Fempreneur Admin`;
+    } else {
+      document.title = 'Web Admin | Fempreneur Admin';
+    }
+  }, [adminModule, activeAppTab]);
+
+  useEffect(() => {
     if (adminModule === 'web') {
       fetchData(activeTab);
     }
