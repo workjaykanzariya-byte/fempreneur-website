@@ -12,7 +12,6 @@ import {
 import RichTextEditor from '../../components/RichTextEditor';
 import AppWebSwitcher from '../../components/AppWebSwitcher';
 import PostsManager from '../../components/admin/PostsManager';
-import AdminOtpLogin from '../../components/admin/AdminOtpLogin';
 import './AdminDashboard.css';
 
 const isProduction = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
@@ -132,18 +131,13 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState(() => localStorage.getItem('fem_admin_web_tab') || 'nominations');
   const [activeAppTab, setActiveAppTab] = useState(() => {
     const matched = findAppItemByPath(location.pathname);
-    return matched ? matched.item.id : (localStorage.getItem('fem_admin_app_tab') || 'app-peers');
+    return matched ? matched.item.id : 'app-peers';
   });
   const [expandedAppMenus, setExpandedAppMenus] = useState(() => {
     const matched = findAppItemByPath(location.pathname);
     return matched?.parentId ? [matched.parentId] : [];
   });
   const [appIframeKey, setAppIframeKey] = useState(0);
-  const [isAppAuthed, setIsAppAuthed] = useState(() => {
-    const hasToken = Boolean(getAdminToken());
-    return hasToken && sessionStorage.getItem('fem_app_authed') === '1';
-  });
-  const appIframeLoadCountRef = React.useRef(0);
   const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -257,9 +251,7 @@ export default function AdminDashboard() {
     localStorage.removeItem('fem_user');
     localStorage.removeItem('fem_admin_app_tab');
     sessionStorage.removeItem('fem_app_authed');
-    setIsAppAuthed(false);
-    appIframeLoadCountRef.current = 0;
-    navigate('/admin/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   // Fetch Data for Active Tab with resilient fallback
@@ -410,7 +402,9 @@ export default function AdminDashboard() {
   }, [expandedAppMenus]);
 
   useEffect(() => {
-    if (location.pathname.startsWith('/admin/app') || location.pathname.startsWith('/admin/login')) {
+    if (location.pathname.startsWith('/admin/web')) {
+      setAdminModule('web');
+    } else if (location.pathname.startsWith('/admin/app')) {
       setAdminModule('app');
       const matched = findAppItemByPath(location.pathname);
       if (matched) {
@@ -418,17 +412,16 @@ export default function AdminDashboard() {
         if (matched.parentId) {
           setExpandedAppMenus((prev) => (prev.includes(matched.parentId) ? prev : [...prev, matched.parentId]));
         }
+      } else {
+        setActiveAppTab('app-peers');
+        navigate('/admin/app/peers', { replace: true });
       }
-    } else if (
-      location.pathname === '/admin' ||
-      location.pathname === '/admin/' ||
-      location.pathname === '/admin/dashboard' ||
-      location.pathname === '/admin/deshbord' ||
-      location.pathname.startsWith('/admin/web')
-    ) {
-      setAdminModule('web');
+    } else if (location.pathname.startsWith('/admin')) {
+      setAdminModule('app');
+      setActiveAppTab('app-peers');
+      navigate('/admin/app/peers', { replace: true });
     }
-  }, [location.pathname]);
+  }, [location.pathname, navigate]);
 
   const handleModuleSwitch = (mode) => {
     setAdminModule(mode);
@@ -449,10 +442,10 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    if (isAppAuthed && adminModule === 'web') {
+    if (adminModule === 'web') {
       fetchData(activeTab);
     }
-  }, [activeTab, adminModule, isAppAuthed]);
+  }, [activeTab, adminModule]);
 
   // Main Navigation Sections matching Greenpreneur Sidebar Structure
   const mainNavItems = [
@@ -915,19 +908,6 @@ export default function AdminDashboard() {
       alert('Save operation encountered an error.');
     }
   };
-
-  const completeAppAuthToPeers = useCallback(() => {
-    sessionStorage.setItem('fem_app_authed', '1');
-    setIsAppAuthed(true);
-    setAdminModule('app');
-    setActiveAppTab('app-peers');
-    navigate('/admin/app/peers', { replace: true });
-  }, [navigate]);
-
-  // Unauthenticated gate: render Fempreneur's own OTP Login Page (never external dev.fempreneur.club/admin/login)
-  if (!isAppAuthed) {
-    return <AdminOtpLogin apiPrefix={API_PREFIX} onAuthSuccess={completeAppAuthToPeers} />;
-  }
 
   const isAppLoginFullscreen = false;
 
