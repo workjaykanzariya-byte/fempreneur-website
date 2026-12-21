@@ -131,7 +131,7 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState(() => localStorage.getItem('fem_admin_web_tab') || 'nominations');
   const [activeAppTab, setActiveAppTab] = useState(() => {
     const matched = findAppItemByPath(location.pathname);
-    return matched ? matched.item.id : 'app-peers';
+    return matched ? matched.item.id : 'app-dashboard';
   });
   const [expandedAppMenus, setExpandedAppMenus] = useState(() => {
     const matched = findAppItemByPath(location.pathname);
@@ -413,13 +413,12 @@ export default function AdminDashboard() {
           setExpandedAppMenus((prev) => (prev.includes(matched.parentId) ? prev : [...prev, matched.parentId]));
         }
       } else {
-        setActiveAppTab('app-peers');
-        navigate('/admin/app/peers', { replace: true });
+        setActiveAppTab('app-dashboard');
+        navigate('/admin/', { replace: true });
       }
     } else if (location.pathname.startsWith('/admin')) {
       setAdminModule('app');
-      setActiveAppTab('app-peers');
-      navigate('/admin/app/peers', { replace: true });
+      setActiveAppTab('app-dashboard');
     }
   }, [location.pathname, navigate]);
 
@@ -430,7 +429,7 @@ export default function AdminDashboard() {
       navigate('/admin/web');
     } else {
       const target = findAppItemById(activeAppTab);
-      navigate(target?.route || '/admin/app/peers');
+      navigate(target?.route || '/admin/app/dashboard');
     }
     setMobileMenuOpen(false);
   };

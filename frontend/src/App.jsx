@@ -102,11 +102,12 @@ function AppContent() {
     return (
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route path="/admin" element={<Navigate to="/admin/app/peers" replace />} />
-          <Route path="/admin/dashboard" element={<Navigate to="/admin/app/peers" replace />} />
-          <Route path="/admin/deshbord" element={<Navigate to="/admin/app/peers" replace />} />
-          <Route path="/admin/login" element={<Navigate to="/admin/app/peers" replace />} />
-          <Route path="/admin/app" element={<Navigate to="/admin/app/peers" replace />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/" element={<AdminDashboard />} />
+          <Route path="/admin/dashboard" element={<Navigate to="/admin/" replace />} />
+          <Route path="/admin/deshbord" element={<Navigate to="/admin/" replace />} />
+          <Route path="/admin/login" element={<Navigate to="/admin/" replace />} />
+          <Route path="/admin/app" element={<Navigate to="/admin/" replace />} />
           <Route path="/admin/web" element={<AdminDashboard />} />
           <Route path="/admin/*" element={<AdminDashboard />} />
         </Routes>
