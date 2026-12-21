@@ -14,9 +14,11 @@ import adminRoutes from './adminRoutes.js';
 import paymentRoutes from './paymentRoutes.js';
 import postsAdminRoutes from './postsAdminRoutes.js';
 import postsPublicRoutes from './postsPublicRoutes.js';
+import adminOtpRoutes from './adminOtpRoutes.js';
 
 const router = Router();
 
+router.use('/admin/otp', adminOtpRoutes);
 router.use('/admin', postsAdminRoutes);
 router.use('/admin', adminRoutes);
 router.use('/web', adminRoutes);

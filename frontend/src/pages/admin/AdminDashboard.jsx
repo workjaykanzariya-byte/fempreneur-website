@@ -12,6 +12,7 @@ import {
 import RichTextEditor from '../../components/RichTextEditor';
 import AppWebSwitcher from '../../components/AppWebSwitcher';
 import PostsManager from '../../components/admin/PostsManager';
+import AdminOtpLogin from '../../components/admin/AdminOtpLogin';
 import './AdminDashboard.css';
 
 const isProduction = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
@@ -138,7 +139,10 @@ export default function AdminDashboard() {
     return matched?.parentId ? [matched.parentId] : [];
   });
   const [appIframeKey, setAppIframeKey] = useState(0);
-  const [isAppAuthed, setIsAppAuthed] = useState(() => sessionStorage.getItem('fem_app_authed') === '1');
+  const [isAppAuthed, setIsAppAuthed] = useState(() => {
+    const hasToken = Boolean(getAdminToken());
+    return hasToken && sessionStorage.getItem('fem_app_authed') === '1';
+  });
   const appIframeLoadCountRef = React.useRef(0);
   const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -920,75 +924,9 @@ export default function AdminDashboard() {
     navigate('/admin/app/peers', { replace: true });
   }, [navigate]);
 
-  useEffect(() => {
-    if (isAppAuthed) return undefined;
-    const onMessage = (event) => {
-      if (event.origin !== APP_ADMIN_ORIGIN) return;
-      const t = event.data?.type || event.data;
-      if (t === 'APP_AUTH_SUCCESS' || t === 'ADMIN_LOGIN_SUCCESS' || event.data?.authenticated === true) {
-        completeAppAuthToPeers();
-      }
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [isAppAuthed, completeAppAuthToPeers]);
-
-  const handleAppIframeLoad = (e) => {
-    if (isAppAuthed) return;
-    appIframeLoadCountRef.current += 1;
-    let authenticated = false;
-    try {
-      const iframePath = e?.target?.contentWindow?.location?.pathname || '';
-      if (iframePath) {
-        authenticated = !iframePath.includes('/admin/login');
-      } else {
-        authenticated = appIframeLoadCountRef.current >= 2;
-      }
-    } catch {
-      // Cross-origin iframe (dev.fempreneur.club): Load #1 is /admin/login, Load #2 is post-OTP redirect
-      authenticated = appIframeLoadCountRef.current >= 2;
-    }
-
-    if (authenticated) {
-      completeAppAuthToPeers();
-    }
-  };
-
-  // Unauthenticated gate: render ONLY the standalone full-screen OTP login page (no sidebar/header/dashboard DOM)
+  // Unauthenticated gate: render Fempreneur's own OTP Login Page (never external dev.fempreneur.club/admin/login)
   if (!isAppAuthed) {
-    const loginIframeSrc = `${APP_ADMIN_ORIGIN}/admin/login`;
-    return (
-      <div className="fem-app-iframe-wrap fem-app-login-fullscreen" style={{ position: 'relative' }}>
-        <iframe
-          key={`auth-${appIframeKey}`}
-          src={loginIframeSrc}
-          onLoad={handleAppIframeLoad}
-          title="Fempreneur Administrator Portal Login"
-          className="fem-app-iframe"
-        />
-        <button
-          type="button"
-          onClick={completeAppAuthToPeers}
-          style={{
-            position: 'fixed',
-            bottom: '18px',
-            right: '18px',
-            zIndex: 9999,
-            padding: '10px 18px',
-            borderRadius: '999px',
-            border: '1px solid rgba(255,255,255,0.2)',
-            background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
-            color: '#FFFFFF',
-            fontWeight: 700,
-            fontSize: '0.84rem',
-            cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(106, 27, 154, 0.35)',
-          }}
-        >
-          Continue to Peers →
-        </button>
-      </div>
-    );
+    return <AdminOtpLogin apiPrefix={API_PREFIX} onAuthSuccess={completeAppAuthToPeers} />;
   }
 
   const isAppLoginFullscreen = false;
@@ -1188,7 +1126,6 @@ export default function AdminDashboard() {
                   <iframe
                     key={`${currentAppItem.id}-${appIframeKey}`}
                     src={externalUrl}
-                    onLoad={handleAppIframeLoad}
                     title={`Fempreneur App Admin - ${currentAppItem.label}`}
                     className="fem-app-iframe"
                   />
