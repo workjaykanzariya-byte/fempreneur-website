@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Trophy, Handshake, Calendar, LogOut, Loader2, Menu, X,
@@ -911,6 +911,27 @@ export default function AdminDashboard() {
     }
   };
 
+  const completeAppAuthToPeers = useCallback(() => {
+    sessionStorage.setItem('fem_app_authed', '1');
+    setIsAppAuthed(true);
+    setAdminModule('app');
+    setActiveAppTab('app-peers');
+    navigate('/admin/app/peers', { replace: true });
+  }, [navigate]);
+
+  useEffect(() => {
+    if (isAppAuthed) return undefined;
+    const onMessage = (event) => {
+      if (event.origin !== APP_ADMIN_ORIGIN) return;
+      const t = event.data?.type || event.data;
+      if (t === 'APP_AUTH_SUCCESS' || t === 'ADMIN_LOGIN_SUCCESS' || event.data?.authenticated === true) {
+        completeAppAuthToPeers();
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [isAppAuthed, completeAppAuthToPeers]);
+
   const handleAppIframeLoad = (e) => {
     appIframeLoadCountRef.current += 1;
     let authenticated = false;
@@ -927,22 +948,7 @@ export default function AdminDashboard() {
     }
 
     if (authenticated) {
-      sessionStorage.setItem('fem_app_authed', '1');
-      setIsAppAuthed(true);
-      if (
-        location.pathname.startsWith('/admin/login') ||
-        location.pathname === '/admin' ||
-        location.pathname === '/admin/' ||
-        location.pathname === '/admin/dashboard' ||
-        location.pathname === '/admin/deshbord' ||
-        location.pathname === '/admin/app' ||
-        location.pathname === '/admin/app/' ||
-        location.pathname === '/admin/app/dashboard'
-      ) {
-        setAdminModule('app');
-        setActiveAppTab('app-peers');
-        navigate('/admin/app/peers', { replace: true });
-      }
+      completeAppAuthToPeers();
     }
   };
 
@@ -950,7 +956,7 @@ export default function AdminDashboard() {
   if (!isAppAuthed) {
     const loginIframeSrc = `${APP_ADMIN_ORIGIN}/admin/login`;
     return (
-      <div className="fem-app-iframe-wrap fem-app-login-fullscreen">
+      <div className="fem-app-iframe-wrap fem-app-login-fullscreen" style={{ position: 'relative' }}>
         <iframe
           key={`auth-${appIframeKey}`}
           src={loginIframeSrc}
@@ -958,6 +964,27 @@ export default function AdminDashboard() {
           title="Fempreneur Administrator Portal Login"
           className="fem-app-iframe"
         />
+        <button
+          type="button"
+          onClick={completeAppAuthToPeers}
+          style={{
+            position: 'fixed',
+            bottom: '18px',
+            right: '18px',
+            zIndex: 9999,
+            padding: '10px 18px',
+            borderRadius: '999px',
+            border: '1px solid rgba(255,255,255,0.2)',
+            background: 'linear-gradient(135deg, #6A1B9A 0%, #9333EA 100%)',
+            color: '#FFFFFF',
+            fontWeight: 700,
+            fontSize: '0.84rem',
+            cursor: 'pointer',
+            boxShadow: '0 8px 24px rgba(106, 27, 154, 0.35)',
+          }}
+        >
+          Continue to Peers →
+        </button>
       </div>
     );
   }
