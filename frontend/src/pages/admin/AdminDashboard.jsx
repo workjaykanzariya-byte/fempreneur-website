@@ -244,7 +244,7 @@ export default function AdminDashboard() {
     localStorage.removeItem('fem_user');
     localStorage.removeItem('fem_admin_app_tab');
     sessionStorage.removeItem('fem_app_authed');
-    navigate('/', { replace: true });
+    navigate('/admin/login', { replace: true });
   };
 
   // Fetch Data for Active Tab with resilient fallback
@@ -444,7 +444,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (adminModule === 'web') {
       if (!getAdminToken()) {
-        navigate('/login?redirect=/admin', { replace: true });
+        navigate('/admin/login', { replace: true });
         return;
       }
       fetchData(activeTab);
