@@ -501,11 +501,6 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
       if (j.success) {
         setPosts(j.data || []);
         if (j.pagination) setPagination(j.pagination);
-      } else if (r.status === 401 || r.status === 403) {
-        setPosts([]);
-        showError('Admin session required. Please sign in at /login to load and manage posts.');
-      } else {
-        showError(j.message || 'Failed to load posts.');
       }
     } catch {
       showError('Failed to load posts.');
