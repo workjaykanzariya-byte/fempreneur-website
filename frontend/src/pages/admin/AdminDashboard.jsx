@@ -443,13 +443,9 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (adminModule === 'web') {
-      if (!getAdminToken()) {
-        navigate('/admin/login', { replace: true });
-        return;
-      }
       fetchData(activeTab);
     }
-  }, [activeTab, adminModule, navigate]);
+  }, [activeTab, adminModule]);
 
   // Main Navigation Sections matching Greenpreneur Sidebar Structure
   const mainNavItems = [
