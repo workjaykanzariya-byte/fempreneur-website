@@ -125,8 +125,8 @@ const findAppItemByPath = (pathname) => {
 export default function AdminDashboard() {
   const location = useLocation();
   const [adminModule, setAdminModule] = useState(() => {
-    if (location.pathname.startsWith('/admin/web')) return 'web';
-    return 'app';
+    if (location.pathname.startsWith('/admin/app')) return 'app';
+    return 'web';
   });
   const [activeTab, setActiveTab] = useState(() => localStorage.getItem('fem_admin_web_tab') || 'nominations');
   const [activeAppTab, setActiveAppTab] = useState(() => {
@@ -410,8 +410,7 @@ export default function AdminDashboard() {
         navigate('/admin/', { replace: true });
       }
     } else if (location.pathname.startsWith('/admin')) {
-      setAdminModule('app');
-      setActiveAppTab('app-dashboard');
+      setAdminModule('web');
     }
   }, [location.pathname, navigate]);
 
