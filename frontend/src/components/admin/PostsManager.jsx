@@ -478,7 +478,18 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
     try {
       const r = await fetch(`${apiPrefix}/api/admin/posts/counts`, { headers: authHeaders(false) });
       const j = await r.json();
-      if (j.success && j.data) setCounts(j.data);
+      if (j.success && j.data) {
+        setCounts(j.data);
+        return;
+      }
+      if (r.status === 401 || r.status === 403) {
+        const pubRes = await fetch(`${apiPrefix}/api/posts?per_page=1`);
+        const pubJson = await pubRes.json();
+        if (pubJson.success) {
+          const total = Number(pubJson.pagination?.total || (pubJson.data || []).length || 0);
+          setCounts({ all: total, published: total, draft: 0, scheduled: 0, pending_review: 0, trash: 0 });
+        }
+      }
     } catch { }
   }, [apiPrefix, authHeaders]);
 
@@ -501,6 +512,24 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
       if (j.success) {
         setPosts(j.data || []);
         if (j.pagination) setPagination(j.pagination);
+      } else if ((r.status === 401 || r.status === 403) && ['all', 'published'].includes(effectiveStatus)) {
+        const pubQs = new URLSearchParams({
+          page: String(page),
+          per_page: '20',
+          category: categoryFilter,
+          author: authorFilter,
+          search,
+        });
+        const pubRes = await fetch(`${apiPrefix}/api/posts?${pubQs.toString()}`);
+        const pubJson = await pubRes.json();
+        if (pubJson.success) {
+          const rows = (pubJson.data || []).map((p) => ({
+            ...p,
+            status: p.status || 'published',
+          }));
+          setPosts(rows);
+          if (pubJson.pagination) setPagination(pubJson.pagination);
+        }
       }
     } catch {
       showError('Failed to load posts.');
