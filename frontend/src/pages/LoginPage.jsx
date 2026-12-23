@@ -7,7 +7,8 @@ import { loginApi, registerApi } from '../services/api';
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectPath = location.state?.from || '';
+  const searchParams = new URLSearchParams(location.search);
+  const redirectPath = searchParams.get('redirect') || location.state?.from || '';
   const [activeTab, setActiveTab] = useState('member'); // 'member' | 'nominee' | 'jury'
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [formData, setFormData] = useState({ name: '', email: '', password: '', rememberMe: false });
@@ -58,7 +59,9 @@ export default function LoginPage() {
 
         if (res.data?.token) {
           localStorage.setItem('fem_token', res.data.token);
+          localStorage.setItem('adminToken', res.data.token);
           localStorage.setItem('fem_user', JSON.stringify(res.data.user));
+          localStorage.setItem('adminUser', JSON.stringify(res.data.user));
           setCurrentUser(res.data.user);
           setIsError(false);
           setMessage(`Welcome back, ${res.data.user.name} (${res.data.user.role.toUpperCase()})! Authentication verified.`);

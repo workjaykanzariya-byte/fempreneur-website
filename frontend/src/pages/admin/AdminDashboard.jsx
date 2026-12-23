@@ -443,9 +443,13 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (adminModule === 'web') {
+      if (!getAdminToken()) {
+        navigate('/login?redirect=/admin', { replace: true });
+        return;
+      }
       fetchData(activeTab);
     }
-  }, [activeTab, adminModule]);
+  }, [activeTab, adminModule, navigate]);
 
   // Main Navigation Sections matching Greenpreneur Sidebar Structure
   const mainNavItems = [
@@ -1054,20 +1058,6 @@ export default function AdminDashboard() {
               <span className="bc-parent">Dashboard</span>
               <span className="bc-sep">›</span>
               <span className="bc-active">
-                {adminModule === 'web' && !getAdminToken() && (
-                  <div style={{ margin: '14px 28px 0', padding: '12px 16px', borderRadius: '12px', background: '#FEF3C7', border: '1px solid #FDE68A', color: '#92400E', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', fontSize: '0.86rem', fontWeight: 600 }}>
-                    <span>You are viewing without an active Web Admin session. Sign in to load Posts and protected admin records.</span>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/login?redirect=/admin')}
-                      className="fem-btn fem-btn-gold"
-                      style={{ padding: '6px 14px', fontSize: '0.8rem', borderRadius: '999px' }}
-                    >
-                      Sign In to Admin →
-                    </button>
-                  </div>
-                )}
-
                 {adminModule === 'app' ? (findAppItemById(activeAppTab)?.label || 'App Dashboard') : (activeTab === 'nominations' ? 'Award Nominations' : mainNavItems.find(i => i.id === activeTab)?.label || tabTitles[activeTab] || 'Admin Panel')}
               </span>
             </div>
@@ -1108,20 +1098,6 @@ export default function AdminDashboard() {
               </button>
             </div>
           </header>
-        )}
-
-        {adminModule === 'web' && !getAdminToken() && (
-          <div style={{ margin: '14px 28px 0', padding: '12px 16px', borderRadius: '12px', background: '#FEF3C7', border: '1px solid #FDE68A', color: '#92400E', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', fontSize: '0.86rem', fontWeight: 600 }}>
-            <span>You are viewing without an active Web Admin session. Sign in to load Posts and protected admin records.</span>
-            <button
-              type="button"
-              onClick={() => navigate('/login?redirect=/admin')}
-              className="fem-btn fem-btn-gold"
-              style={{ padding: '6px 14px', fontSize: '0.8rem', borderRadius: '999px' }}
-            >
-              Sign In to Admin →
-            </button>
-          </div>
         )}
 
         {adminModule === 'app' ? (
