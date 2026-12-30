@@ -157,7 +157,7 @@ export default function ApplyPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const initialTrack = searchParams.get('track') === 'rated' ? 'rated' : 'honorary';
+  const initialTrack = searchParams.get('track') === 'honorary' ? 'honorary' : 'rated';
   const initialCategory = searchParams.get('category') || '';
 
   // Step 1 to 4 state
@@ -534,7 +534,7 @@ export default function ApplyPage() {
 
   return (
     <div style={{ background: '#FAF6FC', minHeight: '100vh', color: '#1C1224', paddingBottom: '6rem' }}>
-      
+
       {/* TOP SUB-NAV BAR: Back to Awards Link */}
       <div style={{ background: '#FFFFFF', borderBottom: '1px solid #EFE4F4', padding: '0.85rem 1.5rem' }}>
         <div style={{ maxWidth: '980px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -589,7 +589,7 @@ export default function ApplyPage() {
 
       {/* MAIN CONTENT AREA */}
       <div style={{ maxWidth: '840px', margin: '0 auto', padding: '0 1.25rem' }}>
-        
+
         {/* ========================================================================= */}
         {/* SUCCESS CONFIRMATION STATE                                               */}
         {/* ========================================================================= */}
@@ -846,11 +846,12 @@ export default function ApplyPage() {
 
                 {/* 2 Selectable Track Cards */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
-                  
+
                   {/* Card 1: Honorary Award (Free Track) */}
                   <div
                     onClick={() => handleInputChange('track', 'honorary')}
                     style={{
+                      display: 'none',
                       padding: '1.85rem 1.6rem',
                       borderRadius: '18px',
                       border: formData.track === 'honorary' ? '2.5px solid #6A1B9A' : '1.5px solid #EBE6F0',
@@ -966,7 +967,7 @@ export default function ApplyPage() {
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <Check size={14} style={{ color: '#059669', flexShrink: 0 }} />
-                        <span>75% Jury Weight + 25% Public Vote</span>
+                        <span>50% Jury Weight + 50% Public Vote</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <Check size={14} style={{ color: '#059669', flexShrink: 0 }} />
@@ -1021,7 +1022,7 @@ export default function ApplyPage() {
               <div>
                 {/* 2-Column Fields Grid Matching Screenshot 1 */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '1.5rem' }}>
-                  
+
                   {/* Field 1: Nominee Full Name */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                     <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
@@ -1197,7 +1198,7 @@ export default function ApplyPage() {
 
                 {/* Row 4: File Uploads Matching Screenshot 1 */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
-                  
+
                   {/* Profile Picture Upload */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                     <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
@@ -1458,7 +1459,7 @@ export default function ApplyPage() {
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '2.5rem' }}>
-                  
+
                   {/* Category Dropdown */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                     <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.08em' }}>

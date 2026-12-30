@@ -9,6 +9,7 @@ import {
   Loader2, FolderOpen, X, AlertTriangle, ChevronDown, ChevronRight,
   List, ListOrdered, Quote, Palette, Columns2, Table2, MousePointerClick
 } from 'lucide-react';
+import ImageCropModal from './ImageCropModal';
 
 const BRAND_COLORS = [
   { label: 'Default Dark', value: '#111827' },
@@ -312,6 +313,7 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
   const [previewMode, setPreviewMode] = useState(null); // null | 'desktop' | 'tablet' | 'mobile'
   const [showPublishChecklist, setShowPublishChecklist] = useState(false);
   const [mediaPickerTarget, setMediaPickerTarget] = useState(null);
+  const [cropQueue, setCropQueue] = useState(null); // { files, idx, uploaded, target }
   const [selectedMediaPreview, setSelectedMediaPreview] = useState(null);
   const [mediaPasteUrl, setMediaPasteUrl] = useState('');
   const [imageToolbarOpenIdx, setImageToolbarOpenIdx] = useState(null);
@@ -2683,12 +2685,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
 
                 <div
                   onDragOver={(e) => e.preventDefault()}
-                  onDrop={async (e) => {
+                  onDrop={(e) => {
                     e.preventDefault();
-                    const files = Array.from(e.dataTransfer?.files || []);
+                    const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type?.startsWith('image/'));
                     if (!files.length) return;
-                    const uploaded = await handleUploadMultipleMedia(files);
-                    if (uploaded.length) applySelectedMediaList(uploaded);
+                    setCropQueue({ files, idx: 0, uploaded: [], target: mediaPickerTarget });
                   }}
                   style={{ border: '1.5px dashed #CBD5E1', borderRadius: '14px', background: '#F8FAFC', padding: '16px', marginBottom: '14px', textAlign: 'center' }}
                 >
@@ -2705,12 +2706,11 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                         multiple
                         disabled={uploadingMedia}
                         hidden
-                        onChange={async (e) => {
-                          const files = Array.from(e.target.files || []);
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []).filter((f) => f.type?.startsWith('image/'));
                           e.target.value = '';
                           if (!files.length) return;
-                          const uploaded = await handleUploadMultipleMedia(files);
-                          if (uploaded.length) applySelectedMediaList(uploaded);
+                          setCropQueue({ files, idx: 0, uploaded: [], target: mediaPickerTarget });
                         }}
                       />
                     </label>
@@ -2758,6 +2758,69 @@ export default function PostsManager({ apiPrefix, getToken, resolvePhotoUrl, ini
                 </div>
               </div>
             </div>
+          );
+        })()}
+
+        {cropQueue && cropQueue.files[cropQueue.idx] && (() => {
+          const processCroppedFile = async (fileToUpload) => {
+            const m = await handleUploadMedia(fileToUpload);
+            const nextUploaded = m ? [...cropQueue.uploaded, m] : cropQueue.uploaded;
+            const nextIdx = cropQueue.idx + 1;
+            if (nextIdx < cropQueue.files.length) {
+              setCropQueue({ ...cropQueue, idx: nextIdx, uploaded: nextUploaded });
+              return;
+            }
+            const target = cropQueue.target;
+            setCropQueue(null);
+            if (!nextUploaded.length) return;
+
+            const first = nextUploaded[0];
+            const alt = first.alt_text || '';
+            const caption = first.caption || '';
+            if (target === 'featured') {
+              updateFormWithHistory((p) => ({ ...p, featured_media_id: first.id, featured_image_url: first.url, featured_image_alt: alt }));
+            } else if (target === 'social') {
+              updateFormWithHistory((p) => ({ ...p, meta: { ...p.meta, social_media_id: first.id, social_image_url: first.url } }));
+            } else if (target === 'gallery') {
+              updateFormWithHistory((p) => ({
+                ...p,
+                gallery: [...p.gallery, ...nextUploaded.map((im) => ({ media_id: im.id, url: im.url, caption: im.caption || '' }))],
+              }));
+            } else if (typeof target === 'object' && target.insertAtCursor) {
+              insertOrUpdateImageBlocks(null, nextUploaded, {
+                align: 'center',
+                cursorIdx: target.cursorIdx,
+                cursorSplit: target.cursorSplit,
+                insertBefore: target.cursorSplit?.position === 'start',
+              });
+            } else if (typeof target === 'object' && target.insertImageTextAtCursor) {
+              insertOrUpdateImageBlocks(null, nextUploaded, {
+                blockType: 'image_text',
+                cursorIdx: target.cursorIdx,
+                cursorSplit: target.cursorSplit,
+                insertBefore: target.cursorSplit?.position === 'start',
+              });
+            } else if (typeof target === 'object' && (target.blockIdx !== undefined || target.insertOrReplaceIdx !== undefined)) {
+              const idxToUse = target.blockIdx ?? target.insertOrReplaceIdx;
+              insertOrUpdateImageBlocks(idxToUse, nextUploaded, { align: 'center' });
+            } else if (typeof target === 'object' && target.blockGalleryIdx !== undefined) {
+              const gi = target.blockGalleryIdx;
+              const curr = form.blocks[gi]?.data?.images || [];
+              updateBlock(gi, { images: [...curr, ...nextUploaded.map((im) => ({ mediaId: im.id, url: im.url, alt: im.alt_text || '' }))] });
+            }
+            setSelectedMediaPreview(null);
+            setMediaPickerTarget(null);
+          };
+
+          return (
+            <ImageCropModal
+              file={cropQueue.files[cropQueue.idx]}
+              queueLabel={cropQueue.files.length > 1 ? `(${cropQueue.idx + 1} of ${cropQueue.files.length})` : ''}
+              uploading={uploadingMedia}
+              onConfirm={processCroppedFile}
+              onUseOriginal={processCroppedFile}
+              onCancel={() => setCropQueue(null)}
+            />
           );
         })()}
       </div>
